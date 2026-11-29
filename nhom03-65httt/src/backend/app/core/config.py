@@ -33,6 +33,18 @@ class Settings(BaseSettings):
     etl_runner_url: str = "http://etl-runner:8099"
     etl_runner_token: str = ""
     refresh_http_timeout: float = 10.0
+    # Nhúng Superset bằng guest token (HA5). superset_url: địa chỉ API gọi tới (trong Docker là tên dịch vụ);
+    # superset_public_url: địa chỉ trình duyệt mở. Mật khẩu quản trị Superset chỉ ở máy chủ.
+    superset_url: str = "http://superset:8088"
+    superset_public_url: str = "http://localhost:8088"
+    superset_admin_user: str = "admin"
+    superset_admin_password: str = ""
+    # Chatbot tầng 2 (Text-to-SQL): khóa Gemini chỉ ở máy chủ; không có khóa thì chatbot chỉ dùng tầng 1.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-flash-latest"
+    gemini_fallback_model: str = ""
+    chatbot_sql_timeout_ms: int = 5000
+    chatbot_sql_row_limit: int = 200
 
     def resolve_model_path(self, configured: str, relative: str) -> Path | None:
         """Đường dẫn mô hình M1: theo biến môi trường nếu có, không thì tìm thư mục models/ ngược lên từ mã nguồn."""

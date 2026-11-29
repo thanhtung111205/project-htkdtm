@@ -114,7 +114,21 @@ def authenticate_user(username: str, password: str) -> UserOut | None:
         if viewer_pass and verify_password(password, viewer_pass):
             return UserOut(username=viewer_user, role="viewer")
 
-    return None
+    # Tài khoản đăng ký trên website (app.user_account, migration 0008). Tên trùng tài khoản .env thì không xét tiếp.
+    if username.strip().lower() in {admin_user.lower(), viewer_user.lower()} - {""}:
+        return None
+    from app.services import users as user_store  # nạp muộn để tránh vòng nhập
+
+    record = user_store.get_by_username(username)
+    if record is None or not record.is_active:
+        return None
+    # Mật khẩu trong CSDL luôn là bản băm; không chấp nhận so sánh chuỗi thuần như tài khoản .env.
+    if not record.password_hash.startswith(("$2a$", "$2b$", "$2y$", "sha256$")):
+        return None
+    if not verify_password(password, record.password_hash):
+        return None
+    user_store.touch_last_login(record.user_id)
+    return UserOut(username=record.username, role=record.role)
 
 
 def create_access_token(
