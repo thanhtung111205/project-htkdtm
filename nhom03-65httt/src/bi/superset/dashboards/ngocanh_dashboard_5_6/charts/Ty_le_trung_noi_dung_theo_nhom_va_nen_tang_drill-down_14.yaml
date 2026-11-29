@@ -1,0 +1,42 @@
+slice_name: "T\u1EF7 l\u1EC7 tr\xF9ng n\u1ED9i dung theo nh\xF3m v\xE0 n\u1EC1n t\u1EA3\
+  ng (drill-down)"
+description: null
+certified_by: null
+certification_details: null
+viz_type: pivot_table_v2
+params:
+  viz_type: pivot_table_v2
+  groupbyRows:
+  - platform_group
+  - platform_name
+  groupbyColumns: []
+  metrics:
+  - expressionType: SIMPLE
+    column:
+      column_name: so_danh_gia
+    aggregate: SUM
+    label: "S\u1ED1 \u0111\xE1nh gi\xE1"
+  - expressionType: SIMPLE
+    column:
+      column_name: so_dong_thua
+    aggregate: SUM
+    label: "D\xF2ng th\u1EEBa"
+  metricsLayout: COLUMNS
+  aggregateFunction: Sum
+  rowTotals: true
+  colTotals: true
+  rowSubTotals: true
+  colSubTotals: true
+  transposePivot: false
+  combineMetric: false
+  granularity_sqla: month_start
+  time_range: No filter
+  adhoc_filters: []
+  row_limit: 10000
+  valueFormat: SMART_NUMBER
+  datasource: 8__table
+query_context: null
+cache_timeout: null
+uuid: 3b22ba7e-9ca3-436d-b3a9-69bc5d1024d1
+version: 1.0.0
+dataset_uuid: 6ebb48c3-e2b4-45d1-8b0c-25aac52275ce

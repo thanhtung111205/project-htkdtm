@@ -1,0 +1,37 @@
+slice_name: "C\u1EA3nh b\xE1o ch\u01B0a x\u1EED l\xFD theo nh\xF3m v\xE0 n\u1EC1n\
+  \ t\u1EA3ng (drill-down)"
+description: null
+certified_by: null
+certification_details: null
+viz_type: pivot_table_v2
+params:
+  viz_type: pivot_table_v2
+  groupbyRows:
+  - platform_group
+  - platform_name
+  groupbyColumns: []
+  metrics:
+  - expressionType: SIMPLE
+    column:
+      column_name: so_canh_bao
+    aggregate: SUM
+    label: "S\u1ED1 c\u1EA3nh b\xE1o"
+  metricsLayout: COLUMNS
+  aggregateFunction: Sum
+  rowTotals: true
+  colTotals: true
+  rowSubTotals: true
+  colSubTotals: true
+  transposePivot: false
+  combineMetric: false
+  granularity_sqla: detected_date
+  time_range: No filter
+  adhoc_filters: []
+  row_limit: 10000
+  valueFormat: SMART_NUMBER
+  datasource: 1__table
+query_context: null
+cache_timeout: null
+uuid: 247637c7-601c-43c2-9ae5-abdb7709fb6c
+version: 1.0.0
+dataset_uuid: 4e510c21-a41b-43a9-9cea-d909059a2312

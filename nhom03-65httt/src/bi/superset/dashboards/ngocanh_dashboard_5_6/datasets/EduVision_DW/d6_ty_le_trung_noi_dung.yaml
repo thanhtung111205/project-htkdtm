@@ -1,0 +1,124 @@
+table_name: d6_ty_le_trung_noi_dung
+main_dttm_col: month_start
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: eduvision
+schema: dw
+sql: "-- Dashboard 6, dataset 5: t\u1EF7 l\u1EC7 \u0111\xE1nh gi\xE1 tr\xF9ng n\u1ED9\
+  i dung theo n\u1EC1n t\u1EA3ng v\xE0 theo th\xE1ng (N5b, src/etl/quality/duplicate_rate.py).\n\
+  -- \u0110\u1ECBnh ngh\u0129a: tr\xF9ng n\u1ED9i dung = c\xF9ng text_hash trong c\xF9\
+  ng n\u1EC1n t\u1EA3ng v\xE0 c\xF9ng th\xE1ng; so_dong_thua = t\u1ED5ng \u0111\xE1\
+  nh gi\xE1 tr\u1EEB s\u1ED1 n\u1ED9i dung kh\xE1c nhau;\n--   ty_le_trung = so_dong_thua\
+  \ / so_danh_gia (0 \u0111\u1EBFn 1). Ch\u1EC9 l\u1EA5y \u0111\u1EE3t ch\u1EA1y m\u1EDB\
+  i nh\u1EA5t c\u1EE7a t\u1EEBng n\u1EC1n t\u1EA3ng \u0111\u1EC3 kh\xF4ng c\u1ED9\
+  ng l\u1EB7p c\xE1c l\u1EA7n ch\u1EA1y.\n-- \u0110\u01A1n v\u1ECB: s\u1ED1 d\xF2\
+  ng, t\u1EF7 l\u1EC7. Drill-down: nh\xF3m n\u1EC1n t\u1EA3ng xu\u1ED1ng n\u1EC1n\
+  \ t\u1EA3ng; t\u1ED5ng nh\xF3m b\u1EB1ng t\u1ED5ng c\xE1c n\u1EC1n t\u1EA3ng trong\
+  \ nh\xF3m.\n-- B\u1ED9 l\u1ECDc th\u1EDDi gian d\xF9ng from_dttm, to_dttm tr\xEA\
+  n th\xE1ng c\u1EE7a k\u1EF3 (month_start).\nWITH latest AS (\n    SELECT DISTINCT\
+  \ ON (source_name, substring(details FROM 'ky=([0-9]{4}-[0-9]{2})'))\n         \
+  \  source_name,\n           to_date(substring(details FROM 'ky=([0-9]{4}-[0-9]{2})'),\
+  \ 'YYYY-MM') AS month_start,\n           rows_checked, rows_failed\n    FROM dw.data_quality_log\n\
+  \    WHERE check_type = 'trung_noi_dung' AND details LIKE '%ky=%'\n    ORDER BY\
+  \ source_name, substring(details FROM 'ky=([0-9]{4}-[0-9]{2})'), checked_at DESC,\
+  \ check_key DESC\n)\nSELECT l.month_start,\n       p.platform_group,\n       p.platform_name,\n\
+  \       l.rows_checked AS so_danh_gia,\n       l.rows_failed  AS so_dong_thua,\n\
+  \       round(l.rows_failed::numeric / NULLIF(l.rows_checked, 0), 4) AS ty_le_trung\n\
+  FROM latest l\nJOIN dw.dim_platform p ON p.platform_name = l.source_name\nWHERE\
+  \ true\n{% if from_dttm %}  AND l.month_start >= '{{ from_dttm }}'\n{% endif %}{%\
+  \ if to_dttm %}  AND l.month_start <= '{{ to_dttm }}'\n{% endif %}\n"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 6ebb48c3-e2b4-45d1-8b0c-25aac52275ce
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: ty_le_trung
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: DECIMAL
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: month_start
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_danh_gia
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_dong_thua
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: platform_name
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: platform_group
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: b8bdbc4b-bd97-4ff5-b58a-8a53d855d4e2

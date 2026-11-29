@@ -1,0 +1,32 @@
+slice_name: "Danh s\xE1ch c\u1EA3nh b\xE1o ch\u01B0a x\u1EED l\xFD"
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  viz_type: table
+  query_mode: raw
+  all_columns:
+  - detected_date
+  - platform_name
+  - aspect_name
+  - metric_name
+  - metric_value
+  - threshold
+  - status
+  - recommended_action
+  - responsible_department
+  adhoc_filters: []
+  row_limit: 1000
+  granularity_sqla: detected_date
+  time_range: No filter
+  server_pagination: false
+  include_search: true
+  order_by_cols:
+  - '["detected_date", false]'
+  datasource: 1__table
+query_context: null
+cache_timeout: null
+uuid: f13388bc-a5fd-4d75-a28d-9229b09a9c9a
+version: 1.0.0
+dataset_uuid: 4e510c21-a41b-43a9-9cea-d909059a2312

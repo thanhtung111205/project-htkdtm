@@ -1,0 +1,89 @@
+table_name: d6_cap_nhat_gan_nhat
+main_dttm_col: thoi_diem_gan_nhat
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: eduvision
+schema: dw
+sql: "-- Dashboard 6, dataset 2: th\u1EDDi \u0111i\u1EC3m c\u1EADp nh\u1EADt g\u1EA7\
+  n nh\u1EA5t c\u1EE7a t\u1EEBng b\u01B0\u1EDBc ETL.\n-- \u0110\u1ECBnh ngh\u0129\
+  a: thoi_diem_gan_nhat = finished_at l\u1EDBn nh\u1EA5t trong c\xE1c l\u1EA7n ch\u1EA1\
+  y th\xE0nh c\xF4ng (success ho\u1EB7c partial) c\u1EE7a b\u01B0\u1EDBc \u0111\xF3\
+  .\n-- \u0110\u01A1n v\u1ECB: timestamptz. B\u01B0\u1EDBc ch\u01B0a c\xF3 l\u1EA7\
+  n ch\u1EA1y th\xE0nh c\xF4ng kh\xF4ng c\xF3 d\xF2ng.\n-- B\u1ED9 l\u1ECDc th\u1EDD\
+  i gian d\xF9ng from_dttm, to_dttm tr\xEAn started_at.\nSELECT step,\n       max(finished_at)\
+  \               AS thoi_diem_gan_nhat,\n       count(*)                       AS\
+  \ so_lan_chay,\n       count(*) FILTER (WHERE status = 'failed') AS so_lan_loi\n\
+  FROM dw.etl_run_log\nWHERE status IN ('success', 'partial', 'failed')\n{% if from_dttm\
+  \ %}  AND started_at >= '{{ from_dttm }}'\n{% endif %}{% if to_dttm %}  AND started_at\
+  \ <= '{{ to_dttm }}'\n{% endif %}GROUP BY step\n"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: ba2d5514-2f33-4e9f-bb46-c08d64789caa
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: thoi_diem_gan_nhat
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATETIMETZ
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_lan_chay
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_lan_loi
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: step
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: b8bdbc4b-bd97-4ff5-b58a-8a53d855d4e2

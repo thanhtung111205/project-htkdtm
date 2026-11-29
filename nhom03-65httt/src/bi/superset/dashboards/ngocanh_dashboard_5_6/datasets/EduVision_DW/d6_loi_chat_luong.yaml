@@ -1,0 +1,134 @@
+table_name: d6_loi_chat_luong
+main_dttm_col: ngay
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: eduvision
+schema: dw
+sql: "-- Dashboard 6, dataset 4: l\u1ED7i ch\u1EA5t l\u01B0\u1EE3ng d\u1EEF li\u1EC7\
+  u theo ngu\u1ED3n, lo\u1EA1i ki\u1EC3m tra v\xE0 ng\xE0y t\u1EEB dw.data_quality_log.\n\
+  -- \u0110\u1ECBnh ngh\u0129a: so_dong_loi v\xE0 so_dong_kiem c\u1ED9ng theo (ng\xE0\
+  y ki\u1EC3m tra, ngu\u1ED3n, lo\u1EA1i). ty_le_loi = l\u1ED7i / ki\u1EC3m (0 \u0111\
+  \u1EBFn 1).\n-- Lo\u1EA1i tr\u1EEB c\xE1c d\xF2ng tr\xF9ng n\u1ED9i dung theo k\u1EF3\
+  \ (details ch\u1EE9a \"ky=\"): ch\xFAng n\u1EB1m \u1EDF dataset 5 \u0111\u1EC3 kh\xF4\
+  ng c\u1ED9ng l\u1EB7p.\n-- \u0110\u01A1n v\u1ECB: s\u1ED1 d\xF2ng. Drill-down: th\xE1\
+  ng xu\u1ED1ng ng\xE0y. M\u1ED9t l\u1EA7n ki\u1EC3m tra ghi nhi\u1EC1u d\xF2ng n\xEA\
+  n t\u1ED5ng theo ng\xE0y c\u1ED9ng c\xE1c \u0111\u1EE3t ch\u1EA1y trong ng\xE0y.\n\
+  -- B\u1ED9 l\u1ECDc th\u1EDDi gian d\xF9ng from_dttm, to_dttm tr\xEAn checked_at.\n\
+  SELECT (checked_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date                    AS\
+  \ ngay,\n       date_trunc('month', checked_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date\
+  \ AS thang,\n       coalesce(source_name, 'khong_ro')                          \
+  \            AS nguon,\n       check_type                                      \
+  \                       AS loai_kiem_tra,\n       sum(rows_failed)             \
+  \                                          AS so_dong_loi,\n       sum(rows_checked)\
+  \                                                      AS so_dong_kiem,\n      \
+  \ round(sum(rows_failed)::numeric / NULLIF(sum(rows_checked), 0), 4)     AS ty_le_loi\n\
+  FROM dw.data_quality_log\nWHERE details NOT LIKE '%ky=%'\n{% if from_dttm %}  AND\
+  \ checked_at >= '{{ from_dttm }}'\n{% endif %}{% if to_dttm %}  AND checked_at <=\
+  \ '{{ to_dttm }}'\n{% endif %}GROUP BY 1, 2, 3, 4\n"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 61f3b5e2-bdd0-4e34-864e-d696311fa77a
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: ty_le_loi
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: DECIMAL
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: thang
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: ngay
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_dong_kiem
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_dong_loi
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: loai_kiem_tra
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: nguon
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: b8bdbc4b-bd97-4ff5-b58a-8a53d855d4e2

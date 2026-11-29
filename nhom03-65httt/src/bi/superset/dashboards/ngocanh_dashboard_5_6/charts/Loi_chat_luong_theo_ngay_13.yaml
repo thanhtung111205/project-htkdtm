@@ -1,0 +1,32 @@
+slice_name: "L\u1ED7i ch\u1EA5t l\u01B0\u1EE3ng theo ng\xE0y"
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_line
+params:
+  viz_type: echarts_timeseries_line
+  x_axis: ngay
+  time_grain_sqla: P1D
+  granularity_sqla: ngay
+  time_range: No filter
+  metrics:
+  - expressionType: SIMPLE
+    column:
+      column_name: so_dong_loi
+    aggregate: SUM
+    label: "D\xF2ng l\u1ED7i"
+  groupby:
+  - loai_kiem_tra
+  adhoc_filters: []
+  row_limit: 10000
+  show_legend: true
+  legendType: scroll
+  rich_tooltip: true
+  y_axis_format: SMART_NUMBER
+  stack: false
+  datasource: 6__table
+query_context: null
+cache_timeout: null
+uuid: 67d4f261-b4d6-4937-930c-21c6c6c4f903
+version: 1.0.0
+dataset_uuid: 61f3b5e2-bdd0-4e34-864e-d696311fa77a

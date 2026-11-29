@@ -1,0 +1,34 @@
+slice_name: "C\xE1c v\xF2ng ch\u1EA1y ETL g\u1EA7n nh\u1EA5t"
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  viz_type: table
+  query_mode: raw
+  all_columns:
+  - run_id
+  - step
+  - started_at
+  - finished_at
+  - status
+  - input_name
+  - so_dong_doc
+  - so_dong_nap
+  - so_dong_loai
+  - thoi_gian_giay
+  - error_message
+  adhoc_filters: []
+  row_limit: 100
+  granularity_sqla: started_at
+  time_range: No filter
+  server_pagination: false
+  include_search: true
+  order_by_cols:
+  - '["started_at", false]'
+  datasource: 4__table
+query_context: null
+cache_timeout: null
+uuid: 857f19a3-a46a-46a0-abd8-13f6842c5898
+version: 1.0.0
+dataset_uuid: 328190e0-ffea-46cb-868a-e7b383eb2f67
