@@ -53,7 +53,7 @@ nhom03-65httt/
 
 ## 4. Hướng Dẫn Cài Đặt Và Thực Thi Mã Nguồn
 
-> **Trạng thái:** đã có collector Google Play, schema kho dữ liệu (galaxy) kèm migration Alembic, khung API FastAPI, khung website (các trang đang dùng dữ liệu minh họa) và Docker Compose (PostgreSQL, migrate, API). **Chưa có:** các collector còn lại, ETL, mô hình AI, chatbot, Superset, n8n. Phần này chỉ ghi các lệnh đã chạy thử và sẽ cập nhật khi có thêm mã.
+> **Trạng thái (29/11/2026):** đã có 6 collector, ETL raw/clean/dw, kho galaxy schema (migration 0001 đến 0007), M1 PhoBERT chấm 100% đánh giá, M3 dự báo, phát hiện bất thường, M2 đã huấn luyện (chưa ghi vào kho), API FastAPI có JWT, website React nối dữ liệu thật, 6 dashboard Superset, chatbot tầng 1, n8n tự chạy hằng đêm. **Chưa xong:** M2 ghi `fact_review_aspect`, E2, chatbot tầng 2, nhúng Superset bằng guest token. Chi tiết: [docs/th5/README.md](docs/th5/README.md). Cách chạy đầy đủ: [README.md](README.md).
 
 ### 4.1. Môi trường yêu cầu
 - Hệ điều hành: Windows 10/11 (máy các thành viên); Linux dùng được qua Docker.
@@ -65,4 +65,5 @@ nhom03-65httt/
 1. Sao chép `.env.example` thành `.env` và điền tham số (hiện bắt buộc có `POSTGRES_PASSWORD`; khóa YouTube API và khóa LLM dùng ở các phần sau). Không commit `.env`.
 2. Đặt dữ liệu vào `data/raw/` và `data/clean/` theo `data/README.md` (nhận từ kênh riêng của nhóm, không lấy từ Git); tải trọng số mô hình vào `models/` theo `models/README.md`.
 3. Cài các gói phụ thuộc: API chạy trong Docker (`src/backend/requirements.txt`, `requirements-dev.txt` cho kiểm thử); website cần Node.js (`npm install` trong `src/frontend/`).
-4. Khởi chạy hạ tầng bằng `docker compose up -d --build` (PostgreSQL, migration Alembic, API FastAPI), rồi chạy website bằng `npm run dev` trong `src/frontend/`. Superset, n8n và ETL sẽ bổ sung.
+4. Khởi chạy hạ tầng bằng `docker compose --profile bi --profile automation up -d --build` (PostgreSQL, migration Alembic, API FastAPI, Superset, n8n, etl-runner, Mailpit), rồi chạy website bằng `npm run dev` trong `src/frontend/` (http://localhost:3000).
+5. Nạp dữ liệu một vòng bằng `python src/etl/run_pipeline.py`; từ đó n8n tự chạy lúc 02:00 hằng ngày.

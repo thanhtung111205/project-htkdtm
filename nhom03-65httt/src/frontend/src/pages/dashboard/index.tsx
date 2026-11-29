@@ -13,10 +13,41 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
-import { MockBadge } from "@/components/shared/MockBadge"
+
+/**
+ * 6 dashboard theo đề cương. Nhúng theo SLUG (gán cố định trong bản xuất src/bi/superset/dashboards/**), không theo ID,
+ * vì ID do Superset tự cấp theo thứ tự nhập nên mỗi máy một khác.
+ */
+const DASHBOARDS = [
+  { slug: "tong-quan-bhi", label: "Tổng quan và BHI" },
+  { slug: "so-sanh-nen-tang", label: "So sánh nền tảng" },
+  { slug: "phan-tich-khia-canh", label: "Khía cạnh (ABSA)" },
+  { slug: "su-kien-bien-dong", label: "Sự kiện và biến động" },
+  { slug: "du-bao-khuyen-nghi", label: "Dự báo và khuyến nghị" },
+  { slug: "suc-khoe-pipeline", label: "Sức khỏe pipeline" },
+] as const
+
+type DashboardSlug = (typeof DASHBOARDS)[number]["slug"]
+
+/** Lấy origin Superset từ VITE_SUPERSET_DASHBOARD_URL (giữ nguyên biến cũ, ví dụ http://localhost:8088/superset/dashboard/4/...). */
+function supersetOrigin(configured: string | undefined): string | null {
+  if (!configured) return null
+  try {
+    return new URL(configured).origin
+  } catch {
+    return null
+  }
+}
+
+function initialSlug(): DashboardSlug {
+  const wanted = new URLSearchParams(window.location.search).get("d")
+  return DASHBOARDS.find((d) => d.slug === wanted)?.slug ?? DASHBOARDS[0].slug
+}
 
 export default function DashboardPage() {
-  const supersetUrl = import.meta.env.VITE_SUPERSET_DASHBOARD_URL
+  const origin = supersetOrigin(import.meta.env.VITE_SUPERSET_DASHBOARD_URL)
+  const [slug, setSlug] = useState<DashboardSlug>(initialSlug)
+  const supersetUrl = origin ? `${origin}/superset/dashboard/${slug}/?standalone=true` : ""
   const [isLoading, setIsLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -51,6 +82,17 @@ export default function DashboardPage() {
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange)
   }, [])
 
+  const selectDashboard = (next: DashboardSlug) => {
+    if (next === slug) return
+    setSlug(next)
+    setIsLoading(true)
+    setHasError(false)
+    // Ghi vào ?d= để tải lại trang hoặc gửi link vẫn mở đúng dashboard.
+    const url = new URL(window.location.href)
+    url.searchParams.set("d", next)
+    window.history.replaceState(null, "", url)
+  }
+
   const reloadIframe = () => {
     if (iframeRef.current) {
       setIsLoading(true)
@@ -61,7 +103,15 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      <MockBadge waitingApi="embed.py (HA5 - Superset Guest Token)" />
+      {/* Số liệu là thật (Superset truy vấn thẳng dw.*); phần còn chờ là guest token HA5 để xem không cần đăng nhập Superset. */}
+      <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>
+          Dữ liệu thật, truy vấn trực tiếp từ kho dữ liệu. Cần đăng nhập Superset trên trình duyệt này
+          (<a href={origin ?? "#"} target="_blank" rel="noopener noreferrer" className="font-semibold underline">mở Superset</a>)
+          ; nhúng không cần đăng nhập (guest token, HA5) đang làm.
+        </span>
+      </div>
       {/* Page Header responsive */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-0.5">
@@ -119,6 +169,27 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+
+      {supersetUrl && (
+        <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist">
+          {DASHBOARDS.map((d, i) => (
+            <button
+              key={d.slug}
+              role="tab"
+              aria-selected={slug === d.slug}
+              onClick={() => selectDashboard(d.slug)}
+              className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors ${
+                slug === d.slug
+                  ? "border-indigo-600 text-indigo-600"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span className="mr-1 text-muted-foreground">{i + 1}.</span>
+              {d.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Main Content Area */}
       {!supersetUrl ? (
@@ -214,6 +285,7 @@ export default function DashboardPage() {
 
           {/* Iframe */}
           <iframe
+            key={slug}
             ref={iframeRef}
             src={supersetUrl}
             title="EduVision BI - Apache Superset Dashboard"
