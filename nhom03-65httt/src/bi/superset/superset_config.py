@@ -21,7 +21,8 @@ SQLALCHEMY_DATABASE_URI = "sqlite:////app/superset_home/superset.db"
 
 # Nhúng dashboard vào website bằng guest token (người làm: Hoàng Anh, HA5).
 # Phần frame-ancestors (cho phép website nhúng) sẽ cấu hình ở HA5.
-FEATURE_FLAGS = {"EMBEDDED_SUPERSET": True}
+# Bật Jinja trong dataset SQL để dùng biến lọc thời gian from_dttm, to_dttm (dashboard 5 và 6, queries/d5_*, d6_*).
+FEATURE_FLAGS = {"EMBEDDED_SUPERSET": True, "ENABLE_TEMPLATE_PROCESSING": True, "DRILL_BY": True, "DRILL_TO_DETAIL": True}
 GUEST_TOKEN_JWT_SECRET = _required("SUPERSET_GUEST_TOKEN_SECRET")
 GUEST_ROLE_NAME = "Gamma"
 
