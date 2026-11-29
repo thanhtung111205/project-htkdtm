@@ -35,7 +35,7 @@ params:
   row_limit: 10000
   valueFormat: SMART_NUMBER
   datasource: 8__table
-query_context: null
+query_context: '{"datasource":{"id":10,"type":"table"},"force":false,"queries":[{"time_range":"No filter","granularity":"month_start","filters":[],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["platform_group","platform_name"],"metrics":[{"aggregate":"SUM","column":{"column_name":"so_danh_gia"},"expressionType":"SIMPLE","label":"Số đánh giá"},{"aggregate":"SUM","column":{"column_name":"so_dong_thua"},"expressionType":"SIMPLE","label":"Dòng thừa"}],"orderby":[[{"aggregate":"SUM","column":{"column_name":"so_danh_gia"},"expressionType":"SIMPLE","label":"Số đánh giá"},false]],"annotation_layers":[],"row_limit":10000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{}}],"form_data":{"adhoc_filters":[],"aggregateFunction":"Sum","annotation_layers":[],"colSubTotals":true,"colTotals":true,"combineMetric":false,"datasource":"10__table","granularity_sqla":"month_start","groupbyColumns":[],"groupbyRows":["platform_group","platform_name"],"metrics":[{"aggregate":"SUM","column":{"column_name":"so_danh_gia"},"expressionType":"SIMPLE","label":"Số đánh giá"},{"aggregate":"SUM","column":{"column_name":"so_dong_thua"},"expressionType":"SIMPLE","label":"Dòng thừa"}],"metricsLayout":"COLUMNS","rowSubTotals":true,"rowTotals":true,"row_limit":10000,"slice_id":24,"time_range":"No filter","transposePivot":false,"valueFormat":"SMART_NUMBER","viz_type":"pivot_table_v2","force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 3b22ba7e-9ca3-436d-b3a9-69bc5d1024d1
 version: 1.0.0

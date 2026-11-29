@@ -30,7 +30,7 @@ params:
   row_limit: 10000
   valueFormat: SMART_NUMBER
   datasource: 1__table
-query_context: null
+query_context: '{"datasource":{"id":3,"type":"table"},"force":false,"queries":[{"time_range":"No filter","granularity":"detected_date","filters":[],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["platform_group","platform_name"],"metrics":[{"aggregate":"SUM","column":{"column_name":"so_canh_bao"},"expressionType":"SIMPLE","label":"Số cảnh báo"}],"orderby":[[{"aggregate":"SUM","column":{"column_name":"so_canh_bao"},"expressionType":"SIMPLE","label":"Số cảnh báo"},false]],"annotation_layers":[],"row_limit":10000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{}}],"form_data":{"adhoc_filters":[],"aggregateFunction":"Sum","annotation_layers":[],"colSubTotals":true,"colTotals":true,"combineMetric":false,"datasource":"3__table","granularity_sqla":"detected_date","groupbyColumns":[],"groupbyRows":["platform_group","platform_name"],"metrics":[{"aggregate":"SUM","column":{"column_name":"so_canh_bao"},"expressionType":"SIMPLE","label":"Số cảnh báo"}],"metricsLayout":"COLUMNS","rowSubTotals":true,"rowTotals":true,"row_limit":10000,"slice_id":11,"time_range":"No filter","transposePivot":false,"valueFormat":"SMART_NUMBER","viz_type":"pivot_table_v2","force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 247637c7-601c-43c2-9ae5-abdb7709fb6c
 version: 1.0.0

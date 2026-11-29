@@ -25,7 +25,7 @@ params:
   order_by_cols:
   - '["detected_date", false]'
   datasource: 1__table
-query_context: null
+query_context: '{"datasource":{"id":3,"type":"table"},"force":false,"queries":[{"time_range":"No filter","granularity":"detected_date","filters":[],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["detected_date","platform_name","aspect_name","metric_name","metric_value","threshold","status","recommended_action","responsible_department"],"orderby":[["detected_date",false]],"annotation_layers":[],"row_limit":1000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"adhoc_filters":[],"all_columns":["detected_date","platform_name","aspect_name","metric_name","metric_value","threshold","status","recommended_action","responsible_department"],"annotation_layers":[],"datasource":"3__table","granularity_sqla":"detected_date","include_search":true,"order_by_cols":["[\"detected_date\", false]"],"query_mode":"raw","row_limit":1000,"server_pagination":false,"slice_id":12,"time_range":"No filter","viz_type":"table","force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: f13388bc-a5fd-4d75-a28d-9229b09a9c9a
 version: 1.0.0

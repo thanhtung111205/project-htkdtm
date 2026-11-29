@@ -27,7 +27,7 @@ params:
   order_by_cols:
   - '["started_at", false]'
   datasource: 4__table
-query_context: null
+query_context: '{"datasource":{"id":6,"type":"table"},"force":false,"queries":[{"time_range":"No filter","granularity":"started_at","filters":[],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["run_id","step","started_at","finished_at","status","input_name","so_dong_doc","so_dong_nap","so_dong_loai","thoi_gian_giay","error_message"],"orderby":[["started_at",false]],"annotation_layers":[],"row_limit":100,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"adhoc_filters":[],"all_columns":["run_id","step","started_at","finished_at","status","input_name","so_dong_doc","so_dong_nap","so_dong_loai","thoi_gian_giay","error_message"],"annotation_layers":[],"datasource":"6__table","granularity_sqla":"started_at","include_search":true,"order_by_cols":["[\"started_at\", false]"],"query_mode":"raw","row_limit":100,"server_pagination":false,"slice_id":10,"time_range":"No filter","viz_type":"table","force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 857f19a3-a46a-46a0-abd8-13f6842c5898
 version: 1.0.0
