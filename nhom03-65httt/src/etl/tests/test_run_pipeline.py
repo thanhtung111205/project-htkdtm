@@ -190,12 +190,20 @@ def test_quality_uses_cycle_run_id_and_reports_failed_checks(tmp_path, monkeypat
         seen["run_id"] = run_id
         return [{"check_type": "trung_khoa", "rows_failed": 0}, {"check_type": "trung_noi_dung", "rows_failed": 5}]
 
+    import duplicate_rate
+
+    def fake_periods(conn, run_id=None, **kw):
+        seen["dup_run_id"] = run_id
+        return [{"platform": "ELSA Speak", "period": "2026-11"}] * 3
+
     monkeypatch.setattr(check_quality, "run_checks", fake_checks)
+    monkeypatch.setattr(duplicate_rate, "run", fake_periods)
     monkeypatch.setattr(run_pipeline, "connect", lambda env_file=None: _Conn())
     summary: dict = {}
     assert run_pipeline.run_quality(_ctx_args(tmp_path), "vong123", summary) == 0
     assert seen["run_id"] == "vong123"                       # nối được vòng chạy với dw.data_quality_log
-    assert summary["quality"] == {"checks": 2, "failed_rows": {"trung_noi_dung": 5}}
+    assert seen["dup_run_id"] == "vong123"                   # trùng theo kỳ (N5b) cùng đợt, dashboard 6 lấy đợt mới nhất
+    assert summary["quality"] == {"checks": 2, "failed_rows": {"trung_noi_dung": 5}, "duplicate_periods": 3}
 
 
 def test_quality_error_is_counted_not_raised(tmp_path, monkeypatch) -> None:
@@ -237,12 +245,12 @@ def test_youtube_asks_for_more_videos_per_query(tmp_path, monkeypatch) -> None:
     assert calls[0][calls[0].index("--per-query") + 1] == str(run_pipeline.YOUTUBE_PER_QUERY)
 
 
-def test_news_scoring_uses_m1_scorer_and_logs_step(monkeypatch) -> None:
+def test_news_scoring_uses_m1_scorer_and_logs_step(monkeypatch, capsys) -> None:
     seen = {}
 
     def fake_run(command, **kw):
         seen["command"], seen["env"] = command, kw["env"]
-        return _Done(stdout="Bài báo: đọc 10, giữ 4, đã ghi 4")
+        return _Done(stdout="Bài báo: đọc 10, giữ 4, đã ghi 4", stderr="Loading weights: 100%")
 
     monkeypatch.setattr(run_pipeline.subprocess, "run", fake_run)
     steps: list[dict] = []
@@ -250,6 +258,7 @@ def test_news_scoring_uses_m1_scorer_and_logs_step(monkeypatch) -> None:
     assert seen["command"][-1].endswith("score_news.py")
     assert seen["env"]["TA4_SCORER"] == "ml.sentiment.news_scorer:score_title"   # M1 thật, không phải bộ từ khóa
     assert steps[0]["step"] == "score" and steps[0]["input_name"] == "tieu_de_bao_chi"
+    assert "đã ghi 4" in capsys.readouterr().out   # tóm tắt lấy từ stdout, không bị thanh tiến trình trên stderr che
 
 
 def test_news_scoring_failure_is_counted(monkeypatch) -> None:
@@ -257,3 +266,25 @@ def test_news_scoring_failure_is_counted(monkeypatch) -> None:
     steps: list[dict] = []
     assert run_pipeline.run_news_scoring(steps) == 1
     assert steps[0]["status"] == "failed" and steps[0]["error"] == "lỗi CSDL"
+
+
+def test_app_version_step_logs_alerts_and_runs_before_alert_step(tmp_path, monkeypatch) -> None:
+    sys.path.insert(0, str(ETL_DIR / "analysis"))
+    import app_version
+
+    monkeypatch.setattr(app_version, "run", lambda conn, cfg: {"stats": [1, 2, 3], "inserted": 1})
+    monkeypatch.setattr(run_pipeline, "connect", lambda env_file=None: _Conn())
+    steps: list[dict] = []
+    assert run_pipeline.run_app_version(_ctx_args(tmp_path), steps) == 0
+    assert steps[0]["step"] == "alert" and steps[0]["input_name"] == "app_version"
+    assert steps[0]["rows_read"] == 3 and steps[0]["rows_inserted"] == 1
+
+
+def test_app_version_error_is_counted_not_raised(tmp_path, monkeypatch) -> None:
+    def broken(env_file=None):
+        raise RuntimeError("mất kết nối")
+
+    monkeypatch.setattr(run_pipeline, "connect", broken)
+    steps: list[dict] = []
+    assert run_pipeline.run_app_version(_ctx_args(tmp_path), steps) == 1
+    assert steps[0]["status"] == "failed" and "mất kết nối" in steps[0]["error"]

@@ -26,6 +26,34 @@ FEATURE_FLAGS = {"EMBEDDED_SUPERSET": True, "ENABLE_TEMPLATE_PROCESSING": True, 
 GUEST_TOKEN_JWT_SECRET = _required("SUPERSET_GUEST_TOKEN_SECRET")
 GUEST_ROLE_NAME = "Gamma"
 
+# Cho phép website (Vite dev, cổng 3000) nhúng dashboard bằng iframe: giữ nguyên CSP mặc định của Superset,
+# chỉ thêm frame-ancestors; bỏ X-Frame-Options SAMEORIGIN vì cổng 3000 và 8088 là hai origin khác nhau.
+# Thêm origin khác (ví dụ khi deploy) qua biến SUPERSET_FRAME_ANCESTORS, cách nhau dấu phẩy.
+_FRAME_ANCESTORS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "SUPERSET_FRAME_ANCESTORS", "http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",")
+    if origin.strip()
+]
+TALISMAN_CONFIG = {
+    "content_security_policy": {
+        "base-uri": ["'self'"],
+        "default-src": ["'self'"],
+        "img-src": ["'self'", "blob:", "data:", "https://apachesuperset.gateway.scarf.sh", "https://static.scarf.sh/"],
+        "worker-src": ["'self'", "blob:"],
+        "connect-src": ["'self'", "https://api.mapbox.com", "https://events.mapbox.com"],
+        "object-src": "'none'",
+        "style-src": ["'self'", "'unsafe-inline'"],
+        "script-src": ["'self'", "'strict-dynamic'"],
+        "frame-ancestors": ["'self'", *_FRAME_ANCESTORS],
+    },
+    "content_security_policy_nonce_in": ["script-src"],
+    "frame_options": None,
+    "force_https": False,
+    "session_cookie_secure": False,
+}
+
 # Không gửi thống kê ẩn danh và không bật CSRF-exempt: giữ mặc định an toàn.
 SUPERSET_WEBSERVER_TIMEOUT = 120
 ROW_LIMIT = 50000

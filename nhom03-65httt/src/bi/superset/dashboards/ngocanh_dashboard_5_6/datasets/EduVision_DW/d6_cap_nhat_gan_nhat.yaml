@@ -12,7 +12,7 @@ sql: "-- Dashboard 6, dataset 2: th\u1EDDi \u0111i\u1EC3m c\u1EADp nh\u1EADt g\u
   y th\xE0nh c\xF4ng (success ho\u1EB7c partial) c\u1EE7a b\u01B0\u1EDBc \u0111\xF3\
   .\n-- \u0110\u01A1n v\u1ECB: timestamptz. B\u01B0\u1EDBc ch\u01B0a c\xF3 l\u1EA7\
   n ch\u1EA1y th\xE0nh c\xF4ng kh\xF4ng c\xF3 d\xF2ng.\n-- B\u1ED9 l\u1ECDc th\u1EDD\
-  i gian d\xF9ng from_dttm, to_dttm tr\xEAn started_at.\nSELECT step,\n       max(finished_at)\
+  i gian d\xF9ng from_dttm, to_dttm tr\xEAn started_at.\nSELECT step,\n       max(finished_at) FILTER (WHERE status IN ('success', 'partial'))\
   \               AS thoi_diem_gan_nhat,\n       count(*)                       AS\
   \ so_lan_chay,\n       count(*) FILTER (WHERE status = 'failed') AS so_lan_loi\n\
   FROM dw.etl_run_log\nWHERE status IN ('success', 'partial', 'failed')\n{% if from_dttm\

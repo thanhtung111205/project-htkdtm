@@ -184,7 +184,8 @@ def run_news_scoring(steps: list[dict]) -> int:
     env = dict(os.environ, PYTHONIOENCODING="utf-8", **NEWS_SCORER_ENV)
     done = subprocess.run([sys.executable, str(NEWS_SCORE_SCRIPT)], capture_output=True, text=True,
                           encoding="utf-8", errors="replace", env=env)
-    tail = (done.stdout + done.stderr).strip().splitlines()
+    # Dòng tóm tắt lấy từ stdout; stderr chứa thanh tiến trình nạp mô hình, chỉ dùng khi lỗi.
+    tail = (done.stdout if done.returncode == 0 else done.stderr or done.stdout).strip().splitlines()
     last = tail[-1][:300] if tail else ""
     if done.returncode == 0:
         _step(steps, "score", "success", started, input_name="tieu_de_bao_chi")
@@ -231,6 +232,8 @@ def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
         _step(steps, "platform_period", "failed", started, error=f"{type(exc).__name__}: {exc}")
         print("  tổng hợp nền tảng x tháng: LỖI", exc, file=sys.stderr)
 
+    failures += run_app_version(args, steps)
+
     started = datetime.now(timezone.utc)
     try:
         from generate_alerts import run as generate_alerts  # nạp muộn: thiếu mã bất thường thì chỉ bước này lỗi
@@ -247,6 +250,27 @@ def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
     return failures
 
 
+def run_app_version(args: argparse.Namespace, steps: list[dict]) -> int:
+    """Cảm xúc theo phiên bản ứng dụng (N5a): điền dw.dim_app_version và ghi cảnh báo bản phát hành mới bị đánh giá thấp.
+    Chạy TRƯỚC bước cảnh báo để generate_alerts điền khuyến nghị cho các cảnh báo này ngay trong vòng. Trả về số bước lỗi."""
+    started = datetime.now(timezone.utc)
+    try:
+        sys.path.insert(0, str(ETL_DIR / "analysis"))
+        from app_version import load_config as load_version_config, run as analyze_versions  # nạp muộn
+
+        with connect(args.env_file) as conn:
+            result = analyze_versions(conn, load_version_config())
+            conn.commit()
+        _step(steps, "alert", "success", started, input_name="app_version",
+              rows_read=len(result["stats"]), rows_inserted=result["inserted"])
+        print(f"  phiên bản ứng dụng (N5a): {len(result['stats'])} phiên bản đủ ngưỡng, {result['inserted']} cảnh báo mới")
+        return 0
+    except Exception as exc:  # noqa: BLE001 - ghi lỗi, không dừng vòng
+        _step(steps, "alert", "failed", started, input_name="app_version", error=f"{type(exc).__name__}: {exc}")
+        print("  phiên bản ứng dụng (N5a): LỖI", exc, file=sys.stderr)
+        return 1
+
+
 def run_quality(args: argparse.Namespace, run_id: str, summary: dict) -> int:
     """Kiểm tra chất lượng toàn kho, ghi dw.data_quality_log cùng run_id với vòng. Trả về 1 nếu lỗi, 0 nếu xong.
 
@@ -256,13 +280,16 @@ def run_quality(args: argparse.Namespace, run_id: str, summary: dict) -> int:
     try:
         sys.path.insert(0, str(ETL_DIR / "quality"))
         from check_quality import run_checks  # nạp muộn: lỗi ở bước này không chặn các bước trước
+        from duplicate_rate import run as duplicate_by_period  # N5b: trùng nội dung theo nền tảng x tháng (dashboard 6)
 
         with connect(args.env_file) as conn:
             results = run_checks(conn, run_id=run_id)
+            periods = duplicate_by_period(conn, run_id=run_id)
             conn.commit()
         failed = {r["check_type"]: r["rows_failed"] for r in results if r["rows_failed"]}
-        summary["quality"] = {"checks": len(results), "failed_rows": failed}
-        print(f"  kiểm tra chất lượng: {len(results)} kiểm tra, có lỗi ở {len(failed)} loại")
+        summary["quality"] = {"checks": len(results), "failed_rows": failed, "duplicate_periods": len(periods)}
+        print(f"  kiểm tra chất lượng: {len(results)} kiểm tra, có lỗi ở {len(failed)} loại; "
+              f"trùng nội dung theo kỳ: {len(periods)} dòng nền tảng x tháng")
         return 0
     except Exception as exc:  # noqa: BLE001 - ghi lỗi, không dừng vòng
         summary["quality"] = {"error": f"{type(exc).__name__}: {exc}"}

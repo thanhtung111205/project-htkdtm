@@ -52,6 +52,11 @@ def alert_period(metric: str, day: date) -> tuple[date, date]:
     return (day, day + timedelta(days=13)) if metric in BIWEEKLY_METRICS else (day, day)
 
 
+def metric_base(metric: str) -> str:
+    """Cảnh báo theo phiên bản (N5a, src/etl/analysis/app_version.py) đặt tên <chỉ số>:<phiên bản>; luật tra theo phần trước dấu hai chấm."""
+    return metric.split(":", 1)[0]
+
+
 def choose_rule(rules: dict, metric: str, alert_aspect: str | None, dominant: tuple[str, float, int] | None) -> tuple[dict, str]:
     """Chọn mục ánh xạ theo thứ tự: khía cạnh của cảnh báo, khía cạnh chiếm ưu thế, chỉ số, mặc định."""
     if alert_aspect and alert_aspect in rules["aspects"]:
@@ -61,8 +66,9 @@ def choose_rule(rules: dict, metric: str, alert_aspect: str | None, dominant: tu
         if (name in rules["aspects"] and share >= rules["dominant_share"]
                 and mentions >= rules["min_aspect_mentions"]):
             return rules["aspects"][name], f"khía cạnh {name} chiếm {_pct(share)} lượt nhắc tiêu cực"
-    if metric in rules["metrics"]:
-        return rules["metrics"][metric], f"chỉ số {metric}"
+    base = metric_base(metric)
+    if base in rules["metrics"]:
+        return rules["metrics"][base], f"chỉ số {base}"
     return rules["default"], "mặc định"
 
 
@@ -70,12 +76,20 @@ def build_recommendation(rules: dict, alert: dict, evidence: dict) -> tuple[str,
     """Trả về (recommended_action, responsible_department). Hàm thuần, không cần CSDL."""
     start, end = alert_period(alert["metric_name"], alert["day"])
     period = _vn_date(start) if start == end else f"{_vn_date(start)} đến {_vn_date(end)}"
+    version = alert["metric_name"].partition(":")[2]
+    if version:
+        # Ngày của cảnh báo phiên bản chỉ là ngày có đánh giá đầu tiên: khía cạnh chiếm ưu thế và số đánh giá của riêng
+        # ngày đó không nói gì về phiên bản, nên bỏ trước khi chọn luật và dẫn chứng bằng tỷ lệ của phiên bản.
+        evidence = {**evidence, "dominant": None}
     rule, _ = choose_rule(rules, alert["metric_name"], alert.get("aspect_name"), evidence.get("dominant"))
-    text = rule["action"].format(platform=alert["platform_name"], period=period, metric=alert["metric_name"]).strip()
+    text = rule["action"].format(platform=alert["platform_name"], period=period, metric=alert["metric_name"],
+                                 version=version).strip()
 
     value, threshold = float(alert["metric_value"]), float(alert["threshold"])
     is_rate = "rate" in alert["metric_name"]
-    if is_rate and evidence.get("reviews"):
+    if version:  # ngưỡng = tỷ lệ phần còn lại của nền tảng + 2 sai số chuẩn (app_version.py)
+        proof = f"phiên bản {version} có tỷ lệ tiêu cực {_pct(value)}, ngưỡng {_pct(threshold)}"
+    elif is_rate and evidence.get("reviews"):
         proof = (f"tỷ lệ tiêu cực {_pct(value)} ({evidence['negative']}/{evidence['reviews']} đánh giá có sao), "
                  f"ngưỡng {_pct(threshold)}")
     else:
