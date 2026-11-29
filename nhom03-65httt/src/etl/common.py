@@ -20,6 +20,7 @@ SOURCE_TYPES = {
     "youtube": "youtube",
     "news": "bao_chi",
     "google_news": "bao_chi",
+    "nhap_tay": "khac",  # nhập tay từ tệp CSV/Excel dự phòng (import_manual.py, G10)
 }
 
 

@@ -117,6 +117,10 @@ def _insert_alert(cur, action=None) -> int:
 
 def test_fill_recommendations_fills_empty_and_keeps_existing(conn):
     with conn.cursor() as cur:
+        # Ca này kiểm luật theo chỉ số: bỏ lượt nhắc khía cạnh M2 của kỳ (nếu kho đã chấm M2) để không chọn luật khía cạnh.
+        # Mọi thay đổi được hoàn tác khi fixture rollback.
+        cur.execute("DELETE FROM dw.fact_review_aspect WHERE time_key BETWEEN 20261102 AND 20261115 AND platform_key = "
+                    "(SELECT platform_key FROM dw.dim_platform WHERE platform_name = 'ELSA Speak')")
         empty, kept = _insert_alert(cur), _insert_alert(cur, "Hành động do người nhập")
     g.fill_recommendations(conn, RULES)
     with conn.cursor() as cur:

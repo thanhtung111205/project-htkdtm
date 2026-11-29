@@ -56,6 +56,10 @@ NEWS_SCORE_SCRIPT = ETL_DIR.parent / "ml" / "news" / "score_news.py"
 # Chấm tiêu đề báo bằng M1 thật (không dùng bộ từ khóa thay tạm của score_news.py).
 NEWS_SCORER_ENV = {"TA4_SCORER": "ml.sentiment.news_scorer:score_title", "TA4_MODEL_NAME": "M1_phobert"}
 MODEL_DIR = project_root() / "models" / "m1_phobert_sentiment"
+# M2 khía cạnh: chấm đánh giá mới vào dw.fact_review_aspect khi có trọng số cục bộ (models/m2_absa, không đưa lên Git)
+M2_SCORE_SCRIPT = ETL_DIR.parent / "ml" / "aspects" / "score_aspects.py"
+M2_MODEL_INFO = project_root() / "models" / "m2_absa" / "m2_info.json"
+M2_SCORER = "ml.aspects.m2_phobert_model:predict_aspects"
 
 
 # ---------------------------------------------------------------- nhật ký và khóa chạy
@@ -140,11 +144,29 @@ def count_csv_rows(path: Path) -> int:
 
 
 # ---------------------------------------------------------------- thu thập
-def run_collectors(platform_ids: list[str], out_dir: Path, count: int, sleep: float, timeout: int) -> list[dict]:
+def disabled_sources(env_file: Path | None = None) -> set[tuple[str, str]]:
+    """(nền tảng, nguồn) bị Admin tắt trên trang Quản trị (app.source_setting, migration 0008). Lỗi hoặc chưa có bảng: rỗng."""
+    try:
+        with connect(env_file, connect_timeout=3) as conn:
+            if not conn.execute("SELECT to_regclass('app.source_setting') IS NOT NULL").fetchone()[0]:
+                return set()
+            return {(p, s) for p, s in conn.execute(
+                "SELECT platform_id, source FROM app.source_setting WHERE NOT enabled").fetchall()}
+    except Exception:  # noqa: BLE001 - không đọc được cấu hình thì giữ hành vi cũ (thu thập đủ)
+        return set()
+
+
+def run_collectors(platform_ids: list[str], out_dir: Path, count: int, sleep: float, timeout: int,
+                   disabled: set[tuple[str, str]] | None = None) -> list[dict]:
     results = []
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    disabled = disabled or set()
     for platform_id in platform_ids:
         for script in COLLECTORS:
+            source = script.replace("_collector.py", "")
+            if (platform_id, source) in disabled:
+                print(f"  bỏ qua {source:<10} {platform_id:<14} (Admin đã tắt nguồn này)")
+                continue
             started = time.monotonic()
             command = [
                 sys.executable, str(ETL_DIR / "collectors" / script), "--only", platform_id,
@@ -196,6 +218,27 @@ def run_news_scoring(steps: list[dict]) -> int:
     return 1
 
 
+def run_aspect_scoring(steps: list[dict]) -> int:
+    """Chấm M2 (khía cạnh) cho đánh giá mới. Chưa có trọng số M2 thì bỏ qua, không tính lỗi. Trả về số bước lỗi."""
+    if not (M2_SCORE_SCRIPT.is_file() and M2_MODEL_INFO.is_file()):
+        print("  bỏ qua chấm khía cạnh M2: chưa có models/m2_absa trên máy này")
+        return 0
+    started = datetime.now(timezone.utc)
+    done = subprocess.run(
+        [sys.executable, str(M2_SCORE_SCRIPT), "--scorer", M2_SCORER, "--model-name", "M2_phobert_absa", "--only-new"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONPATH=str(ETL_DIR.parent)),
+    )
+    tail = (done.stdout or done.stderr or "").strip().splitlines()
+    if done.returncode == 0:
+        _step(steps, "score_aspects", "success", started)
+        print(f"  chấm khía cạnh M2: ok. {tail[-1] if tail else ''}")
+        return 0
+    _step(steps, "score_aspects", "failed", started, error=tail[-1][:300] if tail else "không rõ lỗi")
+    print("  chấm khía cạnh M2: LỖI")
+    return 1
+
+
 def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
     """Chấm M1 cho đánh giá mới, dựng lại fact_platform_period, rồi sinh cảnh báo và khuyến nghị. Trả về số bước lỗi."""
     failures = 0
@@ -213,6 +256,7 @@ def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
             _step(steps, "score", "failed", started, error=tail[-1][:300] if tail else "không rõ lỗi")
             print("  chấm cảm xúc M1: LỖI")
         failures += run_news_scoring(steps)
+        failures += run_aspect_scoring(steps)
     else:
         print("  bỏ qua chấm M1: chưa có mô hình hoặc thư viện torch trên máy này")
     started = datetime.now(timezone.utc)
@@ -317,6 +361,14 @@ def context_dir(args: argparse.Namespace, stamp: str) -> Path:
     return path
 
 
+def _enabled_targets(platform_ids: list[str], source: str, disabled: set[tuple[str, str]]) -> list[str | None]:
+    """Như _targets nhưng bỏ nền tảng có nguồn bị tắt; khi có nền tảng bị tắt thì chạy theo từng nền tảng còn bật."""
+    allowed = [p for p in platform_ids if (p, source) not in disabled]
+    if len(allowed) == len(platform_ids):
+        return _targets(platform_ids)
+    return list(allowed)
+
+
 def run_youtube(args: argparse.Namespace, platform_ids: list[str], out_dir: Path, stamp: str) -> list[dict]:
     """Thu bình luận YouTube TRƯỚC khi nạp ETL. Chỉ chép youtube_<nen_tang>.csv (12 cột chuẩn) vào out_dir để đi cùng
     Google Play và App Store qua raw -> clean -> dw; nhật ký video (khác cột) ở lại thư mục bối cảnh.
@@ -324,7 +376,7 @@ def run_youtube(args: argparse.Namespace, platform_ids: list[str], out_dir: Path
     work = context_dir(args, stamp) / "youtube"
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     results: list[dict] = []
-    for target in _targets(platform_ids):
+    for target in _enabled_targets(platform_ids, "youtube", getattr(args, "disabled", set())):
         command = [sys.executable, str(ETL_DIR / "collectors" / "youtube_collector.py"),
                    "--sleep", str(args.sleep), "--per-query", str(YOUTUBE_PER_QUERY), "--out", str(work)]
         if target:
@@ -361,7 +413,7 @@ def run_news(args: argparse.Namespace, platform_ids: list[str], steps: list[dict
     read = inserted = 0
     names: list[str] = []
     try:
-        for target in _targets(platform_ids):
+        for target in _enabled_targets(platform_ids, "news", getattr(args, "disabled", set())):
             news_dir = context_dir(args, stamp) / "news" / (target or "tat_ca").replace(" ", "_")
             command = [sys.executable, str(ETL_DIR / "collectors" / "news_collector.py"),
                        "--since", since, "--sleep", str(args.sleep), "--out", str(news_dir)]
@@ -430,7 +482,9 @@ def run_cycle(args: argparse.Namespace) -> int:
         else:
             out_dir.mkdir(parents=True, exist_ok=True)
             print(f"Thu thập {len(platform_ids)} nền tảng, mỗi nền tảng tối đa {args.count} đánh giá mỗi kho:")
-            collector_results = run_collectors(platform_ids, out_dir, args.count, args.sleep, args.timeout)
+            args.disabled = disabled_sources(args.env_file)
+            collector_results = run_collectors(platform_ids, out_dir, args.count, args.sleep, args.timeout,
+                                               args.disabled)
             if args.with_context and not args.dry_run:
                 collector_results += run_youtube(args, platform_ids, out_dir, stamp)
             files = sorted(out_dir.glob("*.csv"))

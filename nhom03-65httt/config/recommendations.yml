@@ -49,6 +49,17 @@ metrics:
       Phiên bản {version} của {platform} (có đánh giá từ {period}) bị chấm 1 đến 2 sao nhiều hơn hẳn các phiên bản khác:
       đối chiếu ghi chú phát hành, tìm lỗi hồi quy xuất hiện từ bản này, ưu tiên bản vá và nhắc người dùng cập nhật.
 
+  forecast_sentiment_drop:     # G25 (2): M3 dự báo Sentiment Index tháng tới giảm quá mức (alert_rules.py)
+    department: Ban điều hành
+    action: >-
+      Mô hình M3 dự báo cảm xúc người học về {platform} sẽ giảm mạnh trong tháng {period}: rà các thay đổi sắp phát hành,
+      khuyến mãi sắp kết thúc và lỗi còn mở; chuẩn bị phương án truyền thông và hỗ trợ trước khi số liệu thực xấu đi.
+  share_of_voice_drop:         # G25 (3): nền tảng mất tỷ trọng đánh giá trong nhóm (alert_rules.py)
+    department: Marketing và Kinh doanh
+    action: >-
+      {platform} mất tỷ trọng đánh giá trong nhóm ở tháng {period}: so sánh với đối thủ cùng nhóm (khuyến mãi, tính năng
+      mới, mùa thi), kiểm tra lượng người dùng hoạt động và cân nhắc chiến dịch kích hoạt lại người học.
+
 default:
   department: Product Manager
   action: >-

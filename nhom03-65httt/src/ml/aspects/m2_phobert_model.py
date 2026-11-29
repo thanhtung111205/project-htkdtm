@@ -86,3 +86,11 @@ def _default_scorer() -> Scorer:
 def predict_aspects(text: str) -> list[dict[str, Any]]:
     """Function hook for ``score_aspects.py --scorer ml.aspects.m2_phobert_model:predict_aspects``."""
     return _default_scorer().predict([text])[0]
+
+
+def _predict_batch(texts: list[str]) -> list[list[dict[str, Any]]]:
+    """Chấm theo lô (nhanh hơn nhiều trên CPU); score_aspects.py dùng khi hàm có thuộc tính batch."""
+    return _default_scorer().predict(texts, batch_size=32)
+
+
+predict_aspects.batch = _predict_batch  # type: ignore[attr-defined]

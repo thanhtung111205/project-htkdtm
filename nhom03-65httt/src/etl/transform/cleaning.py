@@ -36,8 +36,10 @@ def mask_pii(text: str) -> str:
 
 
 def clean_text(text: str | None) -> str:
-    """Chuẩn hóa rồi che thông tin cá nhân. Trả chuỗi rỗng nếu không còn nội dung."""
-    return mask_pii(normalize_text(text))
+    """Bỏ thẻ HTML, chuẩn hóa rồi che thông tin cá nhân. Trả chuỗi rỗng nếu không còn nội dung."""
+    from text_quality import strip_html  # cùng thư mục transform
+
+    return mask_pii(normalize_text(strip_html(text or "")))
 
 
 def text_hash(text: str) -> str:

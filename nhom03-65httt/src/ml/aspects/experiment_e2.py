@@ -179,7 +179,18 @@ def run_e2(conn: psycopg.Connection, *, model_name: str = "M1_phobert", window_d
             }
             for row in cur.fetchall()
         ]
-        cur.execute("SELECT model_key FROM dw.dim_model WHERE model_name = %s ORDER BY model_key DESC LIMIT 1", (model_name,))
+        # Một tên mô hình có thể có nhiều phiên bản (vd M1_phobert v0 chứa nhãn, v1 rỗng): lấy phiên bản có nhiều nhãn nhất,
+        # hòa thì lấy bản mới nhất. Trước đây lấy model_key lớn nhất nên E2 đọc nhầm bản rỗng và ra 0 đánh giá có cảm xúc.
+        cur.execute(
+            """
+            SELECT m.model_key FROM dw.dim_model m
+            WHERE m.model_name = %s
+            ORDER BY (SELECT count(*) FROM dw.fact_review_sentiment s WHERE s.model_key = m.model_key) DESC,
+                     m.model_key DESC
+            LIMIT 1
+            """,
+            (model_name,),
+        )
         model_row = cur.fetchone()
         if model_row is None:
             raise RuntimeError(f"Không tìm thấy model_name={model_name!r} trong dw.dim_model.")

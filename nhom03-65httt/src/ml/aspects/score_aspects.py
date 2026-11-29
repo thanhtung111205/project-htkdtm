@@ -78,6 +78,9 @@ def score_reviews(
     model_version: str,
     trained_at: date | None = None,
     replace_existing: bool = False,
+    only_new: bool = False,
+    batch_size: int = 64,
+    progress: Callable[[int, int], None] | None = None,
 ) -> dict[str, int]:
     stats = {"reviews_read": 0, "reviews_with_aspects": 0, "aspect_rows_written": 0}
     with conn.cursor() as cur:
@@ -98,20 +101,32 @@ def score_reviews(
             (model_name, model_version, trained_at),
         )
         model_key = cur.fetchone()[0]
+        # only_new: chỉ đánh giá có review_key lớn hơn đánh giá lớn nhất mô hình này đã chấm (vòng chạy hằng đêm)
         cur.execute(
             """
             SELECT c.review_key, c.text, f.time_key, f.platform_key
             FROM clean.review_text c
             JOIN dw.fact_review f USING (review_key)
             WHERE c.text IS NOT NULL AND btrim(c.text) <> ''
+              AND (NOT %s OR c.review_key > coalesce(
+                    (SELECT max(review_key) FROM dw.fact_review_aspect WHERE model_key = %s), 0))
             ORDER BY c.review_key
-            """
+            """,
+            (only_new, model_key),
         )
         reviews = cur.fetchall()
         stats["reviews_read"] = len(reviews)
 
-        for review_key, text, time_key, platform_key in reviews:
-            predictions = _validate_predictions(scorer(text))
+        batch_fn = getattr(scorer, "batch", None)
+        predictions_all: list[list[dict[str, Any]]] = []
+        for start in range(0, len(reviews), batch_size):
+            texts = [row[1] for row in reviews[start:start + batch_size]]
+            predictions_all.extend(batch_fn(texts) if batch_fn else [scorer(t) for t in texts])
+            if progress:
+                progress(min(start + batch_size, len(reviews)), len(reviews))
+
+        for (review_key, text, time_key, platform_key), raw in zip(reviews, predictions_all):
+            predictions = _validate_predictions(raw)
             if replace_existing:
                 cur.execute("DELETE FROM dw.fact_review_aspect WHERE review_key = %s", (review_key,))
             if predictions:
@@ -159,6 +174,9 @@ def main() -> int:
         action="store_true",
         help="Xóa kết quả khía cạnh cũ của từng đánh giá trước khi ghi kết quả hiện tại.",
     )
+    parser.add_argument("--only-new", action="store_true",
+                        help="Chỉ chấm đánh giá mới hơn đánh giá cuối cùng mô hình này đã chấm (dùng trong vòng chạy hằng đêm).")
+    parser.add_argument("--batch-size", type=int, default=64)
     args = parser.parse_args()
     scorer = load_scorer(args.scorer)
     model_name = args.model_name or ("M2" if args.scorer else "TA3_keyword_baseline")
@@ -170,6 +188,9 @@ def main() -> int:
             model_version=args.model_version,
             trained_at=args.trained_at,
             replace_existing=args.replace_existing,
+            only_new=args.only_new,
+            batch_size=args.batch_size,
+            progress=lambda done, total: print(f"  {done}/{total}", flush=True) if done % 2048 < args.batch_size or done == total else None,
         )
     print(
         f"Đã đọc {stats['reviews_read']} đánh giá, có khía cạnh ở {stats['reviews_with_aspects']} đánh giá, "
