@@ -5,7 +5,22 @@ import threading
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import alerts, anomaly, aspects, auth, chat, forecast, health, kpi, platforms, predict, reviews, sentiment
+from app.api import (
+    alerts,
+    anomaly,
+    aspects,
+    auth,
+    chat,
+    forecast,
+    health,
+    kpi,
+    news,
+    platforms,
+    predict,
+    refresh,
+    reviews,
+    sentiment,
+)
 from app.core.config import get_settings
 from app.services import sentiment as sentiment_service
 
@@ -20,7 +35,8 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_methods=["GET", "POST"],
+        # PATCH cho đổi trạng thái cảnh báo (/alerts/{id}/status); thiếu thì trình duyệt chặn ở bước preflight.
+        allow_methods=["GET", "POST", "PATCH"],
         allow_headers=["*"],
     )
     app.include_router(health.router)
@@ -35,6 +51,8 @@ def create_app() -> FastAPI:
     app.include_router(chat.router)
     app.include_router(kpi.router)
     app.include_router(alerts.router)
+    app.include_router(refresh.router)
+    app.include_router(news.router)
 
     @app.on_event("startup")
     def warm_up_m1() -> None:
