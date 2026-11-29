@@ -25,7 +25,7 @@ params:
   y_axis_format: SMART_NUMBER
   stack: false
   datasource: 6__table
-query_context: null
+query_context: '{"datasource":{"id":8,"type":"table"},"force":false,"queries":[{"time_range":"No filter","granularity":"ngay","filters":[],"extras":{"time_grain_sqla":null,"having":"","where":""},"applied_time_extras":{},"columns":[{"timeGrain":null,"columnType":"BASE_AXIS","sqlExpression":"nguon","label":"nguon","expressionType":"SQL"},"loai_kiem_tra"],"metrics":[{"aggregate":"SUM","column":{"column_name":"so_dong_loi"},"expressionType":"SIMPLE","label":"Dòng lỗi"}],"orderby":[[{"aggregate":"SUM","column":{"column_name":"so_dong_loi"},"expressionType":"SIMPLE","label":"Dòng lỗi"},false]],"annotation_layers":[],"row_limit":10000,"series_columns":["loai_kiem_tra"],"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"time_offsets":[],"post_processing":[{"operation":"pivot","options":{"index":["nguon"],"columns":["loai_kiem_tra"],"aggregates":{"Dòng lỗi":{"operator":"mean"}},"drop_missing_columns":true}},{"operation":"flatten"}]}],"form_data":{"adhoc_filters":[],"annotation_layers":[],"datasource":"8__table","granularity_sqla":"ngay","groupby":["loai_kiem_tra"],"legendType":"scroll","metrics":[{"aggregate":"SUM","column":{"column_name":"so_dong_loi"},"expressionType":"SIMPLE","label":"Dòng lỗi"}],"rich_tooltip":true,"row_limit":10000,"show_legend":true,"slice_id":15,"stack":false,"time_grain_sqla":null,"time_range":"No filter","viz_type":"echarts_timeseries_bar","x_axis":"nguon","y_axis_format":"SMART_NUMBER","force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 18fd7561-dc92-4ad4-bfc4-b49dd1d02e32
 version: 1.0.0

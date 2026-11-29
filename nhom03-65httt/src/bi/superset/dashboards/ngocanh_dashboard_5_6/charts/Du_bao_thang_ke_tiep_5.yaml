@@ -28,7 +28,7 @@ params:
   order_by_cols:
   - '["platform_name", true]'
   datasource: 2__table
-query_context: null
+query_context: '{"datasource":{"id":4,"type":"table"},"force":false,"queries":[{"time_range":"No filter","granularity":"month_start","filters":[{"col":"la_du_bao_tuong_lai","op":"==","val":true}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["month_start","platform_group","platform_name","chi_so","du_bao","ci_duoi","ci_tren"],"orderby":[["platform_name",true]],"annotation_layers":[],"row_limit":1000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"adhoc_filters":[{"clause":"WHERE","comparator":true,"expressionType":"SIMPLE","operator":"==","subject":"la_du_bao_tuong_lai"}],"all_columns":["month_start","platform_group","platform_name","chi_so","du_bao","ci_duoi","ci_tren"],"annotation_layers":[],"datasource":"4__table","granularity_sqla":"month_start","include_search":true,"order_by_cols":["[\"platform_name\", true]"],"query_mode":"raw","row_limit":1000,"server_pagination":false,"slice_id":13,"time_range":"No filter","viz_type":"table","force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 687793cb-5f6a-4f47-a954-3f55fd32bfd8
 version: 1.0.0

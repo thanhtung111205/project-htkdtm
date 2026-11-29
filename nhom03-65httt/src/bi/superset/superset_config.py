@@ -19,12 +19,13 @@ SECRET_KEY = _required("SUPERSET_SECRET_KEY")
 # Dữ liệu phân tích nằm ở PostgreSQL (schema dw), Superset chỉ đọc qua tài khoản chỉ đọc.
 SQLALCHEMY_DATABASE_URI = "sqlite:////app/superset_home/superset.db"
 
-# Nhúng dashboard vào website bằng guest token (người làm: Hoàng Anh, HA5).
-# Phần frame-ancestors (cho phép website nhúng) sẽ cấu hình ở HA5.
+# Nhúng dashboard vào website bằng guest token (HA5): API backend xin token tại /api/v1/security/guest_token/,
+# website dùng @superset-ui/embedded-sdk. Vai trò khách EmbedViewer do setup_embedded.py tạo (Gamma + đọc dataset).
 # Bật Jinja trong dataset SQL để dùng biến lọc thời gian from_dttm, to_dttm (dashboard 5 và 6, queries/d5_*, d6_*).
 FEATURE_FLAGS = {"EMBEDDED_SUPERSET": True, "ENABLE_TEMPLATE_PROCESSING": True, "DRILL_BY": True, "DRILL_TO_DETAIL": True}
 GUEST_TOKEN_JWT_SECRET = _required("SUPERSET_GUEST_TOKEN_SECRET")
-GUEST_ROLE_NAME = "Gamma"
+GUEST_ROLE_NAME = "EmbedViewer"
+GUEST_TOKEN_JWT_EXP_SECONDS = 300  # token ngắn hạn; SDK tự xin lại qua API backend
 
 # Cho phép website (Vite dev, cổng 3000) nhúng dashboard bằng iframe: giữ nguyên CSP mặc định của Superset,
 # chỉ thêm frame-ancestors; bỏ X-Frame-Options SAMEORIGIN vì cổng 3000 và 8088 là hai origin khác nhau.
