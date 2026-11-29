@@ -1,0 +1,30 @@
+slice_name: "T\u1EF7 l\u1EC7 tr\xF9ng n\u1ED9i dung theo th\xE1ng"
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_line
+params:
+  viz_type: echarts_timeseries_line
+  x_axis: month_start
+  time_grain_sqla: P1M
+  granularity_sqla: month_start
+  time_range: No filter
+  metrics:
+  - expressionType: SQL
+    sqlExpression: SUM(so_dong_thua) * 1.0 / NULLIF(SUM(so_danh_gia), 0)
+    label: "T\u1EF7 l\u1EC7 tr\xF9ng"
+  groupby:
+  - platform_name
+  adhoc_filters: []
+  row_limit: 10000
+  show_legend: true
+  legendType: scroll
+  rich_tooltip: true
+  y_axis_format: SMART_NUMBER
+  stack: false
+  datasource: 8__table
+query_context: null
+cache_timeout: null
+uuid: d99c540a-8f34-4bd5-9a58-7cbf1fe4fd56
+version: 1.0.0
+dataset_uuid: 6ebb48c3-e2b4-45d1-8b0c-25aac52275ce
