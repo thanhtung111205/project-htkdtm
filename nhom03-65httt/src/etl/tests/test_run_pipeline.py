@@ -174,6 +174,40 @@ def test_youtube_subset_runs_each_platform_and_missing_key_is_not_a_failure(tmp_
     assert run_pipeline.run_youtube(_ctx_args(tmp_path), ["ELSA Speak"], out_dir, "lan3") == []
 
 
+class _Conn:
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def commit(self): pass
+
+
+def test_quality_uses_cycle_run_id_and_reports_failed_checks(tmp_path, monkeypatch) -> None:
+    sys.path.insert(0, str(ETL_DIR / "quality"))
+    import check_quality
+
+    seen = {}
+
+    def fake_checks(conn, run_id=None, **kw):
+        seen["run_id"] = run_id
+        return [{"check_type": "trung_khoa", "rows_failed": 0}, {"check_type": "trung_noi_dung", "rows_failed": 5}]
+
+    monkeypatch.setattr(check_quality, "run_checks", fake_checks)
+    monkeypatch.setattr(run_pipeline, "connect", lambda env_file=None: _Conn())
+    summary: dict = {}
+    assert run_pipeline.run_quality(_ctx_args(tmp_path), "vong123", summary) == 0
+    assert seen["run_id"] == "vong123"                       # nối được vòng chạy với dw.data_quality_log
+    assert summary["quality"] == {"checks": 2, "failed_rows": {"trung_noi_dung": 5}}
+
+
+def test_quality_error_is_counted_not_raised(tmp_path, monkeypatch) -> None:
+    def broken(env_file=None):
+        raise RuntimeError("mất kết nối")
+
+    monkeypatch.setattr(run_pipeline, "connect", broken)
+    summary: dict = {}
+    assert run_pipeline.run_quality(_ctx_args(tmp_path), "vong456", summary) == 1
+    assert "mất kết nối" in summary["quality"]["error"]
+
+
 def test_news_uses_recent_window_and_logs_step(tmp_path, monkeypatch) -> None:
     calls = []
     monkeypatch.setattr(run_pipeline.subprocess, "run", lambda command, **kw: calls.append(command) or _Done())
@@ -192,3 +226,34 @@ def test_news_uses_recent_window_and_logs_step(tmp_path, monkeypatch) -> None:
     expected = (datetime.now(VN).date() - timedelta(days=run_pipeline.NEWS_WINDOW_DAYS)).isoformat()
     assert since == expected and "--only" not in calls[0]
     assert steps[-1]["step"] == "news" and steps[-1]["status"] == "success" and steps[-1]["rows_inserted"] == 2
+
+
+def test_youtube_asks_for_more_videos_per_query(tmp_path, monkeypatch) -> None:
+    calls = []
+    monkeypatch.setattr(run_pipeline.subprocess, "run", lambda command, **kw: calls.append(command) or _Done())
+    out_dir = tmp_path / "o"
+    out_dir.mkdir()
+    run_pipeline.run_youtube(_ctx_args(tmp_path), ["ELSA Speak"], out_dir, "lan4")
+    assert calls[0][calls[0].index("--per-query") + 1] == str(run_pipeline.YOUTUBE_PER_QUERY)
+
+
+def test_news_scoring_uses_m1_scorer_and_logs_step(monkeypatch) -> None:
+    seen = {}
+
+    def fake_run(command, **kw):
+        seen["command"], seen["env"] = command, kw["env"]
+        return _Done(stdout="Bài báo: đọc 10, giữ 4, đã ghi 4")
+
+    monkeypatch.setattr(run_pipeline.subprocess, "run", fake_run)
+    steps: list[dict] = []
+    assert run_pipeline.run_news_scoring(steps) == 0
+    assert seen["command"][-1].endswith("score_news.py")
+    assert seen["env"]["TA4_SCORER"] == "ml.sentiment.news_scorer:score_title"   # M1 thật, không phải bộ từ khóa
+    assert steps[0]["step"] == "score" and steps[0]["input_name"] == "tieu_de_bao_chi"
+
+
+def test_news_scoring_failure_is_counted(monkeypatch) -> None:
+    monkeypatch.setattr(run_pipeline.subprocess, "run", lambda command, **kw: _Done(returncode=1, stderr="lỗi CSDL"))
+    steps: list[dict] = []
+    assert run_pipeline.run_news_scoring(steps) == 1
+    assert steps[0]["status"] == "failed" and steps[0]["error"] == "lỗi CSDL"
