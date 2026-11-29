@@ -1,0 +1,8 @@
+# Cấu hình phân tích theo phiên bản ứng dụng (N5a). Đọc bởi src/etl/analysis/app_version.py.
+# Chỉ số: tỷ lệ tiêu cực của phiên bản (đánh giá có sao 1 đến 2 trên đánh giá có sao) so với phần còn lại của CÙNG nền tảng.
+min_reviews: 30     # đề cương: chỉ xét phiên bản có ít nhất 30 đánh giá có sao; phiên bản ít hơn không được phân tích và không bị cảnh báo
+min_gap: 0.10       # lựa chọn của nhóm: phải cao hơn phần còn lại của nền tảng ít nhất 10 điểm phần trăm, tránh báo chênh lệch nhỏ
+z_threshold: 2.0    # cao hơn phần còn lại tối thiểu 2 sai số chuẩn (cùng mức 2 độ lệch chuẩn của N4), tránh báo do ngẫu nhiên với mẫu nhỏ
+recent_days: 90     # chỉ cảnh báo phiên bản xuất hiện lần đầu trong 90 ngày gần đây (bản phát hành mới); --all để ghi mọi phiên bản trong lịch sử
+metric_name_prefix: app_version_negative_rate   # metric_name cảnh báo = <prefix>:<tên phiên bản>, nên mỗi (nền tảng, phiên bản) có tối đa một cảnh báo
+no_version_label: khong_ro_phien_ban            # nhóm riêng cho đánh giá không có phiên bản
