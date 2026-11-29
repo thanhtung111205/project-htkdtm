@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     platforms_file: str = ""
     # Các nguồn được phép gọi API (website), cách nhau bằng dấu phẩy.
     cors_origins: str = "http://localhost:3000,http://localhost:5173"
+    # Nhúng Superset bằng guest token (HA5). superset_url: địa chỉ API gọi tới (trong Docker là tên dịch vụ);
+    # superset_public_url: địa chỉ trình duyệt mở. Mật khẩu quản trị Superset chỉ ở máy chủ.
+    superset_url: str = "http://superset:8088"
+    superset_public_url: str = "http://localhost:8088"
+    superset_admin_user: str = "admin"
+    superset_admin_password: str = ""
     # M1 cảm xúc (T2). auto: PhoBERT nếu có mô hình và thư viện torch, không thì TF-IDF; phobert hoặc tfidf để ép một loại.
     m1_backend: str = "auto"
     # Để trống thì tự tìm models/m1_phobert_sentiment và models/m1_tfidf_lr/model.joblib ngược lên từ mã nguồn.

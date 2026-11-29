@@ -76,6 +76,13 @@ services:
       AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-}
       AUTH_VIEWER_USER: ${AUTH_VIEWER_USER:-viewer}
       AUTH_VIEWER_PASSWORD: ${AUTH_VIEWER_PASSWORD:-}
+      # Cho phép tự đăng ký tài khoản Người xem trên website (migration 0009).
+      AUTH_ALLOW_REGISTER: ${AUTH_ALLOW_REGISTER:-true}
+      # Nhúng dashboard bằng guest token (HA5): API đăng nhập Superset bằng tài khoản quản trị (chỉ ở máy chủ).
+      SUPERSET_URL: http://superset:8088
+      SUPERSET_PUBLIC_URL: ${SUPERSET_PUBLIC_URL:-http://localhost:8088}
+      SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-}
       # M1 cảm xúc (T2): auto dùng PhoBERT nếu có, không thì TF-IDF. Thiếu thư mục models thì /predict/sentiment trả 503.
       M1_BACKEND: ${M1_BACKEND:-auto}
       M1_WARMUP: "true"

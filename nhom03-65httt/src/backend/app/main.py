@@ -6,11 +6,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    admin_data,
+    admin_logs,
     alerts,
     anomaly,
     aspects,
     auth,
     chat,
+    follows,
     forecast,
     health,
     kpi,
@@ -20,6 +23,8 @@ from app.api import (
     refresh,
     reviews,
     sentiment,
+    superset,
+    users,
 )
 from app.core.config import get_settings
 from app.services import sentiment as sentiment_service
@@ -36,7 +41,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         # PATCH cho đổi trạng thái cảnh báo (/alerts/{id}/status); thiếu thì trình duyệt chặn ở bước preflight.
-        allow_methods=["GET", "POST", "PATCH"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
         allow_headers=["*"],
     )
     app.include_router(health.router)
@@ -53,6 +58,11 @@ def create_app() -> FastAPI:
     app.include_router(alerts.router)
     app.include_router(refresh.router)
     app.include_router(news.router)
+    app.include_router(users.router)
+    app.include_router(admin_data.router)
+    app.include_router(admin_logs.router)
+    app.include_router(follows.router)
+    app.include_router(superset.router)
 
     @app.on_event("startup")
     def warm_up_m1() -> None:
