@@ -9,6 +9,35 @@ interface ChatMessage {
   text: string
   period?: string | null
   error?: boolean
+  sql?: string | null
+  rows?: Record<string, unknown>[]
+}
+
+/** Bảng kết quả Text-to-SQL (tầng 2): tối đa 10 dòng đầu, để người dùng tự kiểm số trong câu trả lời. */
+export function ResultTable({ rows }: { rows: Record<string, unknown>[] }) {
+  if (!rows.length) return null
+  const columns = Object.keys(rows[0])
+  return (
+    <div className="mt-2 max-w-full overflow-x-auto">
+      <table className="text-[10px]">
+        <thead>
+          <tr>{columns.map((c) => <th key={c} className="border-b border-border px-2 py-1 text-left font-semibold">{c}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.slice(0, 10).map((row, i) => (
+            <tr key={i}>
+              {columns.map((c) => (
+                <td key={c} className="border-b border-border/50 px-2 py-1">
+                  {typeof row[c] === "number" ? (row[c] as number).toLocaleString("vi-VN") : String(row[c] ?? "")}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length > 10 && <div className="mt-1 text-[10px] text-muted-foreground">… và {rows.length - 10} dòng nữa</div>}
+    </div>
+  )
 }
 
 const STARTER_SUGGESTIONS = [
@@ -66,7 +95,16 @@ export default function TroLyPage() {
     setTyping(true)
     try {
       const result = await askChat(text)
-      setMessages((current) => [...current, { from: "ai", text: result.answer, period: result.period }])
+      setMessages((current) => [
+        ...current,
+        {
+          from: "ai",
+          text: result.answer,
+          period: result.period,
+          sql: result.mode === "text_to_sql" ? result.sql : null,
+          rows: result.mode === "text_to_sql" ? result.data : undefined,
+        },
+      ])
       if (result.suggestions.length) setSuggestions(result.suggestions)
     } catch (error) {
       const message = error instanceof Error ? error.message : "Không gọi được trợ lý."
@@ -87,7 +125,7 @@ export default function TroLyPage() {
             <div>
               <div className="text-xs font-semibold text-foreground">EduVision AI</div>
               <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                <span className="size-1.5 rounded-full bg-emerald-500" />Trả lời từ kho dữ liệu (truy vấn có tham số)
+                <span className="size-1.5 rounded-full bg-emerald-500" />Trả lời từ kho dữ liệu (tầng 1 truy vấn có tham số, tầng 2 Text-to-SQL chỉ đọc)
               </div>
             </div>
           </div>
@@ -108,6 +146,13 @@ export default function TroLyPage() {
                 }`}
               >
                 <RichText text={message.text} />
+                {message.sql && (
+                  <details className="mt-2 text-[10px]">
+                    <summary className="cursor-pointer text-indigo-600">Câu SQL chỉ đọc đã chạy (tầng 2)</summary>
+                    <pre className="mt-1 overflow-x-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono">{message.sql}</pre>
+                  </details>
+                )}
+                {message.rows && <ResultTable rows={message.rows} />}
                 {message.from === "ai" && index > 0 && !message.error && (
                   <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-2 text-[10px] text-muted-foreground">
                     <BookOpen size={11} />Nguồn: kho dữ liệu EduVision{message.period ? ` · ${message.period}` : ""}

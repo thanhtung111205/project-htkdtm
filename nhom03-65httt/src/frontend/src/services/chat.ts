@@ -7,6 +7,8 @@ export interface ChatResponse {
   answer: string
   intent: string
   mode: string
+  /** Câu SQL chỉ đọc đã chạy (chỉ có khi mode = "text_to_sql", chatbot tầng 2) */
+  sql?: string | null
   platforms: string[]
   period: string | null
   data: Record<string, unknown>[]

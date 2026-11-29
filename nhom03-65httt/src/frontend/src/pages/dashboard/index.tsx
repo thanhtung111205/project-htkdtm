@@ -13,15 +13,89 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
-import { MockBadge } from "@/components/shared/MockBadge"
+import { embedDashboard } from "@superset-ui/embedded-sdk"
+import { fetchGuestToken } from "@/services/mo-rong"
+
+/**
+ * 6 dashboard theo đề cương. Nhúng theo SLUG (gán cố định trong bản xuất src/bi/superset/dashboards/**), không theo ID,
+ * vì ID do Superset tự cấp theo thứ tự nhập nên mỗi máy một khác.
+ */
+const DASHBOARDS = [
+  { slug: "tong-quan-bhi", label: "Tổng quan và BHI" },
+  { slug: "so-sanh-nen-tang", label: "So sánh nền tảng" },
+  { slug: "phan-tich-khia-canh", label: "Khía cạnh (ABSA)" },
+  { slug: "su-kien-bien-dong", label: "Sự kiện và biến động" },
+  { slug: "du-bao-khuyen-nghi", label: "Dự báo và khuyến nghị" },
+  { slug: "suc-khoe-pipeline", label: "Sức khỏe pipeline" },
+] as const
+
+type DashboardSlug = (typeof DASHBOARDS)[number]["slug"]
+
+/** Lấy origin Superset từ VITE_SUPERSET_DASHBOARD_URL (giữ nguyên biến cũ, ví dụ http://localhost:8088/superset/dashboard/4/...). */
+function supersetOrigin(configured: string | undefined): string | null {
+  if (!configured) return null
+  try {
+    return new URL(configured).origin
+  } catch {
+    return null
+  }
+}
+
+function initialSlug(): DashboardSlug {
+  const wanted = new URLSearchParams(window.location.search).get("d")
+  return DASHBOARDS.find((d) => d.slug === wanted)?.slug ?? DASHBOARDS[0].slug
+}
 
 export default function DashboardPage() {
-  const supersetUrl = import.meta.env.VITE_SUPERSET_DASHBOARD_URL
+  const origin = supersetOrigin(import.meta.env.VITE_SUPERSET_DASHBOARD_URL)
+  const [slug, setSlug] = useState<DashboardSlug>(initialSlug)
+  const supersetUrl = origin ? `${origin}/superset/dashboard/${slug}/?standalone=true` : ""
   const [isLoading, setIsLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const mountRef = useRef<HTMLDivElement>(null)
+  // guest: nhúng bằng guest token (không cần đăng nhập Superset); login: iframe cũ, cần đăng nhập Superset
+  const [mode, setMode] = useState<"guest" | "login">("guest")
+  const [reloadKey, setReloadKey] = useState(0)
+
+  React.useEffect(() => {
+    if (!origin || !mountRef.current) return
+    let cancelled = false
+    const mount = mountRef.current
+    setIsLoading(true)
+    setHasError(false)
+    fetchGuestToken(slug)
+      .then(async (first) => {
+        if (cancelled) return
+        await embedDashboard({
+          id: first.embedded_id,
+          supersetDomain: first.superset_domain,
+          mountPoint: mount,
+          // SDK gọi lại hàm này khi token sắp hết hạn (5 phút)
+          fetchGuestToken: async () => (await fetchGuestToken(slug)).token,
+          dashboardUiConfig: { hideTitle: true, filters: { expanded: false } },
+        })
+        const frame = mount.querySelector("iframe")
+        if (frame) {
+          frame.style.width = "100%"
+          frame.style.height = "100%"
+          frame.style.border = "0"
+          frame.addEventListener("load", () => setIsLoading(false), { once: true })
+        }
+        setMode("guest")
+      })
+      .catch(() => {
+        if (cancelled) return
+        mount.innerHTML = ""
+        setMode("login") // API chưa cấu hình Superset hoặc Superset chưa bật nhúng: quay về iframe cần đăng nhập
+      })
+    return () => {
+      cancelled = true
+      mount.innerHTML = ""
+    }
+  }, [origin, slug, reloadKey])
 
   const toggleFullscreen = async () => {
     if (!containerRef.current) return
@@ -51,7 +125,22 @@ export default function DashboardPage() {
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange)
   }, [])
 
+  const selectDashboard = (next: DashboardSlug) => {
+    if (next === slug) return
+    setSlug(next)
+    setIsLoading(true)
+    setHasError(false)
+    // Ghi vào ?d= để tải lại trang hoặc gửi link vẫn mở đúng dashboard.
+    const url = new URL(window.location.href)
+    url.searchParams.set("d", next)
+    window.history.replaceState(null, "", url)
+  }
+
   const reloadIframe = () => {
+    if (mode === "guest") {
+      setReloadKey((k) => k + 1)
+      return
+    }
     if (iframeRef.current) {
       setIsLoading(true)
       setHasError(false)
@@ -61,7 +150,17 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      <MockBadge waitingApi="embed.py (HA5 - Superset Guest Token)" />
+      {/* Số liệu là thật (Superset truy vấn thẳng dw.*). Nhúng bằng guest token; lỗi thì quay về iframe cần đăng nhập. */}
+      {mode === "login" && (
+        <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            Chưa lấy được guest token (API chưa cấu hình SUPERSET_ADMIN_PASSWORD hoặc Superset chưa bật nhúng), nên cần đăng
+            nhập Superset trên trình duyệt này (
+            <a href={origin ?? "#"} target="_blank" rel="noopener noreferrer" className="font-semibold underline">mở Superset</a>).
+          </span>
+        </div>
+      )}
       {/* Page Header responsive */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-0.5">
@@ -119,6 +218,27 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+
+      {supersetUrl && (
+        <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist">
+          {DASHBOARDS.map((d, i) => (
+            <button
+              key={d.slug}
+              role="tab"
+              aria-selected={slug === d.slug}
+              onClick={() => selectDashboard(d.slug)}
+              className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors ${
+                slug === d.slug
+                  ? "border-indigo-600 text-indigo-600"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span className="mr-1 text-muted-foreground">{i + 1}.</span>
+              {d.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Main Content Area */}
       {!supersetUrl ? (
@@ -212,8 +332,12 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Iframe */}
-          <iframe
+          {/* Nhúng bằng guest token: SDK tạo iframe bên trong khung này */}
+          <div ref={mountRef} data-testid="superset-mount" className={mode === "guest" ? "absolute inset-0" : "hidden"} />
+
+          {/* Iframe dự phòng (cần đăng nhập Superset) */}
+          {mode === "login" && <iframe
+            key={slug}
             ref={iframeRef}
             src={supersetUrl}
             title="EduVision BI - Apache Superset Dashboard"
@@ -224,7 +348,7 @@ export default function DashboardPage() {
               setIsLoading(false)
               setHasError(true)
             }}
-          />
+          />}
         </div>
       )}
     </div>
