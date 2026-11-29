@@ -23,6 +23,9 @@ superset init
 echo "[superset] kết nối schema dw bằng tài khoản chỉ đọc..."
 python /app/register_dw.py
 
+echo "[superset] vai trò khách và cấu hình nhúng dashboard (guest token)..."
+python /app/setup_embedded.py || echo "[superset] chưa bật nhúng được (dashboard chưa nhập?), website vẫn mở Superset trực tiếp"
+
 echo "[superset] chạy máy chủ ở cổng 8088"
 exec gunicorn \
   --bind 0.0.0.0:8088 \
