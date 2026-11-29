@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     m1_threads: int = 2
     # Nạp sẵn mô hình M1 ở luồng nền khi API khởi động (tránh lần gọi đầu chờ vài giây). Docker bật, kiểm thử tắt.
     m1_warmup: bool = False
+    # Nút "Cập nhật dữ liệu" (A1): API gọi webhook n8n để chạy ETL, đọc tiến độ từ bộ chạy etl-runner.
+    # Hai khóa chỉ nằm ở máy chủ, không bao giờ trả xuống trình duyệt. Địa chỉ mặc định là tên dịch vụ trong Docker Compose.
+    n8n_refresh_webhook_url: str = "http://n8n:5678/webhook/eduvision-refresh"
+    n8n_webhook_key: str = ""
+    etl_runner_url: str = "http://etl-runner:8099"
+    etl_runner_token: str = ""
+    refresh_http_timeout: float = 10.0
 
     def resolve_model_path(self, configured: str, relative: str) -> Path | None:
         """Đường dẫn mô hình M1: theo biến môi trường nếu có, không thì tìm thư mục models/ ngược lên từ mã nguồn."""

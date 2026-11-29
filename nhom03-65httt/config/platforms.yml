@@ -15,7 +15,7 @@ defaults:
     dat: 300
     mong: 100
   youtube:
-    max_comments_per_video: 150
+    max_comments_per_video: 400     # 1 đơn vị hạn mức cho mỗi 100 bình luận nên tăng gần như không tốn
     min_sleep_seconds: 2
   news:
     since: "2025-01-01"
@@ -29,8 +29,8 @@ platforms:
     play_id: us.nobarriers.elsa
     ios_id: "1083804886"
     trends_keyword: ELSA Speak
-    news: {keywords: ['"ELSA Speak"'], title_match: '\belsa\b'}
-    youtube_queries: ["ELSA Speak review"]
+    news: {keywords: ['"ELSA Speak"', '"ứng dụng ELSA"', '"ELSA Corp"'], title_match: '\belsa\b'}
+    youtube_queries: ["ELSA Speak review", "ELSA Speak có tốt không", "học phát âm với ELSA Speak"]
 
   - id: VUIHOC
     platform_group: trong_nuoc
@@ -48,7 +48,7 @@ platforms:
     ios_id: "1476075532"
     trends_keyword: HOCMAI
     news: {keywords: ['"HOCMAI"', '"Hocmai.vn"'], title_match: 'hocmai'}
-    youtube_queries: ["Hocmai review"]
+    youtube_queries: ["Hocmai review", "Hocmai có tốt không", "học online Hocmai"]
 
   - id: MONKEY
     platform_group: trong_nuoc
@@ -56,7 +56,7 @@ platforms:
     play_id: com.earlystart.android.monkeyjunior
     ios_id: "930331514"
     trends_keyword: Monkey Junior
-    news: {keywords: ['"Monkey Junior"', '"Monkey Math"'], title_match: 'monkey (junior|math|stories)'}
+    news: {keywords: ['"Monkey Junior"', '"Monkey Math"', '"Monkey Stories"'], title_match: 'monkey (junior|math|stories)'}
     youtube_queries: []                 # không thu YouTube: phần lớn video tắt bình luận (nội dung cho trẻ em)
     notes: "Không có dữ liệu YouTube; ghi rõ là hạn chế trong báo cáo."
 
@@ -67,8 +67,8 @@ platforms:
     play_id: com.duolingo
     ios_id: "570060128"
     trends_keyword: Duolingo
-    news: {keywords: ['"Duolingo"'], title_match: 'duolingo'}
-    youtube_queries: ["Duolingo review"]
+    news: {keywords: ['"Duolingo"', '"ứng dụng Duolingo"'], title_match: 'duolingo'}
+    youtube_queries: ["Duolingo review", "Duolingo có tốt không", "học tiếng Anh với Duolingo"]
     youtube_exclude_video_ids: [eFQYtg69K2o, Ajt8-Q-NE20]   # video giải trí/meme, không phải đánh giá sản phẩm
 
   - id: Khan Academy
@@ -87,7 +87,7 @@ platforms:
     ios_id: "546473125"
     trends_keyword: Quizlet
     news: {keywords: ['"Quizlet"'], title_match: 'quizlet'}
-    youtube_queries: ["Quizlet review"]
+    youtube_queries: ["Quizlet review", "Quizlet có tốt không", "cách dùng Quizlet"]
 
   - id: Memrise
     platform_group: quoc_te

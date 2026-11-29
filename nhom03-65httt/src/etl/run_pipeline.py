@@ -14,7 +14,9 @@ Mỗi vòng:
      rồi tổng hợp dw.fact_platform_period (nền tảng x tháng), rồi sinh cảnh báo và khuyến nghị vào dw.fact_alert (T7). Bước lỗi không làm hỏng vòng, trạng thái là `partial`.
   4. Với --with-context: thu thêm bình luận YouTube (khi có YOUTUBE_API_KEY) cùng lúc với bước 1 để nạp chung vào kho,
      và sau ETL thu báo chí 45 ngày gần nhất (nạp clean.news_article). n8n bật cờ này cho vòng đêm.
-  5. Ghi một bản ghi vào data/logs/pipeline_runs.jsonl (ngoài Git) và từng bước vào dw.etl_run_log (nếu bảng có).
+  5. Cuối vòng (trừ --dry-run và --no-post): kiểm tra chất lượng dữ liệu (src/etl/quality/check_quality.py), ghi
+     dw.data_quality_log với run_id trùng run_id của vòng, để dashboard 6 nối được vòng chạy và kết quả kiểm tra.
+  6. Ghi một bản ghi vào data/logs/pipeline_runs.jsonl (ngoài Git) và từng bước vào dw.etl_run_log (nếu bảng có).
 
 Một collector lỗi không làm hỏng vòng: các nền tảng khác vẫn chạy, trạng thái vòng là `partial`.
 Không sửa mã collector của người khác; chỉ gọi chúng qua dòng lệnh.
@@ -50,6 +52,9 @@ VN_TZ = timezone(timedelta(hours=7))
 COLLECTORS = ("google_play_collector.py", "app_store_collector.py")
 LOCK_STALE_SECONDS = 3 * 3600
 SCORE_SCRIPT = ETL_DIR.parent / "ml" / "sentiment" / "score_all.py"
+NEWS_SCORE_SCRIPT = ETL_DIR.parent / "ml" / "news" / "score_news.py"
+# Chấm tiêu đề báo bằng M1 thật (không dùng bộ từ khóa thay tạm của score_news.py).
+NEWS_SCORER_ENV = {"TA4_SCORER": "ml.sentiment.news_scorer:score_title", "TA4_MODEL_NAME": "M1_phobert"}
 MODEL_DIR = project_root() / "models" / "m1_phobert_sentiment"
 
 
@@ -170,6 +175,27 @@ def _step(steps: list[dict], name: str, status: str, started: datetime, **fields
                   "finished_at": datetime.now(timezone.utc).isoformat(), **fields})
 
 
+def run_news_scoring(steps: list[dict]) -> int:
+    """Lọc và chấm M1 các bài báo mới trong clean.news_article vào dw.fact_news_sentiment (bài đã chấm thì bỏ qua).
+    Vòng đêm chỉ nạp bài vào clean; thiếu bước này thì số bài báo trên web không tăng. Trả về số bước lỗi."""
+    if not NEWS_SCORE_SCRIPT.is_file():
+        return 0
+    started = datetime.now(timezone.utc)
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", **NEWS_SCORER_ENV)
+    done = subprocess.run([sys.executable, str(NEWS_SCORE_SCRIPT)], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", env=env)
+    # Dòng tóm tắt lấy từ stdout; stderr chứa thanh tiến trình nạp mô hình, chỉ dùng khi lỗi.
+    tail = (done.stdout if done.returncode == 0 else done.stderr or done.stdout).strip().splitlines()
+    last = tail[-1][:300] if tail else ""
+    if done.returncode == 0:
+        _step(steps, "score", "success", started, input_name="tieu_de_bao_chi")
+        print(f"  chấm cảm xúc báo chí (M1): ok. {last}")
+        return 0
+    _step(steps, "score", "failed", started, input_name="tieu_de_bao_chi", error=last or "không rõ lỗi")
+    print("  chấm cảm xúc báo chí (M1): LỖI", last, file=sys.stderr)
+    return 1
+
+
 def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
     """Chấm M1 cho đánh giá mới, dựng lại fact_platform_period, rồi sinh cảnh báo và khuyến nghị. Trả về số bước lỗi."""
     failures = 0
@@ -186,6 +212,7 @@ def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
             tail = (done.stderr or done.stdout or "").strip().splitlines()
             _step(steps, "score", "failed", started, error=tail[-1][:300] if tail else "không rõ lỗi")
             print("  chấm cảm xúc M1: LỖI")
+        failures += run_news_scoring(steps)
     else:
         print("  bỏ qua chấm M1: chưa có mô hình hoặc thư viện torch trên máy này")
     started = datetime.now(timezone.utc)
@@ -205,6 +232,8 @@ def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
         _step(steps, "platform_period", "failed", started, error=f"{type(exc).__name__}: {exc}")
         print("  tổng hợp nền tảng x tháng: LỖI", exc, file=sys.stderr)
 
+    failures += run_app_version(args, steps)
+
     started = datetime.now(timezone.utc)
     try:
         from generate_alerts import run as generate_alerts  # nạp muộn: thiếu mã bất thường thì chỉ bước này lỗi
@@ -221,8 +250,58 @@ def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
     return failures
 
 
+def run_app_version(args: argparse.Namespace, steps: list[dict]) -> int:
+    """Cảm xúc theo phiên bản ứng dụng (N5a): điền dw.dim_app_version và ghi cảnh báo bản phát hành mới bị đánh giá thấp.
+    Chạy TRƯỚC bước cảnh báo để generate_alerts điền khuyến nghị cho các cảnh báo này ngay trong vòng. Trả về số bước lỗi."""
+    started = datetime.now(timezone.utc)
+    try:
+        sys.path.insert(0, str(ETL_DIR / "analysis"))
+        from app_version import load_config as load_version_config, run as analyze_versions  # nạp muộn
+
+        with connect(args.env_file) as conn:
+            result = analyze_versions(conn, load_version_config())
+            conn.commit()
+        _step(steps, "alert", "success", started, input_name="app_version",
+              rows_read=len(result["stats"]), rows_inserted=result["inserted"])
+        print(f"  phiên bản ứng dụng (N5a): {len(result['stats'])} phiên bản đủ ngưỡng, {result['inserted']} cảnh báo mới")
+        return 0
+    except Exception as exc:  # noqa: BLE001 - ghi lỗi, không dừng vòng
+        _step(steps, "alert", "failed", started, input_name="app_version", error=f"{type(exc).__name__}: {exc}")
+        print("  phiên bản ứng dụng (N5a): LỖI", exc, file=sys.stderr)
+        return 1
+
+
+def run_quality(args: argparse.Namespace, run_id: str, summary: dict) -> int:
+    """Kiểm tra chất lượng toàn kho, ghi dw.data_quality_log cùng run_id với vòng. Trả về 1 nếu lỗi, 0 nếu xong.
+
+    Không ghi vào dw.etl_run_log: ràng buộc cột step của bảng đó chưa có giá trị cho bước này, và kết quả đã nằm
+    trong data_quality_log. Lỗi được tính vào post_failures (vòng thành partial) và ghi trong pipeline_runs.jsonl.
+    """
+    try:
+        sys.path.insert(0, str(ETL_DIR / "quality"))
+        from check_quality import run_checks  # nạp muộn: lỗi ở bước này không chặn các bước trước
+        from duplicate_rate import run as duplicate_by_period  # N5b: trùng nội dung theo nền tảng x tháng (dashboard 6)
+
+        with connect(args.env_file) as conn:
+            results = run_checks(conn, run_id=run_id)
+            periods = duplicate_by_period(conn, run_id=run_id)
+            conn.commit()
+        failed = {r["check_type"]: r["rows_failed"] for r in results if r["rows_failed"]}
+        summary["quality"] = {"checks": len(results), "failed_rows": failed, "duplicate_periods": len(periods)}
+        print(f"  kiểm tra chất lượng: {len(results)} kiểm tra, có lỗi ở {len(failed)} loại; "
+              f"trùng nội dung theo kỳ: {len(periods)} dòng nền tảng x tháng")
+        return 0
+    except Exception as exc:  # noqa: BLE001 - ghi lỗi, không dừng vòng
+        summary["quality"] = {"error": f"{type(exc).__name__}: {exc}"}
+        print("  kiểm tra chất lượng: LỖI", exc, file=sys.stderr)
+        return 1
+
+
 NEWS_WINDOW_DAYS = 45          # vòng đêm chỉ quét báo chí 45 ngày gần nhất; bài cũ đã có thì ON CONFLICT bỏ qua
-YOUTUBE_TIMEOUT = 3600         # YouTube quét nhiều video, giãn cách 2 giây mỗi lần gọi nên cần lâu hơn collector kho
+YOUTUBE_TIMEOUT = 5400         # YouTube quét nhiều video, giãn cách 2 giây mỗi lần gọi nên cần lâu hơn collector kho
+# Số video mỗi truy vấn: một lần search tốn 100 đơn vị hạn mức dù lấy 5 hay 50 video, nên lấy rộng hơn mặc định 5.
+# Khoảng 24 truy vấn x 15 video, mỗi video vài trang bình luận: ước tính 3.000-4.500 / 10.000 đơn vị mỗi ngày.
+YOUTUBE_PER_QUERY = 15
 YOUTUBE_NO_KEY = 3             # mã thoát của youtube_collector.py khi chưa có YOUTUBE_API_KEY
 
 
@@ -247,7 +326,7 @@ def run_youtube(args: argparse.Namespace, platform_ids: list[str], out_dir: Path
     results: list[dict] = []
     for target in _targets(platform_ids):
         command = [sys.executable, str(ETL_DIR / "collectors" / "youtube_collector.py"),
-                   "--sleep", str(args.sleep), "--out", str(work)]
+                   "--sleep", str(args.sleep), "--per-query", str(YOUTUBE_PER_QUERY), "--out", str(work)]
         if target:
             command += ["--only", target]
         item = {"collector": "youtube", "platform": target or "tat_ca"}
@@ -399,6 +478,8 @@ def run_cycle(args: argparse.Namespace) -> int:
             if args.with_context:
                 print("Dữ liệu bối cảnh:")
                 extra_failures += run_news(args, platform_ids, steps, stamp)
+            if not args.no_post:
+                extra_failures += run_quality(args, entry["run_id"], summary)
         summary["post_failures"] = extra_failures
         entry["status"] = "dry_run" if args.dry_run else ("partial" if failed or extra_failures else "success")
         entry["summary"] = summary

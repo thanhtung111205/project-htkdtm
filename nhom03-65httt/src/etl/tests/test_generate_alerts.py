@@ -30,7 +30,7 @@ def test_every_rule_uses_an_allowed_department_and_formats():
     entries = list(RULES["aspects"].values()) + list(RULES["metrics"].values()) + [RULES["default"]]
     for entry in entries:
         assert entry["department"] in DEPARTMENTS
-        entry["action"].format(platform="X", period="Y", metric="Z")  # không thiếu hay thừa chỗ thay
+        entry["action"].format(platform="X", period="Y", metric="Z", version="V")  # không thiếu chỗ thay
 
 
 def test_negative_rate_alert_without_aspect_data():
@@ -64,6 +64,19 @@ def test_alert_aspect_wins_and_unknown_metric_uses_default():
     action, dept = g.build_recommendation(RULES, _alert(metric_name="share_of_voice", metric_value=0.1, threshold=0.2,
                                                         day=date(2026, 11, 1)), {})
     assert dept == "Product Manager" and "share_of_voice" in action and "kỳ 01/11/2026" in action
+
+
+def test_app_version_alert_uses_version_rule_and_version_evidence():
+    alert = _alert(metric_name="app_version_negative_rate:7.147.1", metric_value=0.258, threshold=0.22,
+                   platform_name="DUOLINGO", day=date(2026, 11, 5))
+    # số đánh giá của riêng ngày đầu tiên không phải dẫn chứng của phiên bản, nên không được xuất hiện trong câu
+    evidence = {"reviews": 4, "negative": 3, "dominant": ("Technical", 0.9, 10)}
+    action, dept = g.build_recommendation(RULES, alert, evidence)
+    assert dept == "Đội kỹ thuật"
+    assert "Phiên bản 7.147.1 của DUOLINGO" in action and "05/11/2026" in action
+    assert "phiên bản 7.147.1 có tỷ lệ tiêu cực 25,8%, ngưỡng 22%" in action
+    assert "3/4" not in action and "khía cạnh bị chê" not in action
+    assert g.metric_base("app_version_negative_rate:7.147.1") == "app_version_negative_rate"
 
 
 def test_pct_format():

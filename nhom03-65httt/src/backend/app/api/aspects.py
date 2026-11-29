@@ -1,5 +1,6 @@
 """Aspect sentiment API using the local PhoBERT M2 checkpoint when available."""
 
+import os
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -9,10 +10,14 @@ from fastapi import APIRouter
 from app.schemas.aspects import AspectTextIn, AspectsOut
 from app.services.aspects_baseline import predict_aspects as predict_keyword_baseline
 
-_ROOT = Path(__file__).resolve().parents[4]
+# Chạy từ repo: .../nhom03-65httt/src/backend/app/api/aspects.py, gốc dự án là parents[4].
+# Trong Docker tệp nằm ở /app/app/api/aspects.py (không đủ 4 cấp) và thư mục models gắn ở /app/models,
+# nên không được truy cập parents[4] trực tiếp; đường dẫn mô hình đặt bằng biến M2_MODEL_DIR như M1_MODEL_DIR.
+_PARENTS = Path(__file__).resolve().parents
+_ROOT = _PARENTS[4] if len(_PARENTS) > 4 else _PARENTS[-1]
 _SRC_ROOT = _ROOT / "src"
-_M2_MODEL_DIR = _ROOT / "models" / "m2_absa"
-if str(_SRC_ROOT) not in sys.path:
+_M2_MODEL_DIR = Path(os.environ.get("M2_MODEL_DIR") or _ROOT / "models" / "m2_absa")
+if _SRC_ROOT.is_dir() and str(_SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(_SRC_ROOT))
 
 PHOBERT_MODEL_NAME = "M2_phobert_absa"
@@ -30,7 +35,8 @@ def _load_phobert_scorer():
 
         return Scorer(_M2_MODEL_DIR)
     except ModuleNotFoundError as exc:
-        if exc.name in {"torch", "transformers", "numpy"}:
+        # Ảnh Docker chỉ chép thư mục app, không có gói ml (src/ml) nên cũng lùi về baseline thay vì lỗi 500.
+        if exc.name and exc.name.split(".")[0] in {"torch", "transformers", "numpy", "ml", "phobert_model"}:
             return None
         raise
 

@@ -3,7 +3,7 @@
 -- Đơn vị: timestamptz. Bước chưa có lần chạy thành công không có dòng.
 -- Bộ lọc thời gian dùng from_dttm, to_dttm trên started_at.
 SELECT step,
-       max(finished_at)               AS thoi_diem_gan_nhat,
+       max(finished_at) FILTER (WHERE status IN ('success', 'partial')) AS thoi_diem_gan_nhat,
        count(*)                       AS so_lan_chay,
        count(*) FILTER (WHERE status = 'failed') AS so_lan_loi
 FROM dw.etl_run_log
