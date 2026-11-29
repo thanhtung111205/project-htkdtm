@@ -38,7 +38,26 @@ Lập ngày 25/11/2026. Mỗi mốc là hạn **merge PR** (không phải hạn 
 | **29/11, 12:00** | **T6** chatbot (tầng 1, tầng 2 nếu kịp); **T8b** email n8n; **N5**; **TA4** cảm xúc báo chí; **HA4**, **HA5**; **HU4**, **HU5**, **HU6**, **HU7** | P3, **đóng băng tính năng lúc 12:00** |
 | **29/11, 16:00** | **T11** Tùng: kiểm thử tích hợp trên máy sạch (mục D), README, báo cáo kỹ thuật. **Hoàn thành toàn bộ** | Dự phòng 30/11 |
 
-**Cắt trước khi trễ:** T10 (M4 phân cụm, E3) bỏ nếu không còn thời gian; T6 chỉ làm tầng 1 nếu tầng 2 không kịp; TA1 (thu thập sâu) là tùy chọn.
+**Ưu tiên cho báo cáo tiến độ 30/11; phần còn lại làm đến 15/12.** Bài thực hành 5 chỉ review tiến độ, bản hoàn chỉnh nộp trước thi 15/12. Không bỏ hạng mục nào của đề cương: T10 (M4, E3), T6 tầng 2 và TA1 làm sau 30/11 nếu chưa kịp.
+
+**Thứ tự merge và migration (mọi người đọc):**
+1. Merge nhánh n8n kèm migration 0005 trước, rồi nhánh migration 0006 (G1 đến G4), rồi nhánh chuỗi pipeline (G21 đến G23). 0006 phụ thuộc 0005, nên không đảo thứ tự.
+2. Sau mỗi lần kéo `nhom03-65httt` mới về, chạy `alembic upgrade head` (hoặc `docker compose run --rm migrate`) trước khi chạy mã hay test, để tránh lệch schema giữa các máy.
+3. Mã đọc cột mới (hour_key, sentiment_label, recommended_action...) chỉ dùng được sau 0006; mã ETL cũ vẫn chạy khi chưa có 0006.
+
+## Bổ sung theo đối chiếu đề cương (G1 đến G28)
+
+Chi tiết từng mục: `doi_chieu_de_cuong_va_phan_cong.md`. Hạn dưới đây thay cho hạn cũ trong tệp đó, vì 30/11 chỉ là báo cáo tiến độ và bản hoàn chỉnh nộp trước thi 15/12.
+
+| Hạn | Mục | Người phụ trách (đề xuất) |
+|---|---|---|
+| **Đã xong (Tùng)** | G1 đến G4 (cột thứ, giờ, nền tảng, nhãn cảm xúc, cảnh báo: migration 0006); G21 đến G23 (pipeline ghi `etl_run_log`, chấm M1, tổng hợp theo tháng, thu thập báo chí) | Tùng |
+| **Trước 29/11 (cho demo)** | G7 phiên bản ứng dụng; G20 M2 đạt F1 0,65; G25 quy tắc cảnh báo mất tỷ trọng | Thái Anh (G7, G20); Tùng và Ngọc Anh (G25) |
+| **Đến 5/12** | G5, G6, G9 làm sạch và chất lượng; G8, G26 bộ lọc phiên bản và ngôn ngữ; G12 bảng Trends; G24 so sánh trên giai đoạn chung | Thái Anh (G5, G6, G9); Ngọc Anh (G8, G26); Tùng (G12); Hưng (G24) |
+| **Đến 10/12** | G10 nhập CSV dự phòng; G11 bổ trợ UIT-VSFC; G13 đăng ký và quản lý người dùng; G14 Compose chạy website; G15 khuyến nghị có số liệu; G16 bộ câu hỏi chatbot; G18 treemap từ khóa; G19 tập vàng đủ lớn; G27 tính lại số liệu bằng M1; G28 thử hai lời nhắc | Tùng (G10, G11, G14, G16, G27); Hoàng Anh (G13, G18, G28); Hưng và Tùng (G15); bốn bạn gán nhãn (G19) |
+| **11 đến 14/12** | G17 tài liệu, slide, báo cáo kỹ thuật; T11 kiểm thử tích hợp trên máy sạch | Tùng, cả nhóm |
+
+Hạn trên là đề xuất của nhóm trưởng, chỉnh lại nếu ai báo không kịp (báo trước 24 giờ). Mọi mục đều phải xong trước 15/12.
 
 ## Việc của từng người (đối chiếu danhsachnhom.md)
 
@@ -52,7 +71,7 @@ Lập ngày 25/11/2026. Mỗi mốc là hạn **merge PR** (không phải hạn 
 | T4 | P2 | Collector **YouTube, báo chí RSS, Google Trends, thông tin ứng dụng** đưa vào `src/etl/collectors/` (dữ liệu đã thu, cần mã tái chạy được trong repo) |
 | T5 | P2 | Docker Compose đủ dịch vụ (PostgreSQL, API, thêm Superset, n8n khi có) |
 | T6 | P3 | Chatbot LLM (hai tầng: truy vấn có tham số, rồi Text-to-SQL chỉ đọc; giải thích kết quả mô hình) |
-| T7 | P3 | Khuyến nghị và cảnh báo tự sinh (ghi `fact_alert`, kèm số liệu dẫn chứng và bộ phận phụ trách) |
+| T7 | P3 | Khuyến nghị và cảnh báo tự sinh (ghi `fact_alert`, kèm số liệu dẫn chứng và bộ phận phụ trách). Điền `recommended_action` và `responsible_department` (cột có từ migration 0006) bằng bảng ánh xạ khía cạnh và chỉ số sang hành động mẫu và bộ phận; email n8n workflow 03 đã hiển thị hai cột này |
 | T8a | **P2, bật trước tối 27/11** | **Bộ lập lịch tự chạy hằng ngày** (collector rồi ETL, chấm điểm, tổng hợp), ghi lịch sử ETL; giữ chạy liên tục để đạt chỉ tiêu **pipeline tự chạy ít nhất 3 ngày** của đề cương |
 | T8b | P3 | Workflow n8n: gửi email cảnh báo khi vượt ngưỡng (và lịch ETL nếu chọn n8n làm bộ lập lịch) |
 | T10 | P3 | M4 phân cụm chủ đề và E3 (tùy chọn) |
