@@ -14,6 +14,10 @@ Mỗi vòng:
      rồi tổng hợp dw.fact_platform_period (nền tảng x tháng), rồi sinh cảnh báo và khuyến nghị vào dw.fact_alert (T7). Bước lỗi không làm hỏng vòng, trạng thái là `partial`.
   4. Với --with-context: thu thêm bình luận YouTube (khi có YOUTUBE_API_KEY) cùng lúc với bước 1 để nạp chung vào kho,
      và sau ETL thu báo chí 45 ngày gần nhất (nạp clean.news_article). n8n bật cờ này cho vòng đêm.
+     Cùng cờ này, vòng còn thu dữ liệu bối cảnh vào data/raw/context (tệp dùng chung với E3 và lần chạy tay):
+       - thông tin ứng dụng (điểm công bố, số đánh giá, phiên bản) mỗi đêm một ảnh chụp, cập nhật dw.dim_platform;
+       - Google Trends và lượt xem Wikipedia theo tháng, CHỈ khi tháng đã kết thúc gần nhất chưa có trong kho
+         (thực tế mỗi tháng một lần; pytrends dễ bị chặn 429 nếu gọi hằng đêm). --refresh-context để ép lấy lại.
   5. Cuối vòng (trừ --dry-run và --no-post): kiểm tra chất lượng dữ liệu (src/etl/quality/check_quality.py), ghi
      dw.data_quality_log với run_id trùng run_id của vòng, để dashboard 6 nối được vòng chạy và kết quả kiểm tra.
   6. Ghi một bản ghi vào data/logs/pipeline_runs.jsonl (ngoài Git) và từng bước vào dw.etl_run_log (nếu bảng có).
@@ -33,8 +37,9 @@ import subprocess
 import sys
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Callable
 
 ETL_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ETL_DIR))
@@ -44,9 +49,13 @@ from common import connect, load_platforms, project_root  # noqa: E402
 from load_clean import load_clean  # noqa: E402
 from load_dw import load_dw  # noqa: E402
 from load_news import load_news  # noqa: E402
+from load_platform_attributes import read_developers, update_platform_attributes  # noqa: E402
 from load_platform_period import build_platform_period  # noqa: E402
 from load_raw import load_raw  # noqa: E402
-from load_run_log import write_steps  # noqa: E402
+from load_run_log import CONTEXT_STEPS, write_steps  # noqa: E402
+from load_trends import load_trends, read_trends  # noqa: E402
+from load_wiki_pageviews import latest_month as latest_wiki_month  # noqa: E402
+from load_wiki_pageviews import load_wiki_pageviews, read_wiki_pageviews  # noqa: E402
 
 VN_TZ = timezone(timedelta(hours=7))
 COLLECTORS = ("google_play_collector.py", "app_store_collector.py")
@@ -389,14 +398,144 @@ def run_news(args: argparse.Namespace, platform_ids: list[str], steps: list[dict
         return 1
 
 
+# ---------------------------------------------------------------- dữ liệu bối cảnh theo tháng / theo ngày
+CONTEXT_DIR = project_root() / "data" / "raw" / "context"   # cùng chỗ với lần chạy tay; E3 đọc tệp ở đây
+TRENDS_SINCE = "2019-01-01"    # khoảng > 5 năm thì Google Trends trả số theo THÁNG; giữ cố định để thang mốc ổn định
+TRENDS_TIMEOUT = 2400          # pytrends nghỉ 15 giây giữa các yêu cầu và chờ lùi 60-120-240 giây khi bị 429
+WIKI_TIMEOUT = 900
+APP_INFO_TIMEOUT = 600
+
+
+def last_complete_month(today: date) -> date:
+    """Ngày đầu của tháng đã kết thúc gần nhất."""
+    return (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+
+
+def monthly_due(latest: date | None, today: date) -> bool:
+    """Nguồn theo tháng cần lấy khi kho chưa có tháng đã kết thúc gần nhất (bảng rỗng cũng tính là cần)."""
+    return latest is None or latest < last_complete_month(today)
+
+
+def latest_trends_month(conn) -> date | None:
+    """Tháng ĐỦ (không phải tháng dở) mới nhất trong clean.trends_monthly; None khi bảng rỗng hoặc chưa có bảng."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('clean.trends_monthly') IS NOT NULL")
+        if not cur.fetchone()[0]:
+            return None
+        cur.execute("SELECT max(month) FROM clean.trends_monthly WHERE NOT is_partial")
+        return cur.fetchone()[0]
+
+
+def _run_collector(script: str, extra: list[str], timeout: int) -> dict:
+    """Gọi một collector qua dòng lệnh; trả về mã thoát, dòng cuối của đầu ra và thời gian chạy."""
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    command = [sys.executable, str(ETL_DIR / "collectors" / script), *extra]
+    clock = time.monotonic()
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=timeout, env=env)
+        tail = (done.stdout + done.stderr).strip().splitlines()
+        result = {"returncode": done.returncode, "tail": tail[-1][:300] if tail else ""}
+    except subprocess.TimeoutExpired:
+        result = {"returncode": -1, "tail": "quá thời gian"}
+    result["seconds"] = round(time.monotonic() - clock, 1)
+    return result
+
+
+def run_context_source(args: argparse.Namespace, steps: list[dict], step: str, script: str, extra: list[str],
+                       timeout: int, csv_path: Path, load: Callable[[object, Path], dict]) -> int:
+    """Một nguồn bối cảnh: chạy collector, nạp tệp nếu vừa được ghi trong lần này, ghi một bước nhật ký.
+
+    Collector lỗi một phần nhưng vẫn ghi tệp (ví dụ một bài Wikipedia lỗi) thì vẫn nạp và ghi `partial`; không ghi
+    được tệp mới thì KHÔNG nạp tệp cũ (tránh báo thành công giả) và ghi `failed`. Trả về số bước lỗi (0 hoặc 1)."""
+    started = datetime.now(timezone.utc)
+    result = _run_collector(script, extra, timeout)
+    fresh = csv_path.is_file() and csv_path.stat().st_mtime >= started.timestamp() - 1
+    label = f"{step:<8}"
+    if not fresh:
+        error = f"collector mã {result['returncode']}: {result['tail']}"
+        _step(steps, step, "failed", started, input_name=csv_path.name, error=error[:500])
+        print(f"  {label} LỖI ({result['seconds']} giây) {result['tail']}", file=sys.stderr)
+        return 1
+    try:
+        with connect(args.env_file) as conn:
+            stats = load(conn, csv_path)
+            conn.commit()
+    except Exception as exc:  # noqa: BLE001 - lỗi nạp một nguồn không làm hỏng vòng
+        _step(steps, step, "failed", started, input_name=csv_path.name, error=f"{type(exc).__name__}: {exc}"[:500])
+        print(f"  {label} LỖI khi nạp: {exc}", file=sys.stderr)
+        return 1
+    status = "success" if result["returncode"] == 0 else "partial"
+    _step(steps, step, status, started, input_name=csv_path.name,
+          rows_read=stats.get("read"), rows_inserted=stats.get("inserted"))
+    print(f"  {label} {'ok' if status == 'success' else 'một phần'} ({result['seconds']} giây): "
+          f"đọc {stats.get('read')}, thêm {stats.get('inserted')}, cập nhật {stats.get('updated', 0)}")
+    return 0 if status == "success" else 1
+
+
+def _load_trends_file(conn, path: Path) -> dict:
+    return load_trends(conn, read_trends(path))
+
+
+def _load_wiki_file(conn, path: Path) -> dict:
+    return load_wiki_pageviews(conn, read_wiki_pageviews(path))
+
+
+def _load_app_info_file(conn, path: Path) -> dict:
+    developers = read_developers(path)
+    result = update_platform_attributes(conn, developers)
+    return {"read": len(developers), "inserted": 0, "updated": result["updated"]}
+
+
+def run_context_sources(args: argparse.Namespace, steps: list[dict], today: date | None = None) -> int:
+    """Thông tin ứng dụng mỗi đêm; Google Trends và Wikipedia khi đến hạn tháng. Trả về số bước lỗi."""
+    today = today or datetime.now(VN_TZ).date()
+    failures = run_context_source(
+        args, steps, "app_info", "app_info_collector.py", ["--sleep", str(args.sleep), "--out", str(CONTEXT_DIR)],
+        APP_INFO_TIMEOUT, CONTEXT_DIR / "app_info.csv", _load_app_info_file)
+    try:
+        with connect(args.env_file) as conn:
+            trends_latest, wiki_latest = latest_trends_month(conn), latest_wiki_month(conn)
+    except Exception as exc:  # noqa: BLE001 - không đọc được kho thì coi như cần lấy
+        print(f"  không đọc được tháng mới nhất ({type(exc).__name__}); lấy lại cả hai nguồn tháng", file=sys.stderr)
+        trends_latest = wiki_latest = None
+    month = f"{last_complete_month(today):%m/%Y}"
+    if getattr(args, "refresh_context", False) or monthly_due(trends_latest, today):
+        failures += run_context_source(
+            args, steps, "trends", "trends_collector.py", ["--since", TRENDS_SINCE, "--out", str(CONTEXT_DIR)],
+            TRENDS_TIMEOUT, CONTEXT_DIR / "trends_monthly.csv", _load_trends_file)
+    else:
+        print(f"  trends   bỏ qua: kho đã có tháng {month}")
+    if getattr(args, "refresh_context", False) or monthly_due(wiki_latest, today):
+        failures += run_context_source(
+            args, steps, "wiki", "wiki_pageviews_collector.py", ["--sleep", str(args.sleep), "--out", str(CONTEXT_DIR)],
+            WIKI_TIMEOUT, CONTEXT_DIR / "wiki_pageviews_monthly.csv", _load_wiki_file)
+    else:
+        print(f"  wiki     bỏ qua: kho đã có tháng {month}")
+    return failures
+
+
 def save_run_steps(args: argparse.Namespace, run_id: str, steps: list[dict]) -> None:
-    """Ghi các bước vào dw.etl_run_log. Thiếu bảng hoặc không nối được CSDL thì chỉ cảnh báo, nhật ký JSONL vẫn đủ."""
+    """Ghi các bước vào dw.etl_run_log. Thiếu bảng hoặc không nối được CSDL thì chỉ cảnh báo, nhật ký JSONL vẫn đủ.
+    CSDL chưa áp migration 0008 thì từ chối bước bối cảnh (trends, wiki, app_info): ghi lại các bước còn lại để
+    không mất cả vòng."""
     try:
         with connect(args.env_file) as conn:
             write_steps(conn, run_id, steps)
             conn.commit()
+        return
     except Exception as exc:  # noqa: BLE001
         print(f"Cảnh báo: chưa ghi được dw.etl_run_log ({type(exc).__name__}: {exc})", file=sys.stderr)
+    base = [s for s in steps if s["step"] not in CONTEXT_STEPS]
+    if len(base) == len(steps) or not base:
+        return
+    try:
+        with connect(args.env_file) as conn:
+            write_steps(conn, run_id, base)
+            conn.commit()
+        print("  đã ghi các bước còn lại, bỏ bước bối cảnh (chạy migration 0008 để ghi đủ)", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001
+        print(f"Cảnh báo: vẫn chưa ghi được dw.etl_run_log ({type(exc).__name__}: {exc})", file=sys.stderr)
 
 
 # ---------------------------------------------------------------- một vòng
@@ -478,6 +617,7 @@ def run_cycle(args: argparse.Namespace) -> int:
             if args.with_context:
                 print("Dữ liệu bối cảnh:")
                 extra_failures += run_news(args, platform_ids, steps, stamp)
+                extra_failures += run_context_sources(args, steps)
             if not args.no_post:
                 extra_failures += run_quality(args, entry["run_id"], summary)
         summary["post_failures"] = extra_failures
@@ -518,7 +658,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-post", action="store_true",
                         help="Không chấm M1, không dựng fact_platform_period và không sinh cảnh báo sau khi nạp")
     parser.add_argument("--with-context", action="store_true",
-                        help="Thu thập thêm YouTube (nếu có YOUTUBE_API_KEY) và báo chí 45 ngày gần nhất trong cùng vòng")
+                        help="Thu thập thêm YouTube (nếu có YOUTUBE_API_KEY), báo chí 45 ngày gần nhất, thông tin ứng "
+                             "dụng, và Google Trends cùng Wikipedia khi đến hạn tháng")
+    parser.add_argument("--refresh-context", action="store_true",
+                        help="Cùng --with-context: lấy lại Google Trends và Wikipedia dù kho đã có tháng gần nhất")
     parser.add_argument("--report", action="store_true", help="In bằng chứng tự chạy liên tiếp rồi thoát")
     parser.add_argument("--min-days", type=int, default=3, help="Số ngày liên tiếp tối thiểu khi --report (mặc định 3)")
     args = parser.parse_args(argv)
