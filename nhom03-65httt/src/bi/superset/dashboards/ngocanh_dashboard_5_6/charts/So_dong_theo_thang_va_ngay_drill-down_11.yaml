@@ -35,7 +35,7 @@ params:
   row_limit: 10000
   valueFormat: SMART_NUMBER
   datasource: 7__table
-query_context: null
+query_context: '{"datasource":{"id":9,"type":"table"},"force":false,"queries":[{"time_range":"No filter","granularity":"ngay","filters":[],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["step","thang","ngay"],"metrics":[{"aggregate":"SUM","column":{"column_name":"so_dong_nap"},"expressionType":"SIMPLE","label":"Dòng nạp"},{"aggregate":"SUM","column":{"column_name":"so_dong_loai"},"expressionType":"SIMPLE","label":"Dòng loại"}],"orderby":[[{"aggregate":"SUM","column":{"column_name":"so_dong_nap"},"expressionType":"SIMPLE","label":"Dòng nạp"},false]],"annotation_layers":[],"row_limit":10000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{}}],"form_data":{"adhoc_filters":[],"aggregateFunction":"Sum","annotation_layers":[],"colSubTotals":true,"colTotals":true,"combineMetric":false,"datasource":"9__table","granularity_sqla":"ngay","groupbyColumns":["step"],"groupbyRows":["thang","ngay"],"metrics":[{"aggregate":"SUM","column":{"column_name":"so_dong_nap"},"expressionType":"SIMPLE","label":"Dòng nạp"},{"aggregate":"SUM","column":{"column_name":"so_dong_loai"},"expressionType":"SIMPLE","label":"Dòng loại"}],"metricsLayout":"COLUMNS","rowSubTotals":true,"rowTotals":true,"row_limit":10000,"slice_id":20,"time_range":"No filter","transposePivot":false,"valueFormat":"SMART_NUMBER","viz_type":"pivot_table_v2","force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 7b600daa-caec-4a4d-bd57-47d907966276
 version: 1.0.0

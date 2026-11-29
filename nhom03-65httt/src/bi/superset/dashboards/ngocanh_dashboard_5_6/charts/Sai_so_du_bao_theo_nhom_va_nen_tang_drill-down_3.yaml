@@ -33,7 +33,7 @@ params:
   row_limit: 10000
   valueFormat: SMART_NUMBER
   datasource: 3__table
-query_context: null
+query_context: '{"datasource":{"id":5,"type":"table"},"force":false,"queries":[{"time_range":"No filter","granularity":"month_start","filters":[],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["chi_so","platform_group","platform_name"],"metrics":[{"expressionType":"SQL","label":"Số điểm kiểm định","sqlExpression":"COUNT(*)"},{"aggregate":"SUM","column":{"column_name":"sai_so_tuyet_doi"},"expressionType":"SIMPLE","label":"Tổng sai số tuyệt đối"}],"orderby":[[{"expressionType":"SQL","label":"Số điểm kiểm định","sqlExpression":"COUNT(*)"},false]],"annotation_layers":[],"row_limit":10000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{}}],"form_data":{"adhoc_filters":[],"aggregateFunction":"Sum","annotation_layers":[],"colSubTotals":true,"colTotals":true,"combineMetric":false,"datasource":"5__table","granularity_sqla":"month_start","groupbyColumns":["chi_so"],"groupbyRows":["platform_group","platform_name"],"metrics":[{"expressionType":"SQL","label":"Số điểm kiểm định","sqlExpression":"COUNT(*)"},{"aggregate":"SUM","column":{"column_name":"sai_so_tuyet_doi"},"expressionType":"SIMPLE","label":"Tổng sai số tuyệt đối"}],"metricsLayout":"COLUMNS","rowSubTotals":true,"rowTotals":true,"row_limit":10000,"slice_id":17,"time_range":"No filter","transposePivot":false,"valueFormat":"SMART_NUMBER","viz_type":"pivot_table_v2","force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 5eba5125-3bc2-4351-b79e-044fef9a18e5
 version: 1.0.0

@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   ShieldCheck,
   GraduationCap,
+  BellRing,
 } from "lucide-react"
 
 import { useAuth } from "@/auth/AuthContext"
@@ -78,6 +79,11 @@ const navItems: NavItem[] = [
     title: "Cảnh báo & khuyến nghị",
     url: "/canh-bao",
     icon: AlertTriangle,
+  },
+  {
+    title: "Nền tảng theo dõi",
+    url: "/theo-doi",
+    icon: BellRing,
   },
   {
     title: "Quản trị",

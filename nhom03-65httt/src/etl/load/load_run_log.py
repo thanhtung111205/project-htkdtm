@@ -22,13 +22,15 @@ sys.path.insert(0, str(_ETL_DIR))
 from common import connect, project_root  # noqa: E402
 
 STEPS = ("collect", "raw", "clean", "dw", "news", "platform_period", "score", "alert")
+# Bước dữ liệu bối cảnh của vòng đêm; CSDL chỉ nhận sau migration 0008.
+CONTEXT_STEPS = ("trends", "wiki", "app_info")
 STATUSES = ("success", "partial", "failed", "dry_run")
 
 
 def write_steps(conn: psycopg.Connection, run_id: str, steps: list[dict]) -> int:
     """Thay toàn bộ dòng của run_id bằng danh sách bước mới. Không commit. Trả về số dòng ghi."""
     for step in steps:
-        if step["step"] not in STEPS or step["status"] not in STATUSES:
+        if step["step"] not in STEPS + CONTEXT_STEPS or step["status"] not in STATUSES:
             raise ValueError(f"Bước hoặc trạng thái không hợp lệ: {step['step']}/{step['status']}")
     with conn.cursor() as cur:
         cur.execute("DELETE FROM dw.etl_run_log WHERE run_id = %s", (run_id,))

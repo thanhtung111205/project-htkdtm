@@ -20,7 +20,7 @@ params:
   extra_form_data: {}
   dashboards:
   - 4
-query_context: null
+query_context: '{"datasource":{"id":1,"type":"table"},"force":false,"queries":[{"filters":[],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["platform_name","event_type","start_date","end_date","description","needs_review"],"orderby":[],"annotation_layers":[],"row_limit":10000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"adhoc_filters":[],"all_columns":["platform_name","event_type","start_date","end_date","description","needs_review"],"annotation_layers":[],"dashboards":[4],"datasource":"1__table","extra_form_data":{},"metrics":[],"query_mode":"raw","row_limit":10000,"slice_id":2,"viz_type":"table","force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 3af632bd-7d3c-4249-8a88-c2865b5e716f
 version: 1.0.0

@@ -1,0 +1,114 @@
+"""Kiểm thử các API bổ sung cùng migration 0009: nhật ký ETL và theo dõi nền tảng.
+
+Ca cần CSDL tự bỏ qua khi chưa có DATABASE_URL hoặc chưa chạy migration 0009; dữ liệu thử được xóa lại sau mỗi ca.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+import os
+import uuid
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.admin_logs import DaySummary, consecutive_success_days, overall_status
+from app.core.config import get_settings
+from app.main import app
+
+client = TestClient(app)
+SECRET = "khoa-ky-jwt-chi-dung-cho-kiem-thu-du-32-ky-tu"
+
+
+@pytest.fixture(autouse=True)
+def auth_env(monkeypatch):
+    monkeypatch.setenv("AUTH_JWT_SECRET", SECRET)
+    monkeypatch.setenv("AUTH_ADMIN_USER", "quantri_thu")
+    monkeypatch.setenv("AUTH_ADMIN_PASSWORD", "MatKhauQuanTri1")
+    monkeypatch.setenv("AUTH_VIEWER_USER", "nguoixem_thu")
+    monkeypatch.setenv("AUTH_VIEWER_PASSWORD", "MatKhauXem1")
+
+
+@pytest.fixture()
+def db(monkeypatch):
+    url = get_settings().database_url or os.environ.get("DATABASE_URL", "")
+    if not url:
+        pytest.skip("Chưa cấu hình DATABASE_URL")
+    try:
+        conn = psycopg.connect(url, connect_timeout=3, autocommit=True)
+    except psycopg.Error as exc:
+        pytest.skip(f"Không kết nối được CSDL: {type(exc).__name__}")
+    if not conn.execute("SELECT to_regclass('app.platform_follow') IS NOT NULL").fetchone()[0]:
+        conn.close()
+        pytest.skip("Chưa chạy migration 0009")
+    monkeypatch.setattr(get_settings(), "database_url", url)
+    yield conn
+    conn.close()
+
+
+def login(username: str, password: str) -> dict[str, str]:
+    response = client.post("/api/v1/auth/login", json={"username": username, "password": password})
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+# ---------------------------------------------------------------- hàm thuần
+def test_overall_status_rules():
+    assert overall_status(["success", "success"]) == "success"
+    assert overall_status(["success", "failed"]) == "partial"
+    assert overall_status(["failed", "failed"]) == "failed"
+    assert overall_status(["dry_run"]) == "dry_run"
+
+
+def test_consecutive_days_counts_back_from_yesterday_if_today_not_run():
+    days = [DaySummary(day=date(2026, 11, d), runs=1, success=1, failed=0, rows_inserted=0) for d in (25, 26, 27, 28)]
+    assert consecutive_success_days(days, date(2026, 11, 29)) == 4
+    assert consecutive_success_days(days, date(2026, 11, 30)) == 0
+
+
+def test_etl_logs_endpoints(db):
+    admin = login("quantri_thu", "MatKhauQuanTri1")
+    runs = client.get("/api/v1/admin/etl-runs?limit=5", headers=admin).json()
+    assert runs["total"] >= len(runs["data"]) > 0
+    assert all(run["steps"] for run in runs["data"])
+    summary = client.get("/api/v1/admin/etl-runs/summary?days=30", headers=admin).json()
+    assert summary["last_run_at"] and summary["days"]
+    quality = client.get("/api/v1/admin/data-quality", headers=admin).json()
+    assert isinstance(quality["data"], list)
+
+
+# ---------------------------------------------------------------- theo dõi nền tảng
+def test_follow_crud_and_personal_alerts(db):
+    viewer = login("nguoixem_thu", "MatKhauXem1")
+    marker = datetime.now(timezone.utc)
+    alert_key = db.execute(
+        """INSERT INTO dw.fact_alert (time_key, platform_key, metric_name, metric_value, threshold, detected_at, status)
+           SELECT 20261101, platform_key, 'share_of_voice_drop', 0.2, 0.1, %s, 'moi'
+           FROM dw.dim_platform WHERE platform_name = 'VUIHOC' RETURNING alert_key""", (marker,)).fetchone()[0]
+    try:
+        assert client.post("/api/v1/me/follows", json={"platform_name": "vuihoc", "min_severity": "thap"},
+                           headers=viewer).status_code == 201
+        assert client.post("/api/v1/me/follows", json={"platform_name": "VUIHOC"}, headers=viewer).status_code == 409
+        assert client.post("/api/v1/me/follows", json={"platform_name": "Coursera"}, headers=viewer).status_code == 404
+        assert client.post("/api/v1/me/follows", json={"platform_name": "HOCMAI", "metrics": ["khong_co"]},
+                           headers=viewer).status_code == 422
+        db.execute("UPDATE app.platform_follow SET last_seen_at = %s - interval '1 minute' WHERE username = 'nguoixem_thu'",
+                   (marker,))
+        follows = client.get("/api/v1/me/follows", headers=viewer).json()
+        assert follows[0]["platform_name"] == "VUIHOC" and follows[0]["unseen_alerts"] >= 1
+        mine = client.get("/api/v1/me/alerts", headers=viewer).json()
+        assert any(a["alert_key"] == alert_key for a in mine["data"]) and mine["unseen"] >= 1
+        # ratio 2.0 -> mức cao; chỉ nhận negative_rate_2w thì cảnh báo này bị lọc
+        patched = client.patch("/api/v1/me/follows/VUIHOC", json={"metrics": ["negative_rate_2w"]}, headers=viewer)
+        assert patched.json()["metrics"] == ["negative_rate_2w"]
+        assert not any(a["alert_key"] == alert_key for a in client.get("/api/v1/me/alerts", headers=viewer).json()["data"])
+        assert client.post("/api/v1/me/alerts/seen", headers=viewer).status_code == 204
+        assert client.delete("/api/v1/me/follows/VUIHOC", headers=viewer).status_code == 204
+        assert client.delete("/api/v1/me/follows/VUIHOC", headers=viewer).status_code == 404
+        # người khác không thấy danh sách của người này
+        admin = login("quantri_thu", "MatKhauQuanTri1")
+        assert client.get("/api/v1/me/follows", headers=admin).json() == []
+    finally:
+        db.execute("DELETE FROM app.platform_follow WHERE username = 'nguoixem_thu'")
+        db.execute("DELETE FROM dw.fact_alert WHERE alert_key = %s", (alert_key,))

@@ -19,6 +19,9 @@ defaults:
     min_sleep_seconds: 2
   news:
     since: "2025-01-01"
+  wikipedia:                # Wikimedia Pageviews API (chính thức); wiki_articles của từng nền tảng dạng "<ngôn ngữ>:<tên bài>"
+    since: "2019-01-01"     # cùng mốc với Google Trends để đối chiếu
+    agent: user             # chỉ lượt xem của người đọc, bỏ bot và trình thu thập tự động
   # platform_group: trong_nuoc | quoc_te (quy ước của nhóm, sửa tại đây)
 
 platforms:
@@ -29,6 +32,7 @@ platforms:
     play_id: us.nobarriers.elsa
     ios_id: "1083804886"
     trends_keyword: ELSA Speak
+    wiki_articles: ["vi:ELSA Speak"]
     news: {keywords: ['"ELSA Speak"', '"ứng dụng ELSA"', '"ELSA Corp"'], title_match: '\belsa\b'}
     youtube_queries: ["ELSA Speak review", "ELSA Speak có tốt không", "học phát âm với ELSA Speak"]
 
@@ -38,6 +42,7 @@ platforms:
     play_id: vn.vuihoc
     ios_id: "1532853682"
     trends_keyword: Vuihoc
+    wiki_articles: []                    # chưa có bài Wikipedia
     news: {keywords: ['"VUIHOC"', '"Vuihoc.vn"'], title_match: 'vuihoc|vui học'}
     youtube_queries: ["Vuihoc review", "Vuihoc có tốt không", "Vuihoc hướng dẫn sử dụng"]
 
@@ -47,6 +52,7 @@ platforms:
     play_id: com.hocmai
     ios_id: "1476075532"
     trends_keyword: HOCMAI
+    wiki_articles: []                    # chưa có bài Wikipedia
     news: {keywords: ['"HOCMAI"', '"Hocmai.vn"'], title_match: 'hocmai'}
     youtube_queries: ["Hocmai review", "Hocmai có tốt không", "học online Hocmai"]
 
@@ -56,6 +62,7 @@ platforms:
     play_id: com.earlystart.android.monkeyjunior
     ios_id: "930331514"
     trends_keyword: Monkey Junior
+    wiki_articles: []                    # chưa có bài Wikipedia
     news: {keywords: ['"Monkey Junior"', '"Monkey Math"', '"Monkey Stories"'], title_match: 'monkey (junior|math|stories)'}
     youtube_queries: []                 # không thu YouTube: phần lớn video tắt bình luận (nội dung cho trẻ em)
     notes: "Không có dữ liệu YouTube; ghi rõ là hạn chế trong báo cáo."
@@ -67,6 +74,7 @@ platforms:
     play_id: com.duolingo
     ios_id: "570060128"
     trends_keyword: Duolingo
+    wiki_articles: ["en:Duolingo", "vi:Duolingo"]
     news: {keywords: ['"Duolingo"', '"ứng dụng Duolingo"'], title_match: 'duolingo'}
     youtube_queries: ["Duolingo review", "Duolingo có tốt không", "học tiếng Anh với Duolingo"]
     youtube_exclude_video_ids: [eFQYtg69K2o, Ajt8-Q-NE20]   # video giải trí/meme, không phải đánh giá sản phẩm
@@ -77,6 +85,7 @@ platforms:
     play_id: org.khanacademy.android
     ios_id: "469863705"
     trends_keyword: Khan Academy
+    wiki_articles: ["en:Khan Academy", "vi:Khan Academy"]
     news: {keywords: ['"Khan Academy"'], title_match: 'khan academy'}
     youtube_queries: ["Khan Academy review", "Khan Academy có tốt không", "Khan Academy hướng dẫn sử dụng"]
 
@@ -86,6 +95,7 @@ platforms:
     play_id: com.quizlet.quizletandroid
     ios_id: "546473125"
     trends_keyword: Quizlet
+    wiki_articles: ["en:Quizlet"]
     news: {keywords: ['"Quizlet"'], title_match: 'quizlet'}
     youtube_queries: ["Quizlet review", "Quizlet có tốt không", "cách dùng Quizlet"]
 
@@ -95,6 +105,7 @@ platforms:
     play_id: com.memrise.android.memrisecompanion
     ios_id: "635966718"
     trends_keyword: Memrise
+    wiki_articles: ["en:Memrise"]
     news: {keywords: ['"Memrise"'], title_match: 'memrise'}
     youtube_queries: ["Memrise review", "Memrise có tốt không", "Memrise hướng dẫn sử dụng"]
 
@@ -104,6 +115,7 @@ platforms:
     play_id: com.busuu.android.enc
     ios_id: "379968583"
     trends_keyword: Busuu
+    wiki_articles: ["en:Busuu"]
     news: {keywords: ['"Busuu"'], title_match: 'busuu'}
     youtube_queries: ["Busuu review", "Busuu có tốt không", "Busuu hướng dẫn sử dụng"]
 
