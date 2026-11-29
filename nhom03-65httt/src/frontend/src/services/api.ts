@@ -62,18 +62,36 @@ async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise
 
   if (!response.ok) {
     let errorDetail = `Lỗi yêu cầu máy chủ: mã trạng thái ${response.status}`
+    let errorBody: Record<string, unknown> | null = null
     try {
       const data = await response.json()
+      errorBody = data
       if (data.detail) {
         errorDetail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)
       }
     } catch {
       // Giữ thông báo mã trạng thái mặc định
     }
-    throw new Error(errorDetail)
+    throw new ApiError(errorDetail, response.status, errorBody)
   }
 
   return response.json() as Promise<T>
+}
+
+/**
+ * Lỗi API kèm mã trạng thái và nội dung trả về, để giao diện phân biệt 409/429/503...
+ * Vẫn là Error nên mọi chỗ đang bắt `err.message` giữ nguyên cách dùng.
+ */
+export class ApiError extends Error {
+  status: number
+  body: Record<string, unknown> | null
+
+  constructor(message: string, status: number, body: Record<string, unknown> | null = null) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+    this.body = body
+  }
 }
 
 // ============================================================================
@@ -494,4 +512,93 @@ export async function fetchAlerts(params: AlertFilterParams = {}): Promise<Alert
   if (params.offset !== undefined) query.set("offset", String(params.offset))
   const qs = query.toString()
   return fetchApi<AlertListResponse>(`/alerts${qs ? `?${qs}` : ""}`)
+}
+
+// ============================================================================
+// Quản trị: nút "Cập nhật dữ liệu ngay" (A1) và xử lý cảnh báo (A4)
+// ============================================================================
+
+export interface RefreshRequest {
+  only?: string[] // tên nền tảng trong config/platforms.yml; để trống là tất cả
+  count?: number // 1 đến 500
+  dry_run?: boolean
+  skip_collect?: boolean
+}
+
+export interface RefreshStarted {
+  job_id: string
+  status: string
+  started_at: string
+}
+
+export interface RefreshJob {
+  job_id: string
+  status: "running" | "success" | "failed" | "skipped" | string
+  started_at: string
+  finished_at?: string
+  seconds?: number
+  returncode?: number | null
+  cycle_status?: string | null
+  params?: RefreshRequest
+  output_tail?: string[]
+}
+
+export interface RefreshStatus {
+  running: boolean
+  current: RefreshJob | null
+  last_job: RefreshJob | null
+  last_logged_cycle: { started_at: string; status: string; dry_run: boolean } | null
+  success_days?: number
+  consecutive_days?: number
+}
+
+/**
+ * Chạy cập nhật dữ liệu (chỉ admin): POST /api/v1/admin/refresh.
+ * Lỗi ném ApiError: 409 đang chạy, 429 vừa chạy xong (body.retry_after), 503 n8n chưa sẵn sàng.
+ */
+export async function triggerRefresh(body: RefreshRequest = {}): Promise<RefreshStarted> {
+  return fetchApi<RefreshStarted>("/admin/refresh", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+}
+
+/** Tiến độ cập nhật dữ liệu (chỉ admin): GET /api/v1/admin/refresh/status */
+export async function fetchRefreshStatus(): Promise<RefreshStatus> {
+  return fetchApi<RefreshStatus>("/admin/refresh/status")
+}
+
+export type AlertStatusValue = "moi" | "dang_xu_ly" | "da_xu_ly"
+
+/** Đổi trạng thái xử lý cảnh báo (chỉ admin): PATCH /api/v1/alerts/{id}/status */
+export async function updateAlertStatus(alertKey: number, status: AlertStatusValue): Promise<AlertItem> {
+  return fetchApi<AlertItem>(`/alerts/${alertKey}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  })
+}
+
+// ============================================================================
+// Báo chí (news.py)
+// ============================================================================
+
+export interface NewsPlatform {
+  platform_name: string
+  platform_group: string
+  articles: number
+  positive: number
+  neutral: number
+  negative: number
+}
+
+export interface NewsSummary {
+  total_articles: number
+  platforms: NewsPlatform[]
+}
+
+/** Số bài báo và phân bố cảm xúc tiêu đề theo nền tảng: GET /api/v1/news/summary */
+export async function fetchNewsSummary(): Promise<NewsSummary> {
+  return fetchApi<NewsSummary>("/news/summary")
 }
