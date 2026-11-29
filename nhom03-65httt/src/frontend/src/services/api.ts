@@ -30,7 +30,7 @@ function getAuthHeaders(): Record<string, string> {
  * Hàm gọi API tổng quát, xử lý lỗi mạng và trả thông báo tiếng Việt thân thiện (HA2.3).
  * Tự động chuyển hướng về trang /login và xóa session khi gặp lỗi 401 Unauthorized (B7).
  */
-async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`
   const headers = {
     ...getAuthHeaders(),
@@ -75,6 +75,8 @@ async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise
     throw new ApiError(errorDetail, response.status, errorBody)
   }
 
+  // 204 No Content (xóa, đánh dấu đã xem): không có thân phản hồi
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }
 

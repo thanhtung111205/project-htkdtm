@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
+import { embedDashboard } from "@superset-ui/embedded-sdk"
+import { fetchGuestToken } from "@/services/mo-rong"
 
 /**
  * 6 dashboard theo đề cương. Nhúng theo SLUG (gán cố định trong bản xuất src/bi/superset/dashboards/**), không theo ID,
@@ -53,6 +55,50 @@ export default function DashboardPage() {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const mountRef = useRef<HTMLDivElement>(null)
+  // guest: nhúng bằng guest token (không cần đăng nhập Superset); login: iframe cũ, cần đăng nhập Superset
+  const [mode, setMode] = useState<"guest" | "login">("guest")
+  const [reloadKey, setReloadKey] = useState(0)
+
+  React.useEffect(() => {
+    if (!origin || !mountRef.current) return
+    let cancelled = false
+    const mount = mountRef.current
+    setIsLoading(true)
+    setHasError(false)
+    fetchGuestToken(slug)
+      .then(async (first) => {
+        if (cancelled) return
+        await embedDashboard({
+          id: first.embedded_id,
+          supersetDomain: first.superset_domain,
+          mountPoint: mount,
+          // SDK gọi lại hàm này khi token sắp hết hạn (5 phút)
+          fetchGuestToken: async () => (await fetchGuestToken(slug)).token,
+          dashboardUiConfig: { hideTitle: true, filters: { expanded: false } },
+        })
+        if (cancelled) return
+        const frame = mount.querySelector("iframe")
+        if (frame) {
+          frame.style.width = "100%"
+          frame.style.height = "100%"
+          frame.style.border = "0"
+        }
+        // embedDashboard chỉ trả về SAU khi iframe đã tải xong và bắt tay với Superset, nên sự kiện "load" đã qua:
+        // tắt khung chờ ngay tại đây (gắn bộ nghe "load" lúc này sẽ không bao giờ chạy).
+        setIsLoading(false)
+        setMode("guest")
+      })
+      .catch(() => {
+        if (cancelled) return
+        mount.innerHTML = ""
+        setMode("login") // API chưa cấu hình Superset hoặc Superset chưa bật nhúng: quay về iframe cần đăng nhập
+      })
+    return () => {
+      cancelled = true
+      mount.innerHTML = ""
+    }
+  }, [origin, slug, reloadKey])
 
   const toggleFullscreen = async () => {
     if (!containerRef.current) return
@@ -94,6 +140,10 @@ export default function DashboardPage() {
   }
 
   const reloadIframe = () => {
+    if (mode === "guest") {
+      setReloadKey((k) => k + 1)
+      return
+    }
     if (iframeRef.current) {
       setIsLoading(true)
       setHasError(false)
@@ -103,15 +153,17 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      {/* Số liệu là thật (Superset truy vấn thẳng dw.*); phần còn chờ là guest token HA5 để xem không cần đăng nhập Superset. */}
-      <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>
-          Dữ liệu thật, truy vấn trực tiếp từ kho dữ liệu. Cần đăng nhập Superset trên trình duyệt này
-          (<a href={origin ?? "#"} target="_blank" rel="noopener noreferrer" className="font-semibold underline">mở Superset</a>)
-          ; nhúng không cần đăng nhập (guest token, HA5) đang làm.
-        </span>
-      </div>
+      {/* Số liệu là thật (Superset truy vấn thẳng dw.*). Nhúng bằng guest token; lỗi thì quay về iframe cần đăng nhập. */}
+      {mode === "login" && (
+        <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            Chưa lấy được guest token (API chưa cấu hình SUPERSET_ADMIN_PASSWORD hoặc Superset chưa bật nhúng), nên cần đăng
+            nhập Superset trên trình duyệt này (
+            <a href={origin ?? "#"} target="_blank" rel="noopener noreferrer" className="font-semibold underline">mở Superset</a>).
+          </span>
+        </div>
+      )}
       {/* Page Header responsive */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-0.5">
@@ -283,8 +335,11 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Iframe */}
-          <iframe
+          {/* Nhúng bằng guest token: SDK tạo iframe bên trong khung này */}
+          <div ref={mountRef} data-testid="superset-mount" className={mode === "guest" ? "absolute inset-0" : "hidden"} />
+
+          {/* Iframe dự phòng (cần đăng nhập Superset) */}
+          {mode === "login" && <iframe
             key={slug}
             ref={iframeRef}
             src={supersetUrl}
@@ -296,7 +351,7 @@ export default function DashboardPage() {
               setIsLoading(false)
               setHasError(true)
             }}
-          />
+          />}
         </div>
       )}
     </div>
