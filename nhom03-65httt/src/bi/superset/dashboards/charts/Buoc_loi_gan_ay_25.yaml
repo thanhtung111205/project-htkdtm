@@ -8,12 +8,13 @@ viz_type: table
 params:
   datasource: 6__table
   viz_type: table
-  slice_id: 23
+  slice_id: 25
   query_mode: raw
   groupby: []
   temporal_columns_lookup:
     started_at: true
     run_date: true
+    run_month: true
   all_columns:
   - started_at
   - step
@@ -51,9 +52,9 @@ params:
   dashboards:
   - 6
 query_context: '{"datasource":{"id":6,"type":"table"},"force":false,"queries":[{"filters":[{"col":"status","op":"IN","val":["failed","partial"]},{"col":"started_at","op":"TEMPORAL_RANGE","val":"No
-  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["started_at","step","status","input_name","error_message"],"orderby":[["started_at",false]],"annotation_layers":[],"row_limit":50,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"datasource":"6__table","viz_type":"table","slice_id":23,"query_mode":"raw","groupby":[],"temporal_columns_lookup":{"started_at":true,"run_date":true},"all_columns":["started_at","step","status","input_name","error_message"],"percent_metrics":[],"adhoc_filters":[{"clause":"WHERE","comparator":["failed","partial"],"expressionType":"SIMPLE","operator":"IN","subject":"status"},{"clause":"WHERE","subject":"started_at","operator":"TEMPORAL_RANGE","comparator":"No
+  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["started_at","step","status","input_name","error_message"],"orderby":[["started_at",false]],"annotation_layers":[],"row_limit":50,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"datasource":"6__table","viz_type":"table","slice_id":25,"query_mode":"raw","groupby":[],"temporal_columns_lookup":{"started_at":true,"run_date":true,"run_month":true},"all_columns":["started_at","step","status","input_name","error_message"],"percent_metrics":[],"adhoc_filters":[{"clause":"WHERE","comparator":["failed","partial"],"expressionType":"SIMPLE","operator":"IN","subject":"status"},{"clause":"WHERE","subject":"started_at","operator":"TEMPORAL_RANGE","comparator":"No
   filter","expressionType":"SIMPLE"}],"order_by_cols":["[\"started_at\", false]"],"server_pagination":false,"row_limit":50,"server_page_length":10,"order_desc":true,"table_timestamp_format":"smart_date","include_search":true,"allow_render_html":true,"show_cell_bars":true,"color_pn":true,"comparison_color_scheme":"Green","comparison_type":"values","extra_form_data":{},"dashboards":[6],"force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
 cache_timeout: null
-uuid: fddc1349-8799-4051-b357-a08070f1265b
+uuid: 4998d371-6d1b-4d9e-b4c8-a04b2cab928b
 version: 1.0.0
 dataset_uuid: fee1b6e8-0252-427a-bf86-980bca0a1208

@@ -1,0 +1,100 @@
+slice_name: "T\u1EF7 l\u1EC7 tr\xF9ng n\u1ED9i dung theo th\xE1ng"
+description: "T\u1EF7 l\u1EC7 tr\xF9ng n\u1ED9i dung theo th\xE1ng, m\u1ED7i \u0111\
+  \u01B0\u1EDDng m\u1ED9t n\u1EC1n t\u1EA3ng."
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_line
+params:
+  datasource: 9__table
+  viz_type: echarts_timeseries_line
+  slice_id: 31
+  x_axis: month_start
+  time_grain_sqla: P1M
+  x_axis_sort_asc: true
+  x_axis_sort_series: name
+  x_axis_sort_series_ascending: true
+  metrics:
+  - expressionType: SQL
+    label: "T\u1EF7 l\u1EC7 tr\xF9ng"
+    sqlExpression: SUM(so_dong_thua) * 1.0 / NULLIF(SUM(so_danh_gia), 0)
+  groupby:
+  - platform_name
+  adhoc_filters:
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_desc: true
+  row_limit: 10000
+  truncate_metric: true
+  show_empty_columns: true
+  comparison_type: values
+  annotation_layers: []
+  forecastPeriods: 10
+  forecastInterval: 0.8
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: sum
+  color_scheme: supersetColors
+  seriesType: line
+  stack: false
+  only_total: true
+  opacity: 0.2
+  markerSize: 6
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: smart_date
+  rich_tooltip: true
+  showTooltipTotal: true
+  showTooltipPercentage: true
+  tooltipTimeFormat: smart_date
+  y_axis_format: SMART_NUMBER
+  truncateXAxis: true
+  y_axis_bounds:
+  - null
+  - null
+  extra_form_data: {}
+  dashboards:
+  - 6
+query_context: "{\"datasource\":{\"id\":9,\"type\":\"table\"},\"force\":false,\"queries\"\
+  :[{\"filters\":[{\"col\":\"month_start\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"No\
+  \ filter\"}],\"extras\":{\"time_grain_sqla\":\"P1M\",\"having\":\"\",\"where\":\"\
+  \"},\"applied_time_extras\":{},\"columns\":[{\"timeGrain\":\"P1M\",\"columnType\"\
+  :\"BASE_AXIS\",\"sqlExpression\":\"month_start\",\"label\":\"month_start\",\"expressionType\"\
+  :\"SQL\"},\"platform_name\"],\"metrics\":[{\"expressionType\":\"SQL\",\"label\"\
+  :\"T\u1EF7 l\u1EC7 tr\xF9ng\",\"sqlExpression\":\"SUM(so_dong_thua) * 1.0 / NULLIF(SUM(so_danh_gia),\
+  \ 0)\"}],\"orderby\":[[{\"expressionType\":\"SQL\",\"label\":\"T\u1EF7 l\u1EC7 tr\xF9\
+  ng\",\"sqlExpression\":\"SUM(so_dong_thua) * 1.0 / NULLIF(SUM(so_danh_gia), 0)\"\
+  },false]],\"annotation_layers\":[],\"row_limit\":10000,\"series_columns\":[\"platform_name\"\
+  ],\"series_limit\":0,\"order_desc\":true,\"url_params\":{},\"custom_params\":{},\"\
+  custom_form_data\":{},\"time_offsets\":[],\"post_processing\":[{\"operation\":\"\
+  pivot\",\"options\":{\"index\":[\"month_start\"],\"columns\":[\"platform_name\"\
+  ],\"aggregates\":{\"T\u1EF7 l\u1EC7 tr\xF9ng\":{\"operator\":\"mean\"}},\"drop_missing_columns\"\
+  :false}},{\"operation\":\"rename\",\"options\":{\"columns\":{\"T\u1EF7 l\u1EC7 tr\xF9\
+  ng\":null},\"level\":0,\"inplace\":true}},{\"operation\":\"flatten\"}]}],\"form_data\"\
+  :{\"datasource\":\"9__table\",\"viz_type\":\"echarts_timeseries_line\",\"slice_id\"\
+  :31,\"x_axis\":\"month_start\",\"time_grain_sqla\":\"P1M\",\"x_axis_sort_asc\":true,\"\
+  x_axis_sort_series\":\"name\",\"x_axis_sort_series_ascending\":true,\"metrics\"\
+  :[{\"expressionType\":\"SQL\",\"label\":\"T\u1EF7 l\u1EC7 tr\xF9ng\",\"sqlExpression\"\
+  :\"SUM(so_dong_thua) * 1.0 / NULLIF(SUM(so_danh_gia), 0)\"}],\"groupby\":[\"platform_name\"\
+  ],\"adhoc_filters\":[{\"clause\":\"WHERE\",\"subject\":\"month_start\",\"operator\"\
+  :\"TEMPORAL_RANGE\",\"comparator\":\"No filter\",\"expressionType\":\"SIMPLE\"}],\"\
+  order_desc\":true,\"row_limit\":10000,\"truncate_metric\":true,\"show_empty_columns\"\
+  :true,\"comparison_type\":\"values\",\"annotation_layers\":[],\"forecastPeriods\"\
+  :10,\"forecastInterval\":0.8,\"x_axis_title_margin\":15,\"y_axis_title_margin\"\
+  :15,\"y_axis_title_position\":\"Left\",\"sort_series_type\":\"sum\",\"color_scheme\"\
+  :\"supersetColors\",\"seriesType\":\"line\",\"stack\":false,\"only_total\":true,\"\
+  opacity\":0.2,\"markerSize\":6,\"show_legend\":true,\"legendType\":\"scroll\",\"\
+  legendOrientation\":\"top\",\"x_axis_time_format\":\"smart_date\",\"rich_tooltip\"\
+  :true,\"showTooltipTotal\":true,\"showTooltipPercentage\":true,\"tooltipTimeFormat\"\
+  :\"smart_date\",\"y_axis_format\":\"SMART_NUMBER\",\"truncateXAxis\":true,\"y_axis_bounds\"\
+  :[null,null],\"extra_form_data\":{},\"dashboards\":[6],\"force\":false,\"result_format\"\
+  :\"json\",\"result_type\":\"full\"},\"result_format\":\"json\",\"result_type\":\"\
+  full\"}"
+cache_timeout: null
+uuid: f1fc67ae-b0ad-4f37-961d-6fcc31ad6ba9
+version: 1.0.0
+dataset_uuid: 2ec79496-4dd7-47b6-9554-374b8a752ab3

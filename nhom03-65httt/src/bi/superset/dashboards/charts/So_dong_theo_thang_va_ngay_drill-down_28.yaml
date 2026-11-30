@@ -1,0 +1,83 @@
+slice_name: "S\u1ED1 d\xF2ng theo th\xE1ng v\xE0 ng\xE0y (drill-down)"
+description: "M\u1EDF r\u1ED9ng th\xE1ng xu\u1ED1ng ng\xE0y; t\u1ED5ng th\xE1ng b\u1EB1\
+  ng t\u1ED5ng c\xE1c ng\xE0y trong th\xE1ng."
+certified_by: null
+certification_details: null
+viz_type: pivot_table_v2
+params:
+  datasource: 6__table
+  viz_type: pivot_table_v2
+  slice_id: 28
+  groupbyColumns:
+  - step
+  groupbyRows:
+  - run_month
+  - run_date
+  temporal_columns_lookup:
+    started_at: true
+    run_date: true
+    run_month: true
+  metrics:
+  - aggregate: SUM
+    column:
+      column_name: rows_inserted
+    expressionType: SIMPLE
+    label: "D\xF2ng n\u1EA1p"
+  - aggregate: SUM
+    column:
+      column_name: rows_dropped
+    expressionType: SIMPLE
+    label: "D\xF2ng lo\u1EA1i"
+  metricsLayout: COLUMNS
+  adhoc_filters:
+  - clause: WHERE
+    subject: started_at
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  row_limit: 10000
+  order_desc: true
+  aggregateFunction: Sum
+  rowTotals: false
+  rowSubTotals: false
+  colTotals: false
+  colSubTotals: false
+  transposePivot: false
+  combineMetric: false
+  valueFormat: SMART_NUMBER
+  date_format: smart_date
+  rowOrder: key_a_to_z
+  colOrder: key_a_to_z
+  extra_form_data: {}
+  dashboards:
+  - 6
+query_context: "{\"datasource\":{\"id\":6,\"type\":\"table\"},\"force\":false,\"queries\"\
+  :[{\"filters\":[{\"col\":\"started_at\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"No filter\"\
+  }],\"extras\":{\"having\":\"\",\"where\":\"\"},\"applied_time_extras\":{},\"columns\"\
+  :[\"step\",\"run_month\",\"run_date\"],\"metrics\":[{\"aggregate\":\"SUM\",\"column\"\
+  :{\"column_name\":\"rows_inserted\"},\"expressionType\":\"SIMPLE\",\"label\":\"\
+  D\xF2ng n\u1EA1p\"},{\"aggregate\":\"SUM\",\"column\":{\"column_name\":\"rows_dropped\"\
+  },\"expressionType\":\"SIMPLE\",\"label\":\"D\xF2ng lo\u1EA1i\"}],\"orderby\":[[{\"\
+  aggregate\":\"SUM\",\"column\":{\"column_name\":\"rows_inserted\"},\"expressionType\"\
+  :\"SIMPLE\",\"label\":\"D\xF2ng n\u1EA1p\"},false]],\"annotation_layers\":[],\"\
+  row_limit\":10000,\"series_limit\":0,\"order_desc\":true,\"url_params\":{},\"custom_params\"\
+  :{},\"custom_form_data\":{}}],\"form_data\":{\"datasource\":\"6__table\",\"viz_type\"\
+  :\"pivot_table_v2\",\"slice_id\":28,\"groupbyColumns\":[\"step\"],\"groupbyRows\"\
+  :[\"run_month\",\"run_date\"],\"temporal_columns_lookup\":{\"started_at\":true,\"\
+  run_date\":true,\"run_month\":true},\"metrics\":[{\"aggregate\":\"SUM\",\"column\"\
+  :{\"column_name\":\"rows_inserted\"},\"expressionType\":\"SIMPLE\",\"label\":\"\
+  D\xF2ng n\u1EA1p\"},{\"aggregate\":\"SUM\",\"column\":{\"column_name\":\"rows_dropped\"\
+  },\"expressionType\":\"SIMPLE\",\"label\":\"D\xF2ng lo\u1EA1i\"}],\"metricsLayout\"\
+  :\"COLUMNS\",\"adhoc_filters\":[{\"clause\":\"WHERE\",\"subject\":\"started_at\"\
+  ,\"operator\":\"TEMPORAL_RANGE\",\"comparator\":\"No filter\",\"expressionType\"\
+  :\"SIMPLE\"}],\"row_limit\":10000,\"order_desc\":true,\"aggregateFunction\":\"Sum\"\
+  ,\"rowTotals\":false,\"rowSubTotals\":false,\"colTotals\":false,\"colSubTotals\"\
+  :false,\"transposePivot\":false,\"combineMetric\":false,\"valueFormat\":\"SMART_NUMBER\"\
+  ,\"date_format\":\"smart_date\",\"rowOrder\":\"key_a_to_z\",\"colOrder\":\"key_a_to_z\"\
+  ,\"extra_form_data\":{},\"dashboards\":[6],\"force\":false,\"result_format\":\"\
+  json\",\"result_type\":\"full\"},\"result_format\":\"json\",\"result_type\":\"full\"\
+  }"
+cache_timeout: null
+uuid: bb8658ce-16aa-474f-8949-325541574ba6
+version: 1.0.0
+dataset_uuid: fee1b6e8-0252-427a-bf86-980bca0a1208

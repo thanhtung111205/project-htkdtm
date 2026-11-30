@@ -6,7 +6,7 @@ viz_type: echarts_timeseries_bar
 params:
   datasource: 6__table
   viz_type: echarts_timeseries_bar
-  slice_id: 22
+  slice_id: 24
   x_axis: run_date
   time_grain_sqla: P1D
   x_axis_sort_asc: true
@@ -89,7 +89,7 @@ query_context: "{\"datasource\":{\"id\":6,\"type\":\"table\"},\"force\":false,\"
   ],\"columns\":[],\"aggregates\":{\"D\xF2ng n\u1EA1p m\u1EDBi\":{\"operator\":\"\
   mean\"}},\"drop_missing_columns\":false}},{\"operation\":\"flatten\"}]}],\"form_data\"\
   :{\"datasource\":\"6__table\",\"viz_type\":\"echarts_timeseries_bar\",\"slice_id\"\
-  :22,\"x_axis\":\"run_date\",\"time_grain_sqla\":\"P1D\",\"x_axis_sort_asc\":true,\"\
+  :24,\"x_axis\":\"run_date\",\"time_grain_sqla\":\"P1D\",\"x_axis_sort_asc\":true,\"\
   x_axis_sort_series\":\"name\",\"x_axis_sort_series_ascending\":true,\"metrics\"\
   :[{\"aggregate\":\"SUM\",\"column\":{\"column_name\":\"rows_inserted\"},\"expressionType\"\
   :\"SIMPLE\",\"label\":\"D\xF2ng n\u1EA1p m\u1EDBi\"}],\"groupby\":[],\"adhoc_filters\"\
@@ -111,6 +111,6 @@ query_context: "{\"datasource\":{\"id\":6,\"type\":\"table\"},\"force\":false,\"
   :[6],\"force\":false,\"result_format\":\"json\",\"result_type\":\"full\"},\"result_format\"\
   :\"json\",\"result_type\":\"full\"}"
 cache_timeout: null
-uuid: 51361d20-eb56-428b-9251-37d58d1b7cba
+uuid: 6a84caf3-a6c8-4849-aa8f-bc7f95e209a7
 version: 1.0.0
 dataset_uuid: fee1b6e8-0252-427a-bf86-980bca0a1208

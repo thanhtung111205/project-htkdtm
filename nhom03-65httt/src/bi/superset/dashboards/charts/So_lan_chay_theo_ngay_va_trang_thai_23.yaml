@@ -7,7 +7,7 @@ viz_type: echarts_timeseries_bar
 params:
   datasource: 6__table
   viz_type: echarts_timeseries_bar
-  slice_id: 21
+  slice_id: 23
   x_axis: run_date
   time_grain_sqla: P1D
   x_axis_sort_asc: true
@@ -79,7 +79,7 @@ query_context: "{\"datasource\":{\"id\":6,\"type\":\"table\"},\"force\":false,\"
   :false}},{\"operation\":\"rename\",\"options\":{\"columns\":{\"S\u1ED1 l\u1EA7n\
   \ ch\u1EA1y\":null},\"level\":0,\"inplace\":true}},{\"operation\":\"flatten\"}]}],\"\
   form_data\":{\"datasource\":\"6__table\",\"viz_type\":\"echarts_timeseries_bar\"\
-  ,\"slice_id\":21,\"x_axis\":\"run_date\",\"time_grain_sqla\":\"P1D\",\"x_axis_sort_asc\"\
+  ,\"slice_id\":23,\"x_axis\":\"run_date\",\"time_grain_sqla\":\"P1D\",\"x_axis_sort_asc\"\
   :true,\"x_axis_sort_series\":\"name\",\"x_axis_sort_series_ascending\":true,\"metrics\"\
   :[{\"expressionType\":\"SQL\",\"label\":\"S\u1ED1 l\u1EA7n ch\u1EA1y\",\"sqlExpression\"\
   :\"COUNT(DISTINCT run_id)\"}],\"groupby\":[\"status\"],\"adhoc_filters\":[{\"clause\"\
@@ -98,6 +98,6 @@ query_context: "{\"datasource\":{\"id\":6,\"type\":\"table\"},\"force\":false,\"
   :[6],\"force\":false,\"result_format\":\"json\",\"result_type\":\"full\"},\"result_format\"\
   :\"json\",\"result_type\":\"full\"}"
 cache_timeout: null
-uuid: 1a92d72b-ed83-4f8e-b0bd-c35d65028d22
+uuid: 16c5abc6-5356-421f-bf59-e416e236f7fc
 version: 1.0.0
 dataset_uuid: fee1b6e8-0252-427a-bf86-980bca0a1208
