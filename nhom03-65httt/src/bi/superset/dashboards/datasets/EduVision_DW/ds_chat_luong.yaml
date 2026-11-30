@@ -8,7 +8,7 @@ catalog: eduvision
 schema: dw
 sql: "SELECT checked_at, (checked_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS checked_date,\
   \ run_id,\n       coalesce(source_name, 'khong_ro') AS nguon, check_type, rows_checked,\
-  \ rows_failed, details\nFROM dw.data_quality_log"
+  \ rows_failed, details\nFROM dw.data_quality_log\nWHERE details NOT LIKE '%ky=%'"
 params: null
 template_params: null
 filter_select_enabled: true
@@ -36,7 +36,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -48,7 +48,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -60,7 +60,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -72,7 +72,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -84,7 +84,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -96,7 +96,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -108,7 +108,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -120,7 +120,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null

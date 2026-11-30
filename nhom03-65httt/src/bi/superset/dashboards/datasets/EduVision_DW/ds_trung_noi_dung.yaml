@@ -1,0 +1,97 @@
+table_name: ds_trung_noi_dung
+main_dttm_col: month_start
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: eduvision
+schema: dw
+sql: "WITH latest AS (\n    SELECT DISTINCT ON (source_name, substring(details FROM\
+  \ 'ky=([0-9]{4}-[0-9]{2})'))\n           source_name, to_date(substring(details\
+  \ FROM 'ky=([0-9]{4}-[0-9]{2})'), 'YYYY-MM') AS month_start, rows_checked, rows_failed\n\
+  \    FROM dw.data_quality_log\n    WHERE check_type = 'trung_noi_dung' AND details\
+  \ LIKE '%ky=%'\n    ORDER BY source_name, substring(details FROM 'ky=([0-9]{4}-[0-9]{2})'),\
+  \ checked_at DESC, check_key DESC)\nSELECT l.month_start, p.platform_group, p.platform_name,\
+  \ l.rows_checked AS so_danh_gia, l.rows_failed AS so_dong_thua\nFROM latest l JOIN\
+  \ dw.dim_platform p ON p.platform_name = l.source_name"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 2ec79496-4dd7-47b6-9554-374b8a752ab3
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: month_start
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_danh_gia
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_dong_thua
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: platform_name
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: platform_group
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: b9b4c951-fb60-4dba-9a86-da534c01705e

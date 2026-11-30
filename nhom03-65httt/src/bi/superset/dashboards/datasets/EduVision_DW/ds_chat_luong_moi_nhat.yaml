@@ -8,8 +8,9 @@ catalog: eduvision
 schema: dw
 sql: "SELECT checked_at, coalesce(source_name, 'khong_ro') AS nguon, check_type, rows_checked,\
   \ rows_failed,\n       round(rows_failed::numeric / NULLIF(rows_checked, 0), 4)\
-  \ AS ty_le_loi, details\nFROM dw.data_quality_log\nWHERE run_id = (SELECT run_id\
-  \ FROM dw.data_quality_log ORDER BY checked_at DESC, check_key DESC LIMIT 1)"
+  \ AS ty_le_loi, details\nFROM dw.data_quality_log\nWHERE details NOT LIKE '%ky=%'\n\
+  \  AND run_id = (SELECT run_id FROM dw.data_quality_log WHERE details NOT LIKE '%ky=%'\
+  \ ORDER BY checked_at DESC, check_key DESC LIMIT 1)"
 params: null
 template_params: null
 filter_select_enabled: true
@@ -37,7 +38,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -49,7 +50,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -61,7 +62,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -73,7 +74,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -85,7 +86,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -97,7 +98,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
@@ -109,7 +110,7 @@ columns:
   advanced_data_type: null
   groupby: true
   filterable: true
-  expression: null
+  expression: ''
   description: null
   python_date_format: null
   extra: null
