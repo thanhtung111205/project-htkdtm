@@ -6,24 +6,62 @@ viz_type: echarts_timeseries_line
 params:
   datasource: 2__table
   viz_type: echarts_timeseries_line
+  slice_id: 8
   x_axis: month_start
   time_grain_sqla: P1M
+  x_axis_sort_asc: true
+  x_axis_sort_series: name
+  x_axis_sort_series_ascending: true
   metrics:
-  - expressionType: SIMPLE
+  - aggregate: AVG
     column:
       column_name: negative_rate
-    aggregate: AVG
+    expressionType: SIMPLE
     label: AVG(negative_rate)
   groupby:
   - platform_name
-  seriesType: line
+  adhoc_filters:
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_desc: true
   row_limit: 10000
-  adhoc_filters: []
+  truncate_metric: true
+  show_empty_columns: true
+  comparison_type: values
+  annotation_layers: []
+  forecastPeriods: 10
+  forecastInterval: 0.8
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: sum
+  color_scheme: supersetColors
+  seriesType: line
+  only_total: true
+  opacity: 0.2
+  markerSize: 6
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: smart_date
+  rich_tooltip: true
+  showTooltipTotal: true
+  showTooltipPercentage: true
+  tooltipTimeFormat: smart_date
+  y_axis_format: SMART_NUMBER
+  truncateXAxis: true
+  y_axis_bounds:
+  - null
+  - null
   extra_form_data: {}
   dashboards:
-  - 4
-  annotation_layers: []
-query_context: null
+  - 3
+query_context: '{"datasource":{"id":2,"type":"table"},"force":false,"queries":[{"filters":[{"col":"month_start","op":"TEMPORAL_RANGE","val":"No
+  filter"}],"extras":{"time_grain_sqla":"P1M","having":"","where":""},"applied_time_extras":{},"columns":[{"timeGrain":"P1M","columnType":"BASE_AXIS","sqlExpression":"month_start","label":"month_start","expressionType":"SQL"},"platform_name"],"metrics":[{"aggregate":"AVG","column":{"column_name":"negative_rate"},"expressionType":"SIMPLE","label":"AVG(negative_rate)"}],"orderby":[[{"aggregate":"AVG","column":{"column_name":"negative_rate"},"expressionType":"SIMPLE","label":"AVG(negative_rate)"},false]],"annotation_layers":[],"row_limit":10000,"series_columns":["platform_name"],"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"time_offsets":[],"post_processing":[{"operation":"pivot","options":{"index":["month_start"],"columns":["platform_name"],"aggregates":{"AVG(negative_rate)":{"operator":"mean"}},"drop_missing_columns":false}},{"operation":"rename","options":{"columns":{"AVG(negative_rate)":null},"level":0,"inplace":true}},{"operation":"flatten"}]}],"form_data":{"datasource":"2__table","viz_type":"echarts_timeseries_line","slice_id":8,"x_axis":"month_start","time_grain_sqla":"P1M","x_axis_sort_asc":true,"x_axis_sort_series":"name","x_axis_sort_series_ascending":true,"metrics":[{"aggregate":"AVG","column":{"column_name":"negative_rate"},"expressionType":"SIMPLE","label":"AVG(negative_rate)"}],"groupby":["platform_name"],"adhoc_filters":[{"clause":"WHERE","subject":"month_start","operator":"TEMPORAL_RANGE","comparator":"No
+  filter","expressionType":"SIMPLE"}],"order_desc":true,"row_limit":10000,"truncate_metric":true,"show_empty_columns":true,"comparison_type":"values","annotation_layers":[],"forecastPeriods":10,"forecastInterval":0.8,"x_axis_title_margin":15,"y_axis_title_margin":15,"y_axis_title_position":"Left","sort_series_type":"sum","color_scheme":"supersetColors","seriesType":"line","only_total":true,"opacity":0.2,"markerSize":6,"show_legend":true,"legendType":"scroll","legendOrientation":"top","x_axis_time_format":"smart_date","rich_tooltip":true,"showTooltipTotal":true,"showTooltipPercentage":true,"tooltipTimeFormat":"smart_date","y_axis_format":"SMART_NUMBER","truncateXAxis":true,"y_axis_bounds":[null,null],"extra_form_data":{},"dashboards":[3],"force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}'
 cache_timeout: null
 uuid: 5ffb805b-94b8-4332-8c15-1810453123a6
 version: 1.0.0

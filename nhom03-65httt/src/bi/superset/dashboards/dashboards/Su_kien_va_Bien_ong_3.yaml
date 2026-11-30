@@ -1,7 +1,7 @@
 dashboard_title: "S\u1EF1 ki\u1EC7n v\xE0 Bi\u1EBFn \u0111\u1ED9ng"
 description: null
 css: null
-slug: null
+slug: su-kien-bien-dong
 certified_by: null
 certification_details: null
 published: true
@@ -65,64 +65,23 @@ position:
     - ROW-dash-4
     type: CHART
 metadata:
-  chart_configuration:
-    '2':
-      id: 2
-      crossFilters:
-        scope: global
-        chartsInScope:
-        - 8
-    '8':
-      id: 8
-      crossFilters:
-        scope: global
-        chartsInScope:
-        - 2
+  chart_configuration: {}
   global_chart_configuration:
     scope:
       rootPath:
       - ROOT_ID
       excluded: []
     chartsInScope:
-    - 2
-    - 8
-  map_label_colors:
-    HOCMAI: '#1FA8C9'
-    MONKEY: '#454E7C'
-    Khan Academy: '#5AC189'
-    ELSA Speak: '#FF7F44'
-    VUIHOC: '#666666'
-    Busuu: '#E04355'
-    Memrise: '#FCC700'
-    Quizlet: '#A868B7'
-    DUOLINGO: '#3CCCCB'
+    - 13
+    - 14
+  map_label_colors: {}
   timed_refresh_immune_slices: []
   expanded_slices: {}
   refresh_frequency: 0
   color_scheme: supersetColors
   label_colors: {}
   shared_label_colors: []
-  color_scheme_domain:
-  - '#1FA8C9'
-  - '#454E7C'
-  - '#5AC189'
-  - '#FF7F44'
-  - '#666666'
-  - '#E04355'
-  - '#FCC700'
-  - '#A868B7'
-  - '#3CCCCB'
-  - '#A38F79'
-  - '#8FD3E4'
-  - '#A1A6BD'
-  - '#ACE1C4'
-  - '#FEC0A1'
-  - '#B2B2B2'
-  - '#EFA1AA'
-  - '#FDE380'
-  - '#D3B3DA'
-  - '#9EE5E5'
-  - '#D1C6BC'
+  color_scheme_domain: []
   cross_filters_enabled: true
   native_filter_configuration:
   - id: NATIVE_FILTER-TIME-1
