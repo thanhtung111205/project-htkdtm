@@ -24,7 +24,16 @@ import {
   type ForecastResponse,
   type AnomalyResponse,
 } from "@/services/api"
-import { maeCompare } from "@/services/mock-data"
+/**
+ * Kết quả thí nghiệm E4 (docs/thi_nghiem_e4.md): walk-forward từ 01/2024, 116 điểm nền tảng x tháng, hồi quy Ridge dùng chung.
+ * Số cố định theo lần chạy E4 đã báo cáo; chạy lại E4 thì cập nhật tại đây.
+ */
+const E4 = {
+  sentiment: { naive: 15.56, movingAvg: 13.84, withoutSentiment: 29.27, withSentiment: 13.65,
+               direction: 68.1, movingAvgDirection: 70.7, unit: "điểm Sentiment Index", digits: 2 },
+  negative: { naive: 0.0748, movingAvg: 0.0673, withoutSentiment: 0.1405, withSentiment: 0.0666,
+              direction: 66.4, movingAvgDirection: 71.6, unit: "tỷ lệ tiêu cực (0 đến 1)", digits: 4 },
+} as const
 
 type Metric = "sentiment" | "negative"
 
@@ -214,13 +223,15 @@ export default function XuHuongPage() {
 
   const lastActual = chartData.filter((d) => d.actual !== undefined).at(-1)?.actual ?? 0
   const lastForecast = chartData.filter((d) => d.forecast !== undefined).at(-1)?.forecast ?? lastActual
-  const compare = maeCompare[metric]
+  const compare = E4[metric]
   const maeRows = [
-    { name: "Mô hình nền", value: compare.baseline },
-    { name: "LightGBM, không có cảm xúc", value: compare.withoutSentiment },
-    { name: "LightGBM, có đặc trưng cảm xúc", value: compare.withSentiment },
+    { name: "M3 không có cảm xúc", value: compare.withoutSentiment },
+    { name: "Kỳ sau giống kỳ này", value: compare.naive },
+    { name: "Trung bình trượt 3 kỳ", value: compare.movingAvg },
+    { name: "M3 có đặc trưng cảm xúc", value: compare.withSentiment },
   ]
-  const accuracy = metric === "sentiment" ? 78.6 : 74.2
+  const accuracy = compare.direction
+  const num = (v: number) => v.toFixed(compare.digits).replace(".", ",")
   const domain: [number, number] = metric === "sentiment" ? [-100, 100] : [0, 100]
   const fmt = (v: number) => (metric === "sentiment" ? v.toFixed(2) : `${v}%`)
 
@@ -234,7 +245,7 @@ export default function XuHuongPage() {
 
       <Panel
         title="Xu hướng và dự báo theo tháng"
-        subtitle="Mô hình M3 (LightGBM) · kết nối API /forecast & /anomaly"
+        subtitle="Mô hình M3 (hồi quy Ridge) · kết nối API /forecast & /anomaly"
       >
         <div className="mb-5 flex flex-wrap items-end gap-3">
           <SelectControl
@@ -331,7 +342,7 @@ export default function XuHuongPage() {
               </span>
               <span>
                 <i className="mr-1.5 inline-block h-0.5 w-4 border-t-2 border-dashed border-violet-500 align-middle" />
-                Dự báo LightGBM (M3)
+                Dự báo M3
               </span>
               <span>
                 <i className="mr-1.5 inline-block h-3 w-4 rounded-sm bg-violet-400/30 align-middle" />
@@ -421,7 +432,7 @@ export default function XuHuongPage() {
                   {/* Đường dự báo */}
                   <Line
                     dataKey="forecast"
-                    name="Dự báo LightGBM"
+                    name="Dự báo M3"
                     stroke="#8b5cf6"
                     strokeWidth={2.5}
                     strokeDasharray="6 4"
@@ -477,26 +488,23 @@ export default function XuHuongPage() {
       </Panel>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Panel title="MAE · Sai số tuyệt đối trung bình" subtitle="Đánh giá walk-forward trên các kỳ gần nhất">
-          <div className="text-3xl font-semibold tracking-tight text-foreground">
-            {String(compare.withSentiment).replace(".", ",")}
-          </div>
+        <Panel title="MAE · Sai số tuyệt đối trung bình" subtitle="Thí nghiệm E4: walk-forward từ 01/2024, 116 điểm">
+          <div className="text-3xl font-semibold tracking-tight text-foreground">{num(compare.withSentiment)}</div>
           <div className="mt-2 text-[11px] text-muted-foreground">{compare.unit} · thấp hơn là tốt hơn</div>
           <div className="mt-4 flex items-center gap-1 text-[11px] font-medium text-emerald-600">
-            <ArrowDownRight size={14} />{" "}
-            {(compare.baseline - compare.withSentiment)
-              .toFixed(metric === "sentiment" ? 3 : 1)
-              .replace(".", ",")}{" "}
-            so với mô hình nền
+            <ArrowDownRight size={14} /> {num(compare.naive - compare.withSentiment)} so với &quot;kỳ sau giống kỳ này&quot;
+          </div>
+          <div className="mt-1 text-[10px] text-muted-foreground">
+            Trung bình trượt 3 kỳ: {num(compare.movingAvg)} (chênh lệch nhỏ, chưa kết luận M3 hơn)
           </div>
         </Panel>
 
-        <Panel title="Dự báo đúng chiều" subtitle="Tỷ lệ xu hướng dự báo đúng trong 12 kỳ gần nhất">
+        <Panel title="Dự báo đúng chiều" subtitle="Tỷ lệ dự báo đúng hướng tăng/giảm so với tháng trước (E4)">
           <div className="flex items-end gap-2">
             <div className="text-3xl font-semibold tracking-tight text-foreground">
               {String(accuracy).replace(".", ",")}%
             </div>
-            <div className="mb-1 text-xs text-muted-foreground">12 tháng</div>
+            <div className="mb-1 text-xs text-muted-foreground">116 điểm · trung bình trượt {String(compare.movingAvgDirection).replace(".", ",")}%</div>
           </div>
           <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
             <div className="h-full rounded-full bg-emerald-500" style={{ width: `${accuracy}%` }} />
@@ -508,7 +516,7 @@ export default function XuHuongPage() {
         </Panel>
 
         <Panel title="Giá trị của đặc trưng cảm xúc" subtitle={`So sánh MAE (${compare.unit}) · thấp hơn là tốt hơn`}>
-          <div className="h-[130px]">
+          <div className="h-[150px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={maeRows} layout="vertical" margin={{ left: 4, right: 28, top: 4, bottom: 0 }}>
                 <XAxis type="number" hide domain={[0, "dataMax"]} />
@@ -520,7 +528,7 @@ export default function XuHuongPage() {
                   tickLine={false}
                   tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }}
                 />
-                <Tooltip formatter={(value) => [String(value).replace(".", ","), "MAE"]} />
+                <Tooltip formatter={(value) => [num(Number(value)), "MAE"]} />
                 <Bar
                   dataKey="value"
                   radius={[0, 6, 6, 0]}
@@ -529,7 +537,7 @@ export default function XuHuongPage() {
                   isAnimationActive={false}
                 >
                   {maeRows.map((row, index) => (
-                    <Cell key={row.name} fill={index === 2 ? "#6366f1" : index === 1 ? "#a5b4fc" : "#cbd5e1"} />
+                    <Cell key={row.name} fill={index === 3 ? "#6366f1" : index === 0 ? "#fca5a5" : "#cbd5e1"} />
                   ))}
                 </Bar>
               </BarChart>

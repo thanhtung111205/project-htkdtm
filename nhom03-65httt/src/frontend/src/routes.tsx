@@ -42,6 +42,7 @@ const TroLyPage = lazy(() => import("@/pages/tro-ly"))
 const ReviewExplorerPage = lazy(() => import("@/pages/review-explorer"))
 const CanhBaoPage = lazy(() => import("@/pages/canh-bao"))
 const QuanTriPage = lazy(() => import("@/pages/quan-tri"))
+const TheoDoiPage = lazy(() => import("@/pages/theo-doi"))
 
 export const router = createBrowserRouter([
   // Route đăng nhập công khai
@@ -99,6 +100,10 @@ export const router = createBrowserRouter([
           {
             path: "/canh-bao",
             element: withSuspense(CanhBaoPage),
+          },
+          {
+            path: "/theo-doi",
+            element: withSuspense(TheoDoiPage),
           },
 
           // Route Quản trị: chỉ Quản trị viên (Admin) được phép vào
