@@ -1,0 +1,106 @@
+slice_name: "S\u1ED1 d\xF2ng l\u1ED7i theo lo\u1EA1i ki\u1EC3m tra theo th\u1EDDi\
+  \ gian"
+description: "T\u1ED5ng rows_failed theo ng\xE0y ki\u1EC3m tra, t\xE1ch theo check_type\
+  \ (trung_noi_dung chi\u1EBFm ph\u1EA7n l\u1EDBn, xem ghi ch\xFA)."
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  datasource: 7__table
+  viz_type: echarts_timeseries_bar
+  slice_id: 25
+  x_axis: checked_date
+  time_grain_sqla: P1D
+  x_axis_sort_asc: true
+  x_axis_sort_series: name
+  x_axis_sort_series_ascending: true
+  metrics:
+  - aggregate: SUM
+    column:
+      column_name: rows_failed
+    expressionType: SIMPLE
+    label: "D\xF2ng l\u1ED7i"
+  groupby:
+  - check_type
+  adhoc_filters:
+  - clause: WHERE
+    subject: checked_at
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  - clause: WHERE
+    subject: checked_date
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_desc: true
+  row_limit: 10000
+  truncate_metric: true
+  show_empty_columns: true
+  comparison_type: values
+  annotation_layers: []
+  forecastPeriods: 10
+  forecastInterval: 0.8
+  orientation: vertical
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: sum
+  color_scheme: supersetColors
+  stack: null
+  only_total: true
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: smart_date
+  y_axis_format: SMART_NUMBER
+  truncateXAxis: true
+  y_axis_bounds:
+  - null
+  - null
+  rich_tooltip: true
+  showTooltipTotal: true
+  showTooltipPercentage: true
+  tooltipTimeFormat: smart_date
+  extra_form_data: {}
+  dashboards:
+  - 6
+query_context: "{\"datasource\":{\"id\":7,\"type\":\"table\"},\"force\":false,\"queries\"\
+  :[{\"filters\":[{\"col\":\"checked_at\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"No filter\"\
+  },{\"col\":\"checked_date\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"No filter\"}],\"\
+  extras\":{\"time_grain_sqla\":\"P1D\",\"having\":\"\",\"where\":\"\"},\"applied_time_extras\"\
+  :{},\"columns\":[{\"timeGrain\":\"P1D\",\"columnType\":\"BASE_AXIS\",\"sqlExpression\"\
+  :\"checked_date\",\"label\":\"checked_date\",\"expressionType\":\"SQL\"},\"check_type\"\
+  ],\"metrics\":[{\"aggregate\":\"SUM\",\"column\":{\"column_name\":\"rows_failed\"\
+  },\"expressionType\":\"SIMPLE\",\"label\":\"D\xF2ng l\u1ED7i\"}],\"orderby\":[[{\"\
+  aggregate\":\"SUM\",\"column\":{\"column_name\":\"rows_failed\"},\"expressionType\"\
+  :\"SIMPLE\",\"label\":\"D\xF2ng l\u1ED7i\"},false]],\"annotation_layers\":[],\"\
+  row_limit\":10000,\"series_columns\":[\"check_type\"],\"series_limit\":0,\"order_desc\"\
+  :true,\"url_params\":{},\"custom_params\":{},\"custom_form_data\":{},\"time_offsets\"\
+  :[],\"post_processing\":[{\"operation\":\"pivot\",\"options\":{\"index\":[\"checked_date\"\
+  ],\"columns\":[\"check_type\"],\"aggregates\":{\"D\xF2ng l\u1ED7i\":{\"operator\"\
+  :\"mean\"}},\"drop_missing_columns\":false}},{\"operation\":\"rename\",\"options\"\
+  :{\"columns\":{\"D\xF2ng l\u1ED7i\":null},\"level\":0,\"inplace\":true}},{\"operation\"\
+  :\"flatten\"}]}],\"form_data\":{\"datasource\":\"7__table\",\"viz_type\":\"echarts_timeseries_bar\"\
+  ,\"slice_id\":25,\"x_axis\":\"checked_date\",\"time_grain_sqla\":\"P1D\",\"x_axis_sort_asc\"\
+  :true,\"x_axis_sort_series\":\"name\",\"x_axis_sort_series_ascending\":true,\"metrics\"\
+  :[{\"aggregate\":\"SUM\",\"column\":{\"column_name\":\"rows_failed\"},\"expressionType\"\
+  :\"SIMPLE\",\"label\":\"D\xF2ng l\u1ED7i\"}],\"groupby\":[\"check_type\"],\"adhoc_filters\"\
+  :[{\"clause\":\"WHERE\",\"subject\":\"checked_at\",\"operator\":\"TEMPORAL_RANGE\"\
+  ,\"comparator\":\"No filter\",\"expressionType\":\"SIMPLE\"},{\"clause\":\"WHERE\"\
+  ,\"subject\":\"checked_date\",\"operator\":\"TEMPORAL_RANGE\",\"comparator\":\"\
+  No filter\",\"expressionType\":\"SIMPLE\"}],\"order_desc\":true,\"row_limit\":10000,\"\
+  truncate_metric\":true,\"show_empty_columns\":true,\"comparison_type\":\"values\"\
+  ,\"annotation_layers\":[],\"forecastPeriods\":10,\"forecastInterval\":0.8,\"orientation\"\
+  :\"vertical\",\"x_axis_title_margin\":15,\"y_axis_title_margin\":15,\"y_axis_title_position\"\
+  :\"Left\",\"sort_series_type\":\"sum\",\"color_scheme\":\"supersetColors\",\"stack\"\
+  :null,\"only_total\":true,\"show_legend\":true,\"legendType\":\"scroll\",\"legendOrientation\"\
+  :\"top\",\"x_axis_time_format\":\"smart_date\",\"y_axis_format\":\"SMART_NUMBER\"\
+  ,\"truncateXAxis\":true,\"y_axis_bounds\":[null,null],\"rich_tooltip\":true,\"showTooltipTotal\"\
+  :true,\"showTooltipPercentage\":true,\"tooltipTimeFormat\":\"smart_date\",\"extra_form_data\"\
+  :{},\"dashboards\":[6],\"force\":false,\"result_format\":\"json\",\"result_type\"\
+  :\"full\"},\"result_format\":\"json\",\"result_type\":\"full\"}"
+cache_timeout: null
+uuid: eae79b29-5917-45d6-9c06-50eaaaca7c78
+version: 1.0.0
+dataset_uuid: 32883128-12d1-49b7-acf6-328548e840cb
