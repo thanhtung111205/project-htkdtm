@@ -1,11 +1,11 @@
 dashboard_title: "D\u1EF1 b\xE1o v\xE0 khuy\u1EBFn ngh\u1ECB"
 description: null
 css: null
-slug: suc-khoe-pipeline
+slug: du-bao-khuyen-nghi
 certified_by: null
 certification_details: null
 published: true
-uuid: c06d9e50-48f3-4f32-aea3-f1799bc3bae7
+uuid: 84be116f-791a-4f72-bc8c-3cf96cedddfc
 position:
   DASHBOARD_VERSION_KEY: v2
   ROOT_ID:
@@ -19,6 +19,7 @@ position:
     - ROW-1
     - ROW-2
     - ROW-3
+    - ROW-4
     id: GRID_ID
     parents:
     - ROOT_ID
@@ -46,7 +47,7 @@ position:
     id: CHART-10
     meta:
       chartId: 10
-      uuid: f351d622-1f11-49bf-aa33-fbeb13c9aa2e
+      uuid: c0e55c09-6d2e-42a9-91a0-d7b9702670ae
       height: 22
       sliceName: MAE Sentiment Index (KPI-08)
       width: 3
@@ -60,7 +61,7 @@ position:
     id: CHART-11
     meta:
       chartId: 11
-      uuid: 78adbbbf-2851-4376-bf15-5789f1536c30
+      uuid: 426245a9-cc9b-47d0-9496-c0830b7b06f3
       height: 22
       sliceName: "MAE t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c (KPI-08)"
       width: 3
@@ -74,7 +75,7 @@ position:
     id: CHART-12
     meta:
       chartId: 12
-      uuid: 0ae2695e-6e92-4f9d-855c-66016ac076a0
+      uuid: 1679418e-ae9e-41ea-89c3-644aec2e4389
       height: 22
       sliceName: "\u0110\xFAng chi\u1EC1u Sentiment Index (KPI-08)"
       width: 3
@@ -88,7 +89,7 @@ position:
     id: CHART-13
     meta:
       chartId: 13
-      uuid: 80d6d61b-3cda-41c5-9ec8-c5e622cde2c5
+      uuid: f1d7cf5f-30ce-4486-8683-c623b89180f5
       height: 22
       sliceName: "\u0110\xFAng chi\u1EC1u t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c (KPI-08)"
       width: 3
@@ -113,7 +114,7 @@ position:
     id: CHART-14
     meta:
       chartId: 14
-      uuid: 2d3fe0ad-0638-4c57-a197-134400d3e0b7
+      uuid: cdfc2f93-a26e-4a52-aadd-d12cfe1271a3
       height: 50
       sliceName: "Sentiment Index: th\u1EF1c t\u1EBF, d\u1EF1 b\xE1o v\xE0 kho\u1EA3\
         ng tin c\u1EADy"
@@ -128,7 +129,7 @@ position:
     id: CHART-15
     meta:
       chartId: 15
-      uuid: ee9a7450-0258-40ef-a47d-3de2ec5117c1
+      uuid: 26408f4f-09b5-4bb0-b5aa-5510d992c728
       height: 50
       sliceName: "T\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c: th\u1EF1c t\u1EBF, d\u1EF1 b\xE1\
         o v\xE0 kho\u1EA3ng tin c\u1EADy"
@@ -154,7 +155,7 @@ position:
     id: CHART-16
     meta:
       chartId: 16
-      uuid: a6aad356-38e1-44c9-b854-265252907d01
+      uuid: 6aab91d0-17cf-48b7-83b0-078479c7fd21
       height: 50
       sliceName: "D\u1EF1 b\xE1o c\xE1c th\xE1ng t\u1EDBi theo n\u1EC1n t\u1EA3ng"
       width: 7
@@ -168,7 +169,7 @@ position:
     id: CHART-17
     meta:
       chartId: 17
-      uuid: 24751e79-ed57-4864-ba98-f0490abf59e8
+      uuid: c0ce1efb-5a4a-4346-bd1c-99032f259423
       height: 50
       sliceName: "MAE theo n\u1EC1n t\u1EA3ng (b\u1EA5m m\u1ED9t c\u1ED9t \u0111\u1EC3\
         \ l\u1ECDc c\u1EA3 dashboard)"
@@ -181,6 +182,7 @@ position:
   ROW-3:
     children:
     - CHART-18
+    - CHART-19
     id: ROW-3
     meta:
       background: BACKGROUND_TRANSPARENT
@@ -193,14 +195,54 @@ position:
     id: CHART-18
     meta:
       chartId: 18
-      uuid: d811aae0-67a4-4218-90b3-ba1175814350
+      uuid: 8e197beb-1913-44b8-ae05-f4aad038d848
+      height: 40
+      sliceName: "Sai s\u1ED1 d\u1EF1 b\xE1o theo nh\xF3m v\xE0 n\u1EC1n t\u1EA3ng\
+        \ (drill-down)"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    type: CHART
+  CHART-19:
+    children: []
+    id: CHART-19
+    meta:
+      chartId: 19
+      uuid: 0f9b4641-8f18-4a39-91e4-f2475024b6ac
+      height: 40
+      sliceName: "C\u1EA3nh b\xE1o \u0111ang m\u1EDF theo nh\xF3m v\xE0 n\u1EC1n t\u1EA3\
+        ng (drill-down)"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    type: CHART
+  ROW-4:
+    children:
+    - CHART-20
+    id: ROW-4
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-20:
+    children: []
+    id: CHART-20
+    meta:
+      chartId: 20
+      uuid: cff7209f-c850-4054-be75-c7dcd510fc34
       height: 40
       sliceName: "C\u1EA3nh b\xE1o \u0111ang m\u1EDF"
       width: 12
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-3
+    - ROW-4
     type: CHART
 metadata:
   native_filter_configuration:
@@ -224,18 +266,10 @@ metadata:
       - ROOT_ID
       excluded:
       - 16
-      - 18
+      - 19
+      - 20
     type: NATIVE_FILTER
     description: "M\u1EB7c \u0111\u1ECBnh 12 th\xE1ng g\u1EA7n nh\u1EA5t"
-    chartsInScope:
-    - 10
-    - 11
-    - 12
-    - 13
-    - 14
-    - 15
-    - 17
-    tabsInScope: []
   - id: NATIVE_FILTER-group
     name: "Nh\xF3m n\u1EC1n t\u1EA3ng"
     filterType: filter_select
@@ -260,17 +294,6 @@ metadata:
       excluded: []
     type: NATIVE_FILTER
     description: ''
-    chartsInScope:
-    - 10
-    - 11
-    - 12
-    - 13
-    - 14
-    - 15
-    - 16
-    - 17
-    - 18
-    tabsInScope: []
   - id: NATIVE_FILTER-platform
     name: "N\u1EC1n t\u1EA3ng"
     filterType: filter_select
@@ -296,17 +319,6 @@ metadata:
       excluded: []
     type: NATIVE_FILTER
     description: ''
-    chartsInScope:
-    - 10
-    - 11
-    - 12
-    - 13
-    - 14
-    - 15
-    - 16
-    - 17
-    - 18
-    tabsInScope: []
   chart_configuration:
     '14':
       id: 14
@@ -321,6 +333,8 @@ metadata:
         - 16
         - 17
         - 18
+        - 19
+        - 20
     '15':
       id: 15
       crossFilters:
@@ -334,6 +348,8 @@ metadata:
         - 16
         - 17
         - 18
+        - 19
+        - 20
     '16':
       id: 16
       crossFilters:
@@ -347,6 +363,8 @@ metadata:
         - 15
         - 17
         - 18
+        - 19
+        - 20
     '17':
       id: 17
       crossFilters:
@@ -360,6 +378,8 @@ metadata:
         - 15
         - 16
         - 18
+        - 19
+        - 20
     '18':
       id: 18
       crossFilters:
@@ -373,6 +393,38 @@ metadata:
         - 15
         - 16
         - 17
+        - 19
+        - 20
+    '19':
+      id: 19
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 10
+        - 11
+        - 12
+        - 13
+        - 14
+        - 15
+        - 16
+        - 17
+        - 18
+        - 20
+    '20':
+      id: 20
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 10
+        - 11
+        - 12
+        - 13
+        - 14
+        - 15
+        - 16
+        - 17
+        - 18
+        - 19
   cross_filters_enabled: true
   color_scheme: ''
   refresh_frequency: 0
@@ -381,27 +433,6 @@ metadata:
   timed_refresh_immune_slices: []
   default_filters: '{}'
   shared_label_colors: {}
-  map_label_colors:
-    "CI tr\xEAn": '#1FA8C9'
-    "D\u1EF1 b\xE1o": '#454E7C'
-    "Th\u1EF1c t\u1EBF": '#5AC189'
-    "CI d\u01B0\u1EDBi": '#FF7F44'
-    sentiment_index: '#1FA8C9'
-    negative_rate: '#454E7C'
+  map_label_colors: {}
   color_scheme_domain: []
-  global_chart_configuration:
-    scope:
-      rootPath:
-      - ROOT_ID
-      excluded: []
-    chartsInScope:
-    - 10
-    - 11
-    - 12
-    - 13
-    - 14
-    - 15
-    - 16
-    - 17
-    - 18
 version: 1.0.0
