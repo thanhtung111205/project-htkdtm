@@ -1,0 +1,407 @@
+dashboard_title: "D\u1EF1 b\xE1o v\xE0 khuy\u1EBFn ngh\u1ECB"
+description: null
+css: null
+slug: null
+certified_by: null
+certification_details: null
+published: true
+uuid: c06d9e50-48f3-4f32-aea3-f1799bc3bae7
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    children:
+    - GRID_ID
+    id: ROOT_ID
+    type: ROOT
+  GRID_ID:
+    children:
+    - ROW-0
+    - ROW-1
+    - ROW-2
+    - ROW-3
+    id: GRID_ID
+    parents:
+    - ROOT_ID
+    type: GRID
+  HEADER_ID:
+    id: HEADER_ID
+    meta:
+      text: "D\u1EF1 b\xE1o v\xE0 khuy\u1EBFn ngh\u1ECB"
+    type: HEADER
+  ROW-0:
+    children:
+    - CHART-10
+    - CHART-11
+    - CHART-12
+    - CHART-13
+    id: ROW-0
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-10:
+    children: []
+    id: CHART-10
+    meta:
+      chartId: 10
+      uuid: f351d622-1f11-49bf-aa33-fbeb13c9aa2e
+      height: 22
+      sliceName: MAE Sentiment Index (KPI-08)
+      width: 3
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-0
+    type: CHART
+  CHART-11:
+    children: []
+    id: CHART-11
+    meta:
+      chartId: 11
+      uuid: 78adbbbf-2851-4376-bf15-5789f1536c30
+      height: 22
+      sliceName: "MAE t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c (KPI-08)"
+      width: 3
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-0
+    type: CHART
+  CHART-12:
+    children: []
+    id: CHART-12
+    meta:
+      chartId: 12
+      uuid: 0ae2695e-6e92-4f9d-855c-66016ac076a0
+      height: 22
+      sliceName: "\u0110\xFAng chi\u1EC1u Sentiment Index (KPI-08)"
+      width: 3
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-0
+    type: CHART
+  CHART-13:
+    children: []
+    id: CHART-13
+    meta:
+      chartId: 13
+      uuid: 80d6d61b-3cda-41c5-9ec8-c5e622cde2c5
+      height: 22
+      sliceName: "\u0110\xFAng chi\u1EC1u t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c (KPI-08)"
+      width: 3
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-0
+    type: CHART
+  ROW-1:
+    children:
+    - CHART-14
+    - CHART-15
+    id: ROW-1
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-14:
+    children: []
+    id: CHART-14
+    meta:
+      chartId: 14
+      uuid: 2d3fe0ad-0638-4c57-a197-134400d3e0b7
+      height: 50
+      sliceName: "Sentiment Index: th\u1EF1c t\u1EBF, d\u1EF1 b\xE1o v\xE0 kho\u1EA3\
+        ng tin c\u1EADy"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    type: CHART
+  CHART-15:
+    children: []
+    id: CHART-15
+    meta:
+      chartId: 15
+      uuid: ee9a7450-0258-40ef-a47d-3de2ec5117c1
+      height: 50
+      sliceName: "T\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c: th\u1EF1c t\u1EBF, d\u1EF1 b\xE1\
+        o v\xE0 kho\u1EA3ng tin c\u1EADy"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    type: CHART
+  ROW-2:
+    children:
+    - CHART-16
+    - CHART-17
+    id: ROW-2
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-16:
+    children: []
+    id: CHART-16
+    meta:
+      chartId: 16
+      uuid: a6aad356-38e1-44c9-b854-265252907d01
+      height: 50
+      sliceName: "D\u1EF1 b\xE1o c\xE1c th\xE1ng t\u1EDBi theo n\u1EC1n t\u1EA3ng"
+      width: 7
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    type: CHART
+  CHART-17:
+    children: []
+    id: CHART-17
+    meta:
+      chartId: 17
+      uuid: 24751e79-ed57-4864-ba98-f0490abf59e8
+      height: 50
+      sliceName: "MAE theo n\u1EC1n t\u1EA3ng (b\u1EA5m m\u1ED9t c\u1ED9t \u0111\u1EC3\
+        \ l\u1ECDc c\u1EA3 dashboard)"
+      width: 5
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    type: CHART
+  ROW-3:
+    children:
+    - CHART-18
+    id: ROW-3
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-18:
+    children: []
+    id: CHART-18
+    meta:
+      chartId: 18
+      uuid: d811aae0-67a4-4218-90b3-ba1175814350
+      height: 40
+      sliceName: "C\u1EA3nh b\xE1o \u0111ang m\u1EDF"
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    type: CHART
+metadata:
+  native_filter_configuration:
+  - id: NATIVE_FILTER-time
+    name: "Th\u1EDDi gian"
+    filterType: filter_time
+    targets:
+    - {}
+    defaultDataMask:
+      extraFormData:
+        time_range: 'DATEADD(DATETIME("today"), -12, month) : DATEADD(DATETIME("today"),
+          1, month)'
+      filterState:
+        value: 'DATEADD(DATETIME("today"), -12, month) : DATEADD(DATETIME("today"),
+          1, month)'
+      ownState: {}
+    controlValues: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 16
+      - 18
+    type: NATIVE_FILTER
+    description: "M\u1EB7c \u0111\u1ECBnh 12 th\xE1ng g\u1EA7n nh\u1EA5t"
+    chartsInScope:
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 17
+    tabsInScope: []
+  - id: NATIVE_FILTER-group
+    name: "Nh\xF3m n\u1EC1n t\u1EA3ng"
+    filterType: filter_select
+    targets:
+    - column:
+        name: platform_group
+      datasetUuid: c710afc9-4e87-468b-9c7c-c1ce6378ca58
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    controlValues:
+      multiSelect: true
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      inverseSelection: false
+      searchAllOptions: false
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+    description: ''
+    chartsInScope:
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 17
+    - 18
+    tabsInScope: []
+  - id: NATIVE_FILTER-platform
+    name: "N\u1EC1n t\u1EA3ng"
+    filterType: filter_select
+    targets:
+    - column:
+        name: platform_name
+      datasetUuid: c710afc9-4e87-468b-9c7c-c1ce6378ca58
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    controlValues:
+      multiSelect: true
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      inverseSelection: false
+      searchAllOptions: false
+    cascadeParentIds:
+    - NATIVE_FILTER-group
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+    description: ''
+    chartsInScope:
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 17
+    - 18
+    tabsInScope: []
+  chart_configuration:
+    '14':
+      id: 14
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 10
+        - 11
+        - 12
+        - 13
+        - 15
+        - 16
+        - 17
+        - 18
+    '15':
+      id: 15
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 10
+        - 11
+        - 12
+        - 13
+        - 14
+        - 16
+        - 17
+        - 18
+    '16':
+      id: 16
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 10
+        - 11
+        - 12
+        - 13
+        - 14
+        - 15
+        - 17
+        - 18
+    '17':
+      id: 17
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 10
+        - 11
+        - 12
+        - 13
+        - 14
+        - 15
+        - 16
+        - 18
+    '18':
+      id: 18
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 10
+        - 11
+        - 12
+        - 13
+        - 14
+        - 15
+        - 16
+        - 17
+  cross_filters_enabled: true
+  color_scheme: ''
+  refresh_frequency: 0
+  expanded_slices: {}
+  label_colors: {}
+  timed_refresh_immune_slices: []
+  default_filters: '{}'
+  shared_label_colors: {}
+  map_label_colors:
+    "CI tr\xEAn": '#1FA8C9'
+    "D\u1EF1 b\xE1o": '#454E7C'
+    "Th\u1EF1c t\u1EBF": '#5AC189'
+    "CI d\u01B0\u1EDBi": '#FF7F44'
+    sentiment_index: '#1FA8C9'
+    negative_rate: '#454E7C'
+  color_scheme_domain: []
+  global_chart_configuration:
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    chartsInScope:
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 17
+    - 18
+version: 1.0.0

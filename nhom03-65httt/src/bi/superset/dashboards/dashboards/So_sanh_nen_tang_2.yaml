@@ -1,4 +1,4 @@
-dashboard_title: So sánh nền tảng
+dashboard_title: "So s\xE1nh n\u1EC1n t\u1EA3ng"
 description: null
 css: null
 slug: null
@@ -23,7 +23,7 @@ position:
   HEADER_ID:
     id: HEADER_ID
     meta:
-      text: So sánh nền tảng
+      text: "So s\xE1nh n\u1EC1n t\u1EA3ng"
     type: HEADER
   ROW-dash-2:
     children:
@@ -41,10 +41,10 @@ position:
     children: []
     id: CHART-dash-10
     meta:
-      chartId: 10
+      chartId: 4
       uuid: f16913b1-3437-4449-886f-4c838b9a2800
       height: 50
-      sliceName: So sánh BHI và Sentiment theo nhóm
+      sliceName: "So s\xE1nh BHI v\xE0 Sentiment theo nh\xF3m"
       width: 6
     parents:
     - ROOT_ID
@@ -55,10 +55,10 @@ position:
     children: []
     id: CHART-dash-11
     meta:
-      chartId: 11
+      chartId: 9
       uuid: 526a65b9-777f-4c04-b2af-0613a720ac53
       height: 50
-      sliceName: Xu hướng đánh giá theo nền tảng
+      sliceName: "Xu h\u01B0\u1EDBng \u0111\xE1nh gi\xE1 theo n\u1EC1n t\u1EA3ng"
       width: 6
     parents:
     - ROOT_ID
@@ -69,10 +69,10 @@ position:
     children: []
     id: CHART-dash-12
     meta:
-      chartId: 12
+      chartId: 5
       uuid: 52f2e476-138a-4084-b0fe-62f4a4bac387
       height: 50
-      sliceName: Tổng hợp KPI theo nền tảng
+      sliceName: "T\u1ED5ng h\u1EE3p KPI theo n\u1EC1n t\u1EA3ng"
       width: 6
     parents:
     - ROOT_ID
@@ -80,31 +80,82 @@ position:
     - ROW-dash-2
     type: CHART
 metadata:
-  chart_configuration: {}
+  chart_configuration:
+    '4':
+      id: 4
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 5
+        - 9
+    '5':
+      id: 5
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 4
+        - 9
+    '9':
+      id: 9
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 4
+        - 5
   global_chart_configuration:
     scope:
       rootPath:
       - ROOT_ID
       excluded: []
     chartsInScope:
-    - 10
-    - 11
-    - 12
-  map_label_colors: {}
+    - 4
+    - 5
+    - 9
+  map_label_colors:
+    AVG(bhi): '#1FA8C9'
+    AVG(sentiment_index): '#454E7C'
+    Busuu: '#1FA8C9'
+    Khan Academy: '#454E7C'
+    Memrise: '#5AC189'
+    MONKEY: '#FF7F44'
+    VUIHOC: '#666666'
+    HOCMAI: '#E04355'
+    Quizlet: '#FCC700'
+    ELSA Speak: '#A868B7'
+    DUOLINGO: '#3CCCCB'
   timed_refresh_immune_slices: []
   expanded_slices: {}
   refresh_frequency: 0
   color_scheme: supersetColors
   label_colors: {}
   shared_label_colors: []
-  color_scheme_domain: []
+  color_scheme_domain:
+  - '#1FA8C9'
+  - '#454E7C'
+  - '#5AC189'
+  - '#FF7F44'
+  - '#666666'
+  - '#E04355'
+  - '#FCC700'
+  - '#A868B7'
+  - '#3CCCCB'
+  - '#A38F79'
+  - '#8FD3E4'
+  - '#A1A6BD'
+  - '#ACE1C4'
+  - '#FEC0A1'
+  - '#B2B2B2'
+  - '#EFA1AA'
+  - '#FDE380'
+  - '#D3B3DA'
+  - '#9EE5E5'
+  - '#D1C6BC'
   cross_filters_enabled: true
-  default_filters: '{}'
   native_filter_configuration:
   - id: NATIVE_FILTER-TIME-1
     controlValues:
       enableEmptyFilter: false
-    name: Thời gian
+    name: "Th\u1EDDi gian"
     filterType: filter_time
     targets:
     - column:
@@ -133,7 +184,7 @@ metadata:
       multiSelect: true
       searchAllOptions: false
       inverseSelection: false
-    name: Nhóm nền tảng
+    name: "Nh\xF3m n\u1EC1n t\u1EA3ng"
     filterType: filter_select
     targets:
     - column:
@@ -162,7 +213,7 @@ metadata:
       multiSelect: true
       searchAllOptions: false
       inverseSelection: false
-    name: Nền tảng
+    name: "N\u1EC1n t\u1EA3ng"
     filterType: filter_select
     targets:
     - column:

@@ -11,7 +11,7 @@ position:
     children: []
     id: CHART-explore-6-1
     meta:
-      chartId: 6
+      chartId: 3
       height: 50
       sliceName: "T\u1ED5ng s\u1ED1 \u0111\xE1nh gi\xE1 m\u1EDBi"
       sliceNameOverride: Sentiment Index
@@ -41,7 +41,7 @@ position:
     children: []
     id: CHART-explore-8-1
     meta:
-      chartId: 8
+      chartId: 1
       height: 50
       sliceName: "T\u1ED5ng s\u1ED1 \u0111\xE1nh gi\xE1 m\u1EDBi"
       sliceNameOverride: "BHI trung b\xECnh"
@@ -56,7 +56,7 @@ position:
     children: []
     id: CHART-explore-9-1
     meta:
-      chartId: 9
+      chartId: 6
       height: 50
       sliceName: "T\u1ED5ng s\u1ED1 \u0111\xE1nh gi\xE1 m\u1EDBi"
       sliceNameOverride: "T\u1ED5ng s\u1ED1 \u0111\xE1nh gi\xE1 m\u1EDBi"
@@ -131,7 +131,6 @@ metadata:
   shared_label_colors: []
   color_scheme_domain: []
   cross_filters_enabled: true
-  default_filters: '{}'
   native_filter_configuration:
   - id: NATIVE_FILTER-cz09iIiiIh6dZleXfh5x4
     controlValues:
