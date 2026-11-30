@@ -52,6 +52,6 @@ query_context: "{\"datasource\":{\"id\":4,\"type\":\"table\"},\"force\":false,\"
   :\"json\",\"result_type\":\"full\"},\"result_format\":\"json\",\"result_type\":\"\
   full\"}"
 cache_timeout: null
-uuid: 80d6d61b-3cda-41c5-9ec8-c5e622cde2c5
+uuid: f1d7cf5f-30ce-4486-8683-c623b89180f5
 version: 1.0.0
 dataset_uuid: feeb7819-2d31-4600-877b-d5543cf864e3
