@@ -1,5 +1,6 @@
 # Bộ 10 câu hỏi đánh giá chatbot EduVision BI (D8, đề cương mục 13)
-# Chạy kiểm chứng các câu SQL trên PostgreSQL (schema dw) ngày 01/12/2026.
+# Ghi chú: Đáp án đúng được tính bằng cách chạy sql_dap_an trên kho của máy demo ngay lúc chấm,
+# không gán cứng giá trị đáp án trong tệp này.
 
 questions:
   - id: Q01
@@ -8,8 +9,9 @@ questions:
     sql_dap_an: >
       SELECT ROUND(bhi::numeric, 1)
       FROM dw.v_platform_month
-      WHERE platform_name = 'ELSA Speak' AND month_start = '2026-10-01'
-    gia_tri_dung: 72.0
+      WHERE platform_name = 'ELSA Speak'
+        AND month_start = '2026-10-01'
+        AND new_review_count >= 30
     dung_sai: 0.5
 
   - id: Q02
@@ -18,8 +20,9 @@ questions:
     sql_dap_an: >
       SELECT ROUND(sentiment_index::numeric, 1)
       FROM dw.v_platform_month
-      WHERE platform_name = 'VUIHOC' AND month_start = '2026-10-01'
-    gia_tri_dung: 30.6
+      WHERE platform_name = 'VUIHOC'
+        AND month_start = '2026-10-01'
+        AND new_review_count >= 30
     dung_sai: 0.5
 
   - id: Q03
@@ -33,7 +36,6 @@ questions:
         AND new_review_count >= 30
       ORDER BY sentiment_index DESC
       LIMIT 1
-    gia_tri_dung: "DUOLINGO"
     dung_sai: 0
 
   - id: Q04
@@ -47,7 +49,6 @@ questions:
         AND negative_rate IS NOT NULL
       ORDER BY negative_rate DESC
       LIMIT 1
-    gia_tri_dung: "Khan Academy"
     dung_sai: 0
 
   - id: Q05
@@ -66,7 +67,6 @@ questions:
       WHERE n >= 30 AND si IS NOT NULL
       ORDER BY si DESC
       LIMIT 1
-    gia_tri_dung: "Busuu"
     dung_sai: 0
 
   - id: Q06
@@ -74,15 +74,14 @@ questions:
     cau_hoi: "Xu hướng Sentiment Index của ELSA Speak 6 tháng đến tháng 10/2026 thay đổi bao nhiêu điểm?"
     sql_dap_an: >
       SELECT ROUND((
-        (SELECT sentiment_index FROM dw.v_platform_month WHERE platform_name = 'ELSA Speak' AND month_start = '2026-10-01') -
-        (SELECT sentiment_index FROM dw.v_platform_month WHERE platform_name = 'ELSA Speak' AND month_start = '2026-05-01')
+        (SELECT sentiment_index FROM dw.v_platform_month WHERE platform_name = 'ELSA Speak' AND month_start = '2026-10-01' AND new_review_count >= 30) -
+        (SELECT sentiment_index FROM dw.v_platform_month WHERE platform_name = 'ELSA Speak' AND month_start = '2026-05-01' AND new_review_count >= 30)
       )::numeric, 1)
-    gia_tri_dung: 42.9
     dung_sai: 0.5
 
   - id: Q07
     loai: du_bao
-    cau_hoi: "Dự báo Sentiment Index tháng tới của ELSA Speak là bao nhiêu?"
+    cau_hoi: "Dự báo Sentiment Index tháng 12/2026 của ELSA Speak là bao nhiêu?"
     sql_dap_an: >
       SELECT ROUND(f.forecast_value::numeric, 1)
       FROM dw.fact_forecast f
@@ -91,20 +90,20 @@ questions:
       JOIN dw.dim_time t USING (time_key)
       WHERE p.platform_name = 'ELSA Speak'
         AND m.model_name = 'M3_sentiment_index'
-        AND f.actual_value IS NULL
-      ORDER BY t.full_date DESC
+        AND t.full_date = '2026-12-01'
       LIMIT 1
-    gia_tri_dung: 47.2
     dung_sai: 0.5
 
   - id: Q08
-    loai: canh_bao
-    cau_hoi: "Hiện có bao nhiêu cảnh báo đang mở trên hệ thống?"
+    loai: chi_so
+    cau_hoi: "Tỷ lệ tiêu cực (%) của Khan Academy tháng 10/2026 là bao nhiêu?"
     sql_dap_an: >
-      SELECT COUNT(*)::int
-      FROM dw.v_alert_open
-    gia_tri_dung: 0
-    dung_sai: 0
+      SELECT ROUND((negative_rate * 100)::numeric, 1)
+      FROM dw.v_platform_month
+      WHERE platform_name = 'Khan Academy'
+        AND month_start = '2026-10-01'
+        AND new_review_count >= 30
+    dung_sai: 0.5
 
   - id: Q09
     loai: so_sanh_nhom
@@ -113,20 +112,28 @@ questions:
       SELECT CASE WHEN platform_group = 'quoc_te' THEN 'quốc tế' ELSE 'trong nước' END AS nhom
       FROM (
         SELECT platform_group,
+               SUM(new_review_count) AS n,
                SUM(sentiment_index * new_review_count) / NULLIF(SUM(new_review_count), 0) AS si
         FROM dw.v_platform_month
         WHERE month_start = '2026-10-01'
         GROUP BY platform_group
       ) g
+      WHERE n >= 30 AND si IS NOT NULL
       ORDER BY si DESC
       LIMIT 1
-    gia_tri_dung: "quốc tế"
     dung_sai: 0
 
   - id: Q10
-    loai: giai_thich
-    cau_hoi: "Chỉ số BHI được tính như thế nào?"
+    loai: du_bao
+    cau_hoi: "Dự báo tỷ lệ tiêu cực (%) tháng 12/2026 của VUIHOC là bao nhiêu?"
     sql_dap_an: >
-      SELECT '0,6 * (50 + SI/2) + 0,4 * ((sao_tb - 1)/4 * 100)' AS cong_thuc
-    gia_tri_dung: "0,6 * (50 + SI/2) + 0,4 * ((sao_tb - 1)/4 * 100)"
-    dung_sai: 0
+      SELECT ROUND((f.forecast_value * 100)::numeric, 1)
+      FROM dw.fact_forecast f
+      JOIN dw.dim_platform p USING (platform_key)
+      JOIN dw.dim_model m USING (model_key)
+      JOIN dw.dim_time t USING (time_key)
+      WHERE p.platform_name = 'VUIHOC'
+        AND m.model_name = 'M3_negative_rate'
+        AND t.full_date = '2026-12-01'
+      LIMIT 1
+    dung_sai: 0.5

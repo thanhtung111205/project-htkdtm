@@ -22,8 +22,11 @@
 
 ## 2. Cấu hình gán nhãn LLM và thử nghiệm hai lời nhắc (G28)
 
-### 2.1. Thông tin lần chạy chuẩn (Lời nhắc 1)
-- **Mô hình & siêu tham số:** ⏳ *CẦN BỔ SUNG từ `data/raw/labeling/llm_label_meta.json` (tệp `claude-sonnet-5-5`, ngày chạy và cấu hình chi tiết).*
+### 2.1. Thông tin lần chạy chuẩn (Lời nhắc 1 — từ `data/raw/labeling/llm_label_meta.json`)
+- **Mô hình:** `Claude Sonnet 5.5` (`claude-sonnet-5-5`).
+- **Ngày chạy:** `2026-11-25`.
+- **Tham số và cách gán nhãn:** Đọc văn bản thuần đã che thông tin cá nhân (`clean.review_text`, không kèm số sao), gán theo `RUBRIC.md` (`rubric_sha256: 0a7369ab...37aba90`, mỗi lô một tác tử con độc lập). Tập vàng gồm **6 lô × 200 dòng = 1.200 dòng** (tập huấn luyện gồm 16 lô × 250 dòng = 4.000 dòng, dùng được 3.775 dòng sau khi loại 225 dòng `bo_qua`).
+- **Kiểm tra độ nhất quán nội bộ của LLM (trên 200 dòng ngẫu nhiên, hạt 2026):** Kappa 4 nhãn đạt **0,912** (khớp thô **94,0%**); 3 nhãn sau khi bỏ `bo_qua` ($n = 187$) đạt **0,926** (khớp thô **95,0%**).
 - **Lời nhắc 1 (Rubric chuẩn):**
   > Phân loại cảm xúc tổng thể của đánh giá thành 4 nhãn (`tich_cuc`, `trung_tinh`, `tieu_cuc`, `bo_qua`). Trong đó: `tich_cuc` (khen ngợi/hài lòng), `trung_tinh` (khách quan, khen chê cân bằng, góp ý nhẹ hoặc hỏi thông tin), `tieu_cuc` (phàn nàn, báo lỗi, bức xúc), `bo_qua` (chỉ có emoji hoặc không đủ ngữ cảnh).
 
@@ -33,14 +36,22 @@
 
 ---
 
-## 3. Kết quả thực nghiệm hiện có (trên 1.144 dòng tập vàng người gán)
-
-Số liệu dưới đây được ghi nhận từ `src/ml/sentiment/README.md` (đo ngày 27/11/2026):
+## 3. Kết quả thực nghiệm hiện có
 
 ### 3.1. Độ đồng thuận giữa LLM (Lời nhắc 1) và nhãn người
-- **Cohen's kappa (LLM vs Người):** **$0{,}702$** (tỷ lệ đồng ý **81,3%**) — **Đạt và vượt cả 3 mức chỉ tiêu của đề cương** (tối thiểu $0{,}50$, mục tiêu $0{,}60$, mở rộng $0{,}70$).
+So với chỉ tiêu đề cương (tối thiểu **0,50**, mục tiêu **0,60**, mở rộng **0,70**), hệ thống ghi nhận hai phép đo trên hai cách dựng tập vàng:
+- **Trên tập vàng đa số 1.144 dòng (`src/ml/labeling/llm_agreement.py`, xuất tại `data/ml/d5_llm_agreement.json`):** Trong 1.200 mẫu có nhãn từ 5 người gán, bỏ 27 dòng hòa phiếu và 29 dòng đa số `bo_qua`, còn **1.144 dòng**. Độ đồng thuận giữa LLM và nhãn đa số đạt **Cohen's kappa = $0{,}685$** (tỷ lệ đồng ý **80,86%** $\approx \mathbf{80{,}9\%}$, trong đó có 2 dòng LLM trả `bo_qua` bị tính sai). Đối chiếu chỉ tiêu đề cương: **đạt mức mục tiêu ($0{,}60$), chưa đạt mức mở rộng ($0{,}70$)**.
+- **Trên tập đồng thuận tuyệt đối (`src/ml/sentiment/eval_human_gold.py`, ghi nhận ngày 27/11/2026 trong `src/ml/sentiment/README.md`):** Khi đo độ đồng thuận cặp giữa nhãn từng người và nhãn LLM trên các dòng giữ được, hệ số đạt **Cohen's kappa = $0{,}702$** (tỷ lệ đồng ý **81,3%**).
 
-### 3.2. Bảng so sánh TF-IDF + Logistic Regression, PhoBERT (M1) và LLM zero-shot
+**Ma trận nhầm lẫn của LLM Lời nhắc 1 trên tập vàng đa số 1.144 dòng** (`accuracy = 0,8086`, `macro-F1 = 0,7506`, F1 từng lớp: Tiêu cực `0,8788`, Trung tính `0,5204`, Tích cực `0,8527`):
+
+| Nhãn người \ Nhãn LLM | Tiêu cực (`tieu_cuc`) | Trung tính (`trung_tinh`) | Tích cực (`tich_cuc`) |
+|---|---:|---:|---:|
+| **Tiêu cực** (558) | **522** | 28 | 8 |
+| **Trung tính** (229 hợp lệ + 1 `bo_qua`) | 86 | **102** | 41 |
+| **Tích cực** (355 hợp lệ + 1 `bo_qua`) | 22 | 32 | **301** |
+
+### 3.2. Bảng so sánh TF-IDF + Logistic Regression, PhoBERT (M1) và LLM zero-shot (trên 1.144 dòng)
 
 | Mô hình | macro-F1 | Độ chính xác | F1 Tiêu cực | F1 Trung tính | F1 Tích cực |
 |---|---:|---:|---:|---:|---:|
@@ -49,7 +60,8 @@ Số liệu dưới đây được ghi nhận từ `src/ml/sentiment/README.md` 
 | **TF-IDF + Logistic Regression (Baseline)** | 0,659 | 0,727 | 0,807 | 0,396 | 0,775 |
 
 ### 3.3. So sánh Lời nhắc 1 và Lời nhắc 2 trên tập con 200 dòng (G28)
-- ⏳ *CHỜ CHẠY: Cần tệp `llm_labels_gold.csv`, `llm_label_meta.json` và khóa LLM API để gán lại 200 dòng tập vàng bằng Lời nhắc 2 rồi chạy:*
+- **Trạng thái:** **Chưa thực hiện.**
+- **Lý do:** Môi trường cục bộ hiện chưa cấu hình khóa API LLM trong `.env` nên chưa thể gọi mô hình để gán lại 200 dòng tập vàng bằng `PROMPT_2_STRICT_NEUTRAL` và sinh tệp `data/raw/labeling/llm_labels_gold_prompt2_200.csv`. Lệnh chạy lại khi bổ sung khóa API và tệp Lời nhắc 2:
   ```powershell
   python src/ml/labeling/llm_agreement.py --label-dir data/raw/labeling --llm-prompt2 data/raw/labeling/llm_labels_gold_prompt2_200.csv
   ```
