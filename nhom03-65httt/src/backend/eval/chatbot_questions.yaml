@@ -1,0 +1,132 @@
+# Bộ 10 câu hỏi đánh giá chatbot EduVision BI (D8, đề cương mục 13)
+# Chạy kiểm chứng các câu SQL trên PostgreSQL (schema dw) ngày 01/12/2026.
+
+questions:
+  - id: Q01
+    loai: chi_so
+    cau_hoi: "Chỉ số BHI của ELSA Speak tháng 10/2026 là bao nhiêu?"
+    sql_dap_an: >
+      SELECT ROUND(bhi::numeric, 1)
+      FROM dw.v_platform_month
+      WHERE platform_name = 'ELSA Speak' AND month_start = '2026-10-01'
+    gia_tri_dung: 72.0
+    dung_sai: 0.5
+
+  - id: Q02
+    loai: chi_so
+    cau_hoi: "Sentiment Index của VUIHOC tháng 10/2026 là bao nhiêu?"
+    sql_dap_an: >
+      SELECT ROUND(sentiment_index::numeric, 1)
+      FROM dw.v_platform_month
+      WHERE platform_name = 'VUIHOC' AND month_start = '2026-10-01'
+    gia_tri_dung: 30.6
+    dung_sai: 0.5
+
+  - id: Q03
+    loai: so_sanh_nen_tang
+    cau_hoi: "So sánh ELSA Speak và DUOLINGO tháng 10/2026, nền tảng nào có Sentiment Index cao hơn?"
+    sql_dap_an: >
+      SELECT platform_name
+      FROM dw.v_platform_month
+      WHERE platform_name IN ('ELSA Speak', 'DUOLINGO')
+        AND month_start = '2026-10-01'
+        AND new_review_count >= 30
+      ORDER BY sentiment_index DESC
+      LIMIT 1
+    gia_tri_dung: "DUOLINGO"
+    dung_sai: 0
+
+  - id: Q04
+    loai: xep_hang_nen_tang
+    cau_hoi: "Nền tảng nào có tỷ lệ tiêu cực cao nhất tháng 10/2026?"
+    sql_dap_an: >
+      SELECT platform_name
+      FROM dw.v_platform_month
+      WHERE month_start = '2026-10-01'
+        AND new_review_count >= 30
+        AND negative_rate IS NOT NULL
+      ORDER BY negative_rate DESC
+      LIMIT 1
+    gia_tri_dung: "Khan Academy"
+    dung_sai: 0
+
+  - id: Q05
+    loai: xep_hang_nen_tang
+    cau_hoi: "Nền tảng nào có Sentiment Index cao nhất năm 2025?"
+    sql_dap_an: >
+      SELECT platform_name
+      FROM (
+        SELECT platform_name,
+               SUM(new_review_count) AS n,
+               SUM(sentiment_index * new_review_count) / NULLIF(SUM(new_review_count), 0) AS si
+        FROM dw.v_platform_month
+        WHERE month_start BETWEEN '2025-01-01' AND '2025-12-01'
+        GROUP BY platform_name
+      ) t
+      WHERE n >= 30 AND si IS NOT NULL
+      ORDER BY si DESC
+      LIMIT 1
+    gia_tri_dung: "Busuu"
+    dung_sai: 0
+
+  - id: Q06
+    loai: xu_huong
+    cau_hoi: "Xu hướng Sentiment Index của ELSA Speak 6 tháng đến tháng 10/2026 thay đổi bao nhiêu điểm?"
+    sql_dap_an: >
+      SELECT ROUND((
+        (SELECT sentiment_index FROM dw.v_platform_month WHERE platform_name = 'ELSA Speak' AND month_start = '2026-10-01') -
+        (SELECT sentiment_index FROM dw.v_platform_month WHERE platform_name = 'ELSA Speak' AND month_start = '2026-05-01')
+      )::numeric, 1)
+    gia_tri_dung: 42.9
+    dung_sai: 0.5
+
+  - id: Q07
+    loai: du_bao
+    cau_hoi: "Dự báo Sentiment Index tháng tới của ELSA Speak là bao nhiêu?"
+    sql_dap_an: >
+      SELECT ROUND(f.forecast_value::numeric, 1)
+      FROM dw.fact_forecast f
+      JOIN dw.dim_platform p USING (platform_key)
+      JOIN dw.dim_model m USING (model_key)
+      JOIN dw.dim_time t USING (time_key)
+      WHERE p.platform_name = 'ELSA Speak'
+        AND m.model_name = 'M3_sentiment_index'
+        AND f.actual_value IS NULL
+      ORDER BY t.full_date DESC
+      LIMIT 1
+    gia_tri_dung: 47.2
+    dung_sai: 0.5
+
+  - id: Q08
+    loai: canh_bao
+    cau_hoi: "Hiện có bao nhiêu cảnh báo đang mở trên hệ thống?"
+    sql_dap_an: >
+      SELECT COUNT(*)::int
+      FROM dw.v_alert_open
+    gia_tri_dung: 0
+    dung_sai: 0
+
+  - id: Q09
+    loai: so_sanh_nhom
+    cau_hoi: "So sánh nhóm trong nước và quốc tế tháng 10/2026, nhóm nào có Sentiment Index cao hơn?"
+    sql_dap_an: >
+      SELECT CASE WHEN platform_group = 'quoc_te' THEN 'quốc tế' ELSE 'trong nước' END AS nhom
+      FROM (
+        SELECT platform_group,
+               SUM(sentiment_index * new_review_count) / NULLIF(SUM(new_review_count), 0) AS si
+        FROM dw.v_platform_month
+        WHERE month_start = '2026-10-01'
+        GROUP BY platform_group
+      ) g
+      ORDER BY si DESC
+      LIMIT 1
+    gia_tri_dung: "quốc tế"
+    dung_sai: 0
+
+  - id: Q10
+    loai: giai_thich
+    cau_hoi: "Chỉ số BHI được tính như thế nào?"
+    sql_dap_an: >
+      SELECT '0,6 * (50 + SI/2) + 0,4 * ((sao_tb - 1)/4 * 100)' AS cong_thuc
+    gia_tri_dung: "0,6 * (50 + SI/2) + 0,4 * ((sao_tb - 1)/4 * 100)"
+    dung_sai: 0
