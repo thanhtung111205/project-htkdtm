@@ -94,6 +94,8 @@ def _measure_event(
     rating_amplitudes: list[float] = []
     si_amplitudes: list[float] = []
     detected_at: date | None = None
+    rating_detected_at: date | None = None
+    si_detected_at: date | None = None
     for day in sorted(daily):
         metrics = daily[day]
         if not (post_start <= day <= post_end):
@@ -114,6 +116,10 @@ def _measure_event(
         )
         if detected_at is None and (rating_signal or si_signal):
             detected_at = day
+        if rating_detected_at is None and rating_signal:
+            rating_detected_at = day
+        if si_detected_at is None and si_signal:
+            si_detected_at = day
 
     comparable = [
         row for row in signal_rows
@@ -143,6 +149,9 @@ def _measure_event(
         "post_sentiment_index": post_si,
         "sentiment_index_change": (post_si - pre_si) if pre_si is not None and post_si is not None else None,
         "detection_lag_days": (detected_at - end).days if detected_at else None,
+        # Tách theo từng tín hiệu để so: sao hay cảm xúc văn bản báo biến động sớm hơn (câu hỏi chính của E2)
+        "rating_lag_days": (rating_detected_at - end).days if rating_detected_at else None,
+        "sentiment_lag_days": (si_detected_at - end).days if si_detected_at else None,
         "rating_amplitude": max(rating_amplitudes) if rating_amplitudes else None,
         "sentiment_index_amplitude": max(si_amplitudes) if si_amplitudes else None,
         "mismatch_count": len(mismatches),
@@ -179,10 +188,20 @@ def run_e2(conn: psycopg.Connection, *, model_name: str = "M1_phobert", window_d
             }
             for row in cur.fetchall()
         ]
-        cur.execute("SELECT model_key FROM dw.dim_model WHERE model_name = %s ORDER BY model_key DESC LIMIT 1", (model_name,))
+        # Một model_name có thể có nhiều phiên bản (v0, v1...). Lấy phiên bản mới nhất ĐÃ CÓ nhãn trong kho;
+        # phiên bản đăng ký mà chưa chấm (0 dòng) sẽ làm mọi số đo SI rỗng.
+        cur.execute(
+            """
+            SELECT m.model_key FROM dw.dim_model m
+            WHERE m.model_name = %s
+              AND EXISTS (SELECT 1 FROM dw.fact_review_sentiment s WHERE s.model_key = m.model_key)
+            ORDER BY m.model_key DESC LIMIT 1
+            """,
+            (model_name,),
+        )
         model_row = cur.fetchone()
         if model_row is None:
-            raise RuntimeError(f"Không tìm thấy model_name={model_name!r} trong dw.dim_model.")
+            raise RuntimeError(f"Không tìm thấy model_name={model_name!r} có nhãn trong dw.fact_review_sentiment.")
         model_key = model_row[0]
         cur.execute("SELECT platform_key, platform_name FROM dw.dim_platform ORDER BY platform_name")
         platforms = [{"platform_key": row[0], "platform_name": row[1]} for row in cur.fetchall()]
@@ -238,7 +257,7 @@ def write_outputs(results: list[dict[str, Any]], cases: list[dict[str, Any]], ou
         "model_name", "event_key", "event_type", "event_start", "event_end", "event_warning", "platform_name",
         "pre_reviews", "post_reviews", "pre_sentiment_reviews", "post_sentiment_reviews",
         "pre_avg_rating", "post_avg_rating", "rating_change", "pre_sentiment_index", "post_sentiment_index",
-        "sentiment_index_change", "detection_lag_days", "rating_amplitude", "sentiment_index_amplitude",
+        "sentiment_index_change", "detection_lag_days", "rating_lag_days", "sentiment_lag_days", "rating_amplitude", "sentiment_index_amplitude",
         "mismatch_count", "comparable_count", "mismatch_rate_pct",
     ]
     case_fields = ["event_key", "platform_name", "review_key", "rating", "sentiment_label", "text"]
