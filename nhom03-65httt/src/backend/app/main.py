@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    admin_data,
     admin_logs,
     alerts,
     anomaly,
@@ -23,6 +24,7 @@ from app.api import (
     reviews,
     sentiment,
     superset,
+    users,
 )
 from app.core.config import get_settings
 from app.services import sentiment as sentiment_service
@@ -56,6 +58,8 @@ def create_app() -> FastAPI:
     app.include_router(alerts.router)
     app.include_router(refresh.router)
     app.include_router(news.router)
+    app.include_router(users.router)
+    app.include_router(admin_data.router)
     app.include_router(admin_logs.router)
     app.include_router(follows.router)
     app.include_router(superset.router)
