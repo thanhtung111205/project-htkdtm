@@ -1,0 +1,69 @@
+slice_name: "T\u1ED5ng h\u1EE3p KPI theo n\u1EC1n t\u1EA3ng"
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 2__table
+  viz_type: table
+  slice_id: 5
+  query_mode: aggregate
+  groupby:
+  - platform_group
+  - platform_name
+  temporal_columns_lookup:
+    month_start: true
+  metrics:
+  - aggregate: SUM
+    column:
+      column_name: new_review_count
+    expressionType: SIMPLE
+    label: SUM(new_review_count)
+  - aggregate: AVG
+    column:
+      column_name: avg_rating
+    expressionType: SIMPLE
+    label: AVG(avg_rating)
+  - aggregate: AVG
+    column:
+      column_name: sentiment_index
+    expressionType: SIMPLE
+    label: AVG(sentiment_index)
+  - aggregate: AVG
+    column:
+      column_name: negative_rate
+    expressionType: SIMPLE
+    label: AVG(negative_rate)
+  - aggregate: AVG
+    column:
+      column_name: bhi
+    expressionType: SIMPLE
+    label: AVG(bhi)
+  all_columns: []
+  percent_metrics: []
+  adhoc_filters:
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_by_cols: []
+  row_limit: 10000
+  server_page_length: 10
+  order_desc: true
+  table_timestamp_format: smart_date
+  allow_render_html: true
+  show_cell_bars: true
+  color_pn: true
+  comparison_color_scheme: Green
+  comparison_type: values
+  extra_form_data: {}
+  dashboards:
+  - 2
+query_context: '{"datasource":{"id":2,"type":"table"},"force":false,"queries":[{"filters":[{"col":"month_start","op":"TEMPORAL_RANGE","val":"No
+  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["platform_group","platform_name"],"metrics":[{"aggregate":"SUM","column":{"column_name":"new_review_count"},"expressionType":"SIMPLE","label":"SUM(new_review_count)"},{"aggregate":"AVG","column":{"column_name":"avg_rating"},"expressionType":"SIMPLE","label":"AVG(avg_rating)"},{"aggregate":"AVG","column":{"column_name":"sentiment_index"},"expressionType":"SIMPLE","label":"AVG(sentiment_index)"},{"aggregate":"AVG","column":{"column_name":"negative_rate"},"expressionType":"SIMPLE","label":"AVG(negative_rate)"},{"aggregate":"AVG","column":{"column_name":"bhi"},"expressionType":"SIMPLE","label":"AVG(bhi)"}],"orderby":[[{"aggregate":"SUM","column":{"column_name":"new_review_count"},"expressionType":"SIMPLE","label":"SUM(new_review_count)"},false]],"annotation_layers":[],"row_limit":10000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"datasource":"2__table","viz_type":"table","slice_id":5,"query_mode":"aggregate","groupby":["platform_group","platform_name"],"temporal_columns_lookup":{"month_start":true},"metrics":[{"aggregate":"SUM","column":{"column_name":"new_review_count"},"expressionType":"SIMPLE","label":"SUM(new_review_count)"},{"aggregate":"AVG","column":{"column_name":"avg_rating"},"expressionType":"SIMPLE","label":"AVG(avg_rating)"},{"aggregate":"AVG","column":{"column_name":"sentiment_index"},"expressionType":"SIMPLE","label":"AVG(sentiment_index)"},{"aggregate":"AVG","column":{"column_name":"negative_rate"},"expressionType":"SIMPLE","label":"AVG(negative_rate)"},{"aggregate":"AVG","column":{"column_name":"bhi"},"expressionType":"SIMPLE","label":"AVG(bhi)"}],"all_columns":[],"percent_metrics":[],"adhoc_filters":[{"clause":"WHERE","subject":"month_start","operator":"TEMPORAL_RANGE","comparator":"No
+  filter","expressionType":"SIMPLE"}],"order_by_cols":[],"row_limit":10000,"server_page_length":10,"order_desc":true,"table_timestamp_format":"smart_date","allow_render_html":true,"show_cell_bars":true,"color_pn":true,"comparison_color_scheme":"Green","comparison_type":"values","extra_form_data":{},"dashboards":[2],"force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}'
+cache_timeout: null
+uuid: 52f2e476-138a-4084-b0fe-62f4a4bac387
+version: 1.0.0
+dataset_uuid: 189ca924-1f44-4f1c-9534-b56410faba45

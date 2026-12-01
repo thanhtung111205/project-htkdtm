@@ -1,0 +1,55 @@
+slice_name: "C\u1EA3nh b\xE1o \u0111ang m\u1EDF"
+description: "T\u1EEB dw.v_alert_open (status kh\xE1c da_xu_ly). Khi kh\xF4ng c\xF3\
+  \ c\u1EA3nh b\xE1o hi\u1EC7n d\xF2ng \"Ch\u01B0a c\xF3 c\u1EA3nh b\xE1o m\u1EDF\"\
+  . Kh\xF4ng ch\u1ECBu b\u1ED9 l\u1ECDc th\u1EDDi gian."
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 5__table
+  viz_type: table
+  slice_id: 20
+  query_mode: raw
+  groupby: []
+  temporal_columns_lookup:
+    detected_date: true
+  all_columns:
+  - detected_date
+  - platform_name
+  - aspect_name
+  - metric_name
+  - metric_value
+  - threshold
+  - status
+  - recommended_action
+  - responsible_department
+  percent_metrics: []
+  adhoc_filters:
+  - clause: WHERE
+    subject: detected_date
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_by_cols:
+  - '["detected_date", false]'
+  server_pagination: false
+  row_limit: 500
+  server_page_length: 10
+  order_desc: true
+  table_timestamp_format: smart_date
+  include_search: true
+  allow_render_html: true
+  show_cell_bars: true
+  color_pn: true
+  comparison_color_scheme: Green
+  comparison_type: values
+  extra_form_data: {}
+  dashboards:
+  - 5
+query_context: '{"datasource":{"id":5,"type":"table"},"force":false,"queries":[{"filters":[{"col":"detected_date","op":"TEMPORAL_RANGE","val":"No
+  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["detected_date","platform_name","aspect_name","metric_name","metric_value","threshold","status","recommended_action","responsible_department"],"orderby":[["detected_date",false]],"annotation_layers":[],"row_limit":500,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"datasource":"5__table","viz_type":"table","slice_id":20,"query_mode":"raw","groupby":[],"temporal_columns_lookup":{"detected_date":true},"all_columns":["detected_date","platform_name","aspect_name","metric_name","metric_value","threshold","status","recommended_action","responsible_department"],"percent_metrics":[],"adhoc_filters":[{"clause":"WHERE","subject":"detected_date","operator":"TEMPORAL_RANGE","comparator":"No
+  filter","expressionType":"SIMPLE"}],"order_by_cols":["[\"detected_date\", false]"],"server_pagination":false,"row_limit":500,"server_page_length":10,"order_desc":true,"table_timestamp_format":"smart_date","include_search":true,"allow_render_html":true,"show_cell_bars":true,"color_pn":true,"comparison_color_scheme":"Green","comparison_type":"values","extra_form_data":{},"dashboards":[5],"force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
+cache_timeout: null
+uuid: cff7209f-c850-4054-be75-c7dcd510fc34
+version: 1.0.0
+dataset_uuid: cd4b5465-75a3-4705-9bd8-1e1ab6d586dd

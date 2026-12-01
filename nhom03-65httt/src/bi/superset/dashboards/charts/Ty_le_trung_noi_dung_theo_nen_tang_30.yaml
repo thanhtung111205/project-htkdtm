@@ -1,0 +1,92 @@
+slice_name: "T\u1EF7 l\u1EC7 tr\xF9ng n\u1ED9i dung theo n\u1EC1n t\u1EA3ng"
+description: "T\u1EF7 l\u1EC7 \u0111\xE1nh gi\xE1 tr\xF9ng n\u1ED9i dung trong c\xF9\
+  ng n\u1EC1n t\u1EA3ng v\xE0 th\xE1ng, \u0111\u1EE3t ki\u1EC3m tra m\u1EDBi nh\u1EA5\
+  t; ph\u1EA7n l\u1EDBn l\xE0 c\xE2u r\u1EA5t ng\u1EAFn."
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  datasource: 9__table
+  viz_type: echarts_timeseries_bar
+  slice_id: 30
+  x_axis: platform_name
+  x_axis_sort_asc: true
+  x_axis_sort_series: name
+  x_axis_sort_series_ascending: true
+  metrics:
+  - expressionType: SQL
+    label: "T\u1EF7 l\u1EC7 tr\xF9ng"
+    sqlExpression: SUM(so_dong_thua) * 1.0 / NULLIF(SUM(so_danh_gia), 0)
+  groupby: []
+  adhoc_filters:
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_desc: true
+  row_limit: 10000
+  truncate_metric: true
+  show_empty_columns: true
+  comparison_type: values
+  annotation_layers: []
+  forecastPeriods: 10
+  forecastInterval: 0.8
+  orientation: vertical
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: sum
+  color_scheme: supersetColors
+  only_total: true
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: smart_date
+  y_axis_format: SMART_NUMBER
+  truncateXAxis: true
+  y_axis_bounds:
+  - null
+  - null
+  rich_tooltip: true
+  showTooltipTotal: true
+  showTooltipPercentage: true
+  tooltipTimeFormat: smart_date
+  extra_form_data: {}
+  dashboards:
+  - 6
+query_context: "{\"datasource\":{\"id\":9,\"type\":\"table\"},\"force\":false,\"queries\"\
+  :[{\"filters\":[{\"col\":\"month_start\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"No\
+  \ filter\"}],\"extras\":{\"having\":\"\",\"where\":\"\"},\"applied_time_extras\"\
+  :{},\"columns\":[{\"columnType\":\"BASE_AXIS\",\"sqlExpression\":\"platform_name\"\
+  ,\"label\":\"platform_name\",\"expressionType\":\"SQL\"}],\"metrics\":[{\"expressionType\"\
+  :\"SQL\",\"label\":\"T\u1EF7 l\u1EC7 tr\xF9ng\",\"sqlExpression\":\"SUM(so_dong_thua)\
+  \ * 1.0 / NULLIF(SUM(so_danh_gia), 0)\"}],\"orderby\":[[{\"expressionType\":\"SQL\"\
+  ,\"label\":\"T\u1EF7 l\u1EC7 tr\xF9ng\",\"sqlExpression\":\"SUM(so_dong_thua) *\
+  \ 1.0 / NULLIF(SUM(so_danh_gia), 0)\"},false]],\"annotation_layers\":[],\"row_limit\"\
+  :10000,\"series_columns\":[],\"series_limit\":0,\"order_desc\":true,\"url_params\"\
+  :{},\"custom_params\":{},\"custom_form_data\":{},\"time_offsets\":[],\"post_processing\"\
+  :[{\"operation\":\"pivot\",\"options\":{\"index\":[\"platform_name\"],\"columns\"\
+  :[],\"aggregates\":{\"T\u1EF7 l\u1EC7 tr\xF9ng\":{\"operator\":\"mean\"}},\"drop_missing_columns\"\
+  :false}},{\"operation\":\"flatten\"}]}],\"form_data\":{\"datasource\":\"9__table\"\
+  ,\"viz_type\":\"echarts_timeseries_bar\",\"slice_id\":30,\"x_axis\":\"platform_name\"\
+  ,\"x_axis_sort_asc\":true,\"x_axis_sort_series\":\"name\",\"x_axis_sort_series_ascending\"\
+  :true,\"metrics\":[{\"expressionType\":\"SQL\",\"label\":\"T\u1EF7 l\u1EC7 tr\xF9\
+  ng\",\"sqlExpression\":\"SUM(so_dong_thua) * 1.0 / NULLIF(SUM(so_danh_gia), 0)\"\
+  }],\"groupby\":[],\"adhoc_filters\":[{\"clause\":\"WHERE\",\"subject\":\"month_start\"\
+  ,\"operator\":\"TEMPORAL_RANGE\",\"comparator\":\"No filter\",\"expressionType\"\
+  :\"SIMPLE\"}],\"order_desc\":true,\"row_limit\":10000,\"truncate_metric\":true,\"\
+  show_empty_columns\":true,\"comparison_type\":\"values\",\"annotation_layers\":[],\"\
+  forecastPeriods\":10,\"forecastInterval\":0.8,\"orientation\":\"vertical\",\"x_axis_title_margin\"\
+  :15,\"y_axis_title_margin\":15,\"y_axis_title_position\":\"Left\",\"sort_series_type\"\
+  :\"sum\",\"color_scheme\":\"supersetColors\",\"only_total\":true,\"show_legend\"\
+  :true,\"legendType\":\"scroll\",\"legendOrientation\":\"top\",\"x_axis_time_format\"\
+  :\"smart_date\",\"y_axis_format\":\"SMART_NUMBER\",\"truncateXAxis\":true,\"y_axis_bounds\"\
+  :[null,null],\"rich_tooltip\":true,\"showTooltipTotal\":true,\"showTooltipPercentage\"\
+  :true,\"tooltipTimeFormat\":\"smart_date\",\"extra_form_data\":{},\"dashboards\"\
+  :[6],\"force\":false,\"result_format\":\"json\",\"result_type\":\"full\"},\"result_format\"\
+  :\"json\",\"result_type\":\"full\"}"
+cache_timeout: null
+uuid: bce49e3e-4488-4a1d-a4ae-b5010cc33944
+version: 1.0.0
+dataset_uuid: 2ec79496-4dd7-47b6-9554-374b8a752ab3

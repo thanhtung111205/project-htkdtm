@@ -1,0 +1,134 @@
+slice_name: "Sentiment Index: th\u1EF1c t\u1EBF, d\u1EF1 b\xE1o v\xE0 kho\u1EA3ng\
+  \ tin c\u1EADy"
+description: "Trung b\xECnh c\xE1c n\u1EC1n t\u1EA3ng \u0111ang ch\u1ECDn; ch\u1ECD\
+  n m\u1ED9t n\u1EC1n t\u1EA3ng \u1EDF b\u1ED9 l\u1ECDc \u0111\u1EC3 xem ri\xEAng.\
+  \ CI d\u01B0\u1EDBi v\xE0 CI tr\xEAn l\xE0 kho\u1EA3ng tin c\u1EADy 95 ph\u1EA7\
+  n tr\u0103m c\u1EE7a d\u1EF1 b\xE1o M3."
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_line
+params:
+  datasource: 3__table
+  viz_type: echarts_timeseries_line
+  slice_id: 14
+  x_axis: month_start
+  time_grain_sqla: P1M
+  x_axis_sort_asc: true
+  x_axis_sort_series: name
+  x_axis_sort_series_ascending: true
+  metrics:
+  - aggregate: AVG
+    column:
+      column_name: actual_value
+    expressionType: SIMPLE
+    label: "Th\u1EF1c t\u1EBF"
+  - aggregate: AVG
+    column:
+      column_name: forecast_value
+    expressionType: SIMPLE
+    label: "D\u1EF1 b\xE1o"
+  - aggregate: AVG
+    column:
+      column_name: ci_lower
+    expressionType: SIMPLE
+    label: "CI d\u01B0\u1EDBi"
+  - aggregate: AVG
+    column:
+      column_name: ci_upper
+    expressionType: SIMPLE
+    label: "CI tr\xEAn"
+  groupby: []
+  adhoc_filters:
+  - clause: WHERE
+    comparator: sentiment_index
+    expressionType: SIMPLE
+    operator: ==
+    subject: metric
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_desc: true
+  row_limit: 10000
+  truncate_metric: true
+  show_empty_columns: true
+  comparison_type: values
+  annotation_layers: []
+  forecastPeriods: 10
+  forecastInterval: 0.8
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: sum
+  color_scheme: supersetColors
+  seriesType: line
+  stack: false
+  only_total: true
+  opacity: 0.2
+  markerSize: 6
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: smart_date
+  rich_tooltip: true
+  showTooltipTotal: true
+  showTooltipPercentage: true
+  tooltipTimeFormat: smart_date
+  y_axis_format: SMART_NUMBER
+  truncateXAxis: true
+  y_axis_bounds:
+  - null
+  - null
+  extra_form_data: {}
+  dashboards:
+  - 5
+query_context: "{\"datasource\":{\"id\":3,\"type\":\"table\"},\"force\":false,\"queries\"\
+  :[{\"filters\":[{\"col\":\"metric\",\"op\":\"==\",\"val\":\"sentiment_index\"},{\"\
+  col\":\"month_start\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"No filter\"}],\"extras\"\
+  :{\"time_grain_sqla\":\"P1M\",\"having\":\"\",\"where\":\"\"},\"applied_time_extras\"\
+  :{},\"columns\":[{\"timeGrain\":\"P1M\",\"columnType\":\"BASE_AXIS\",\"sqlExpression\"\
+  :\"month_start\",\"label\":\"month_start\",\"expressionType\":\"SQL\"}],\"metrics\"\
+  :[{\"aggregate\":\"AVG\",\"column\":{\"column_name\":\"actual_value\"},\"expressionType\"\
+  :\"SIMPLE\",\"label\":\"Th\u1EF1c t\u1EBF\"},{\"aggregate\":\"AVG\",\"column\":{\"\
+  column_name\":\"forecast_value\"},\"expressionType\":\"SIMPLE\",\"label\":\"D\u1EF1\
+  \ b\xE1o\"},{\"aggregate\":\"AVG\",\"column\":{\"column_name\":\"ci_lower\"},\"\
+  expressionType\":\"SIMPLE\",\"label\":\"CI d\u01B0\u1EDBi\"},{\"aggregate\":\"AVG\"\
+  ,\"column\":{\"column_name\":\"ci_upper\"},\"expressionType\":\"SIMPLE\",\"label\"\
+  :\"CI tr\xEAn\"}],\"orderby\":[[{\"aggregate\":\"AVG\",\"column\":{\"column_name\"\
+  :\"actual_value\"},\"expressionType\":\"SIMPLE\",\"label\":\"Th\u1EF1c t\u1EBF\"\
+  },false]],\"annotation_layers\":[],\"row_limit\":10000,\"series_columns\":[],\"\
+  series_limit\":0,\"order_desc\":true,\"url_params\":{},\"custom_params\":{},\"custom_form_data\"\
+  :{},\"time_offsets\":[],\"post_processing\":[{\"operation\":\"pivot\",\"options\"\
+  :{\"index\":[\"month_start\"],\"columns\":[],\"aggregates\":{\"Th\u1EF1c t\u1EBF\
+  \":{\"operator\":\"mean\"},\"D\u1EF1 b\xE1o\":{\"operator\":\"mean\"},\"CI d\u01B0\
+  \u1EDBi\":{\"operator\":\"mean\"},\"CI tr\xEAn\":{\"operator\":\"mean\"}},\"drop_missing_columns\"\
+  :false}},{\"operation\":\"flatten\"}]}],\"form_data\":{\"datasource\":\"3__table\"\
+  ,\"viz_type\":\"echarts_timeseries_line\",\"slice_id\":14,\"x_axis\":\"month_start\"\
+  ,\"time_grain_sqla\":\"P1M\",\"x_axis_sort_asc\":true,\"x_axis_sort_series\":\"\
+  name\",\"x_axis_sort_series_ascending\":true,\"metrics\":[{\"aggregate\":\"AVG\"\
+  ,\"column\":{\"column_name\":\"actual_value\"},\"expressionType\":\"SIMPLE\",\"\
+  label\":\"Th\u1EF1c t\u1EBF\"},{\"aggregate\":\"AVG\",\"column\":{\"column_name\"\
+  :\"forecast_value\"},\"expressionType\":\"SIMPLE\",\"label\":\"D\u1EF1 b\xE1o\"\
+  },{\"aggregate\":\"AVG\",\"column\":{\"column_name\":\"ci_lower\"},\"expressionType\"\
+  :\"SIMPLE\",\"label\":\"CI d\u01B0\u1EDBi\"},{\"aggregate\":\"AVG\",\"column\":{\"\
+  column_name\":\"ci_upper\"},\"expressionType\":\"SIMPLE\",\"label\":\"CI tr\xEA\
+  n\"}],\"groupby\":[],\"adhoc_filters\":[{\"clause\":\"WHERE\",\"comparator\":\"\
+  sentiment_index\",\"expressionType\":\"SIMPLE\",\"operator\":\"==\",\"subject\"\
+  :\"metric\"},{\"clause\":\"WHERE\",\"subject\":\"month_start\",\"operator\":\"TEMPORAL_RANGE\"\
+  ,\"comparator\":\"No filter\",\"expressionType\":\"SIMPLE\"}],\"order_desc\":true,\"\
+  row_limit\":10000,\"truncate_metric\":true,\"show_empty_columns\":true,\"comparison_type\"\
+  :\"values\",\"annotation_layers\":[],\"forecastPeriods\":10,\"forecastInterval\"\
+  :0.8,\"x_axis_title_margin\":15,\"y_axis_title_margin\":15,\"y_axis_title_position\"\
+  :\"Left\",\"sort_series_type\":\"sum\",\"color_scheme\":\"supersetColors\",\"seriesType\"\
+  :\"line\",\"stack\":false,\"only_total\":true,\"opacity\":0.2,\"markerSize\":6,\"\
+  show_legend\":true,\"legendType\":\"scroll\",\"legendOrientation\":\"top\",\"x_axis_time_format\"\
+  :\"smart_date\",\"rich_tooltip\":true,\"showTooltipTotal\":true,\"showTooltipPercentage\"\
+  :true,\"tooltipTimeFormat\":\"smart_date\",\"y_axis_format\":\"SMART_NUMBER\",\"\
+  truncateXAxis\":true,\"y_axis_bounds\":[null,null],\"extra_form_data\":{},\"dashboards\"\
+  :[5],\"force\":false,\"result_format\":\"json\",\"result_type\":\"full\"},\"result_format\"\
+  :\"json\",\"result_type\":\"full\"}"
+cache_timeout: null
+uuid: cdfc2f93-a26e-4a52-aadd-d12cfe1271a3
+version: 1.0.0
+dataset_uuid: c710afc9-4e87-468b-9c7c-c1ce6378ca58

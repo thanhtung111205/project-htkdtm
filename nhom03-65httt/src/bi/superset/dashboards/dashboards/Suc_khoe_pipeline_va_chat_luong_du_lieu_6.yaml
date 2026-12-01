@@ -1,0 +1,544 @@
+dashboard_title: "S\u1EE9c kh\u1ECFe pipeline v\xE0 ch\u1EA5t l\u01B0\u1EE3ng d\u1EEF\
+  \ li\u1EC7u"
+description: null
+css: null
+slug: suc-khoe-pipeline
+certified_by: null
+certification_details: null
+published: true
+uuid: b24e1ebe-5fbf-4c28-8ba0-7d73001f8695
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    children:
+    - GRID_ID
+    id: ROOT_ID
+    type: ROOT
+  GRID_ID:
+    children:
+    - ROW-0
+    - ROW-1
+    - ROW-2
+    - ROW-3
+    - ROW-4
+    - ROW-5
+    - ROW-6
+    id: GRID_ID
+    parents:
+    - ROOT_ID
+    type: GRID
+  HEADER_ID:
+    id: HEADER_ID
+    meta:
+      text: "S\u1EE9c kh\u1ECFe pipeline v\xE0 ch\u1EA5t l\u01B0\u1EE3ng d\u1EEF li\u1EC7\
+        u"
+    type: HEADER
+  ROW-0:
+    children:
+    - CHART-21
+    - CHART-22
+    id: ROW-0
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-21:
+    children: []
+    id: CHART-21
+    meta:
+      chartId: 21
+      uuid: c3e6706e-e2ce-42cb-b6e9-df86a83b1e77
+      height: 22
+      sliceName: "T\u1EF7 l\u1EC7 l\u1ED7i c\xE1c b\u01B0\u1EDBc (KPI-10)"
+      width: 4
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-0
+    type: CHART
+  CHART-22:
+    children: []
+    id: CHART-22
+    meta:
+      chartId: 22
+      uuid: ac1ace24-19fc-41bc-bf45-f8cd0c5b863a
+      height: 22
+      sliceName: "L\u1EA7n ch\u1EA1y th\xE0nh c\xF4ng g\u1EA7n nh\u1EA5t theo b\u01B0\
+        \u1EDBc"
+      width: 8
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-0
+    type: CHART
+  ROW-1:
+    children:
+    - CHART-23
+    - CHART-24
+    id: ROW-1
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-23:
+    children: []
+    id: CHART-23
+    meta:
+      chartId: 23
+      uuid: 16c5abc6-5356-421f-bf59-e416e236f7fc
+      height: 50
+      sliceName: "S\u1ED1 l\u1EA7n ch\u1EA1y theo ng\xE0y v\xE0 tr\u1EA1ng th\xE1i"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    type: CHART
+  CHART-24:
+    children: []
+    id: CHART-24
+    meta:
+      chartId: 24
+      uuid: 6a84caf3-a6c8-4849-aa8f-bc7f95e209a7
+      height: 50
+      sliceName: "S\u1ED1 d\xF2ng n\u1EA1p m\u1EDBi theo ng\xE0y (dw.fact_review)"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-1
+    type: CHART
+  ROW-2:
+    children:
+    - CHART-25
+    - CHART-26
+    id: ROW-2
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-25:
+    children: []
+    id: CHART-25
+    meta:
+      chartId: 25
+      uuid: 4998d371-6d1b-4d9e-b4c8-a04b2cab928b
+      height: 40
+      sliceName: "B\u01B0\u1EDBc l\u1ED7i g\u1EA7n \u0111\xE2y"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    type: CHART
+  CHART-26:
+    children: []
+    id: CHART-26
+    meta:
+      chartId: 26
+      uuid: 2ada01b6-885a-4068-a5c1-8a58dc28a1be
+      height: 40
+      sliceName: "Ngu\u1ED3n tr\u1EA3 0 d\xF2ng"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-2
+    type: CHART
+  ROW-3:
+    children:
+    - CHART-27
+    - CHART-32
+    id: ROW-3
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-27:
+    children: []
+    id: CHART-27
+    meta:
+      chartId: 27
+      uuid: 755e0ffa-794b-4cac-aad9-09ea65cea008
+      height: 45
+      sliceName: "S\u1ED1 d\xF2ng l\u1ED7i theo lo\u1EA1i ki\u1EC3m tra theo th\u1EDD\
+        i gian"
+      width: 7
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    type: CHART
+  CHART-32:
+    children: []
+    id: CHART-32
+    meta:
+      chartId: 32
+      uuid: 05d2f5be-5f98-46c8-b59e-748e0ef27b36
+      height: 45
+      sliceName: "L\u1EA7n ki\u1EC3m tra ch\u1EA5t l\u01B0\u1EE3ng m\u1EDBi nh\u1EA5\
+        t"
+      width: 5
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-3
+    type: CHART
+  ROW-4:
+    children:
+    - CHART-28
+    - CHART-29
+    id: ROW-4
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-28:
+    children: []
+    id: CHART-28
+    meta:
+      chartId: 28
+      uuid: bb8658ce-16aa-474f-8949-325541574ba6
+      height: 40
+      sliceName: "S\u1ED1 d\xF2ng theo th\xE1ng v\xE0 ng\xE0y (drill-down)"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-4
+    type: CHART
+  CHART-29:
+    children: []
+    id: CHART-29
+    meta:
+      chartId: 29
+      uuid: 05635913-a141-430f-bb62-60d07294ddd2
+      height: 40
+      sliceName: "T\u1EF7 l\u1EC7 tr\xF9ng n\u1ED9i dung theo nh\xF3m v\xE0 n\u1EC1\
+        n t\u1EA3ng (drill-down)"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-4
+    type: CHART
+  ROW-5:
+    children:
+    - CHART-30
+    - CHART-31
+    id: ROW-5
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-30:
+    children: []
+    id: CHART-30
+    meta:
+      chartId: 30
+      uuid: bce49e3e-4488-4a1d-a4ae-b5010cc33944
+      height: 45
+      sliceName: "T\u1EF7 l\u1EC7 tr\xF9ng n\u1ED9i dung theo n\u1EC1n t\u1EA3ng"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-5
+    type: CHART
+  CHART-31:
+    children: []
+    id: CHART-31
+    meta:
+      chartId: 31
+      uuid: f1fc67ae-b0ad-4f37-961d-6fcc31ad6ba9
+      height: 45
+      sliceName: "T\u1EF7 l\u1EC7 tr\xF9ng n\u1ED9i dung theo th\xE1ng"
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-5
+    type: CHART
+  ROW-6:
+    children:
+    - MARKDOWN-ghi-chu
+    id: ROW-6
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  MARKDOWN-ghi-chu:
+    children: []
+    id: MARKDOWN-ghi-chu
+    meta:
+      code: "**Ghi ch\xFA v\u1EC1 `trung_noi_dung`**: kho\u1EA3ng 6.692 d\xF2ng (22%)\
+        \ l\xE0 \u0111\xE1nh gi\xE1 tr\xF9ng n\u1ED9i dung trong c\xF9ng n\u1EC1n\
+        \ t\u1EA3ng, ph\u1EA7n l\u1EDBn l\xE0 c\xE2u r\u1EA5t ng\u1EAFn (v\xED d\u1EE5\
+        \ \"t\u1ED1t\", \"hay\"). \u0110\xE2y kh\xF4ng ph\u1EA3i l\u1ED7i n\u1EA1\
+        p d\u1EEF li\u1EC7u."
+      height: 12
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-6
+    type: MARKDOWN
+metadata:
+  native_filter_configuration:
+  - id: NATIVE_FILTER-time
+    name: "Th\u1EDDi gian"
+    filterType: filter_time
+    targets:
+    - {}
+    defaultDataMask:
+      extraFormData:
+        time_range: Last year
+      filterState:
+        value: Last year
+      ownState: {}
+    controlValues: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 32
+    type: NATIVE_FILTER
+    description: "M\u1EB7c \u0111\u1ECBnh 12 th\xE1ng g\u1EA7n nh\u1EA5t"
+  - id: NATIVE_FILTER-nguon
+    name: "Ngu\u1ED3n"
+    filterType: filter_select
+    targets:
+    - column:
+        name: nguon
+      datasetUuid: 32883128-12d1-49b7-acf6-328548e840cb
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    controlValues:
+      multiSelect: true
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      inverseSelection: false
+      searchAllOptions: false
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 21
+      - 22
+      - 23
+      - 24
+      - 25
+      - 26
+      - 28
+      - 29
+      - 30
+      - 31
+    type: NATIVE_FILTER
+    description: "\xC1p cho bi\u1EC3u \u0111\u1ED3 ch\u1EA5t l\u01B0\u1EE3ng d\u1EEF\
+      \ li\u1EC7u"
+  chart_configuration:
+    '22':
+      id: 22
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 23
+        - 24
+        - 25
+        - 26
+        - 27
+        - 28
+        - 29
+        - 30
+        - 31
+        - 32
+    '23':
+      id: 23
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 24
+        - 25
+        - 26
+        - 27
+        - 28
+        - 29
+        - 30
+        - 31
+        - 32
+    '24':
+      id: 24
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 23
+        - 25
+        - 26
+        - 27
+        - 28
+        - 29
+        - 30
+        - 31
+        - 32
+    '25':
+      id: 25
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 23
+        - 24
+        - 26
+        - 27
+        - 28
+        - 29
+        - 30
+        - 31
+        - 32
+    '26':
+      id: 26
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 23
+        - 24
+        - 25
+        - 27
+        - 28
+        - 29
+        - 30
+        - 31
+        - 32
+    '27':
+      id: 27
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 23
+        - 24
+        - 25
+        - 26
+        - 28
+        - 29
+        - 30
+        - 31
+        - 32
+    '28':
+      id: 28
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 23
+        - 24
+        - 25
+        - 26
+        - 27
+        - 29
+        - 30
+        - 31
+        - 32
+    '29':
+      id: 29
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 23
+        - 24
+        - 25
+        - 26
+        - 27
+        - 28
+        - 30
+        - 31
+        - 32
+    '30':
+      id: 30
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 23
+        - 24
+        - 25
+        - 26
+        - 27
+        - 28
+        - 29
+        - 31
+        - 32
+    '31':
+      id: 31
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 23
+        - 24
+        - 25
+        - 26
+        - 27
+        - 28
+        - 29
+        - 30
+        - 32
+    '32':
+      id: 32
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 21
+        - 22
+        - 23
+        - 24
+        - 25
+        - 26
+        - 27
+        - 28
+        - 29
+        - 30
+        - 31
+  cross_filters_enabled: true
+  color_scheme: ''
+  refresh_frequency: 0
+  expanded_slices: {}
+  label_colors: {}
+  timed_refresh_immune_slices: []
+  default_filters: '{}'
+  shared_label_colors: {}
+  map_label_colors: {}
+  color_scheme_domain: []
+version: 1.0.0

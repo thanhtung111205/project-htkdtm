@@ -1,0 +1,49 @@
+slice_name: "Danh s\xE1ch s\u1EF1 ki\u1EC7n"
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 1__table
+  viz_type: table
+  slice_id: 2
+  query_mode: raw
+  groupby: []
+  temporal_columns_lookup:
+    start_date: true
+    end_date: true
+  metrics: []
+  all_columns:
+  - platform_name
+  - event_type
+  - start_date
+  - end_date
+  - description
+  - needs_review
+  percent_metrics: []
+  adhoc_filters:
+  - clause: WHERE
+    subject: start_date
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_by_cols: []
+  row_limit: 10000
+  server_page_length: 10
+  order_desc: true
+  table_timestamp_format: smart_date
+  allow_render_html: true
+  show_cell_bars: true
+  color_pn: true
+  comparison_color_scheme: Green
+  comparison_type: values
+  extra_form_data: {}
+  dashboards:
+  - 3
+query_context: '{"datasource":{"id":1,"type":"table"},"force":false,"queries":[{"filters":[{"col":"start_date","op":"TEMPORAL_RANGE","val":"No
+  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["platform_name","event_type","start_date","end_date","description","needs_review"],"orderby":[],"annotation_layers":[],"row_limit":10000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"datasource":"1__table","viz_type":"table","slice_id":2,"query_mode":"raw","groupby":[],"temporal_columns_lookup":{"start_date":true,"end_date":true},"metrics":[],"all_columns":["platform_name","event_type","start_date","end_date","description","needs_review"],"percent_metrics":[],"adhoc_filters":[{"clause":"WHERE","subject":"start_date","operator":"TEMPORAL_RANGE","comparator":"No
+  filter","expressionType":"SIMPLE"}],"order_by_cols":[],"row_limit":10000,"server_page_length":10,"order_desc":true,"table_timestamp_format":"smart_date","allow_render_html":true,"show_cell_bars":true,"color_pn":true,"comparison_color_scheme":"Green","comparison_type":"values","extra_form_data":{},"dashboards":[3],"force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
+cache_timeout: null
+uuid: 3af632bd-7d3c-4249-8a88-c2865b5e716f
+version: 1.0.0
+dataset_uuid: b7c5fdb6-bb22-4ed4-af1a-3523fc3e38e2

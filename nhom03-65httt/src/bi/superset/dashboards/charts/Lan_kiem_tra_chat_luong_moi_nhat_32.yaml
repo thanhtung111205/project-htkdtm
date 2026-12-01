@@ -1,0 +1,51 @@
+slice_name: "L\u1EA7n ki\u1EC3m tra ch\u1EA5t l\u01B0\u1EE3ng m\u1EDBi nh\u1EA5t"
+description: "\u0110\u1EE3t ki\u1EC3m tra c\xF3 checked_at m\u1EDBi nh\u1EA5t trong\
+  \ dw.data_quality_log; ty_le_loi = rows_failed / rows_checked."
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 8__table
+  viz_type: table
+  slice_id: 32
+  query_mode: raw
+  groupby: []
+  temporal_columns_lookup:
+    checked_at: true
+  all_columns:
+  - check_type
+  - nguon
+  - rows_checked
+  - rows_failed
+  - ty_le_loi
+  - checked_at
+  percent_metrics: []
+  adhoc_filters:
+  - clause: WHERE
+    subject: checked_at
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_by_cols:
+  - '["check_type", true]'
+  server_pagination: false
+  row_limit: 500
+  server_page_length: 10
+  order_desc: true
+  table_timestamp_format: smart_date
+  include_search: true
+  allow_render_html: true
+  show_cell_bars: true
+  color_pn: true
+  comparison_color_scheme: Green
+  comparison_type: values
+  extra_form_data: {}
+  dashboards:
+  - 6
+query_context: '{"datasource":{"id":8,"type":"table"},"force":false,"queries":[{"filters":[{"col":"checked_at","op":"TEMPORAL_RANGE","val":"No
+  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["check_type","nguon","rows_checked","rows_failed","ty_le_loi","checked_at"],"orderby":[["check_type",true]],"annotation_layers":[],"row_limit":500,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"datasource":"8__table","viz_type":"table","slice_id":32,"query_mode":"raw","groupby":[],"temporal_columns_lookup":{"checked_at":true},"all_columns":["check_type","nguon","rows_checked","rows_failed","ty_le_loi","checked_at"],"percent_metrics":[],"adhoc_filters":[{"clause":"WHERE","subject":"checked_at","operator":"TEMPORAL_RANGE","comparator":"No
+  filter","expressionType":"SIMPLE"}],"order_by_cols":["[\"check_type\", true]"],"server_pagination":false,"row_limit":500,"server_page_length":10,"order_desc":true,"table_timestamp_format":"smart_date","include_search":true,"allow_render_html":true,"show_cell_bars":true,"color_pn":true,"comparison_color_scheme":"Green","comparison_type":"values","extra_form_data":{},"dashboards":[6],"force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
+cache_timeout: null
+uuid: 05d2f5be-5f98-46c8-b59e-748e0ef27b36
+version: 1.0.0
+dataset_uuid: c6d2790e-4482-4c44-9562-35d5d857daa1

@@ -1,0 +1,57 @@
+slice_name: MAE Sentiment Index (KPI-08)
+description: "KPI-08. MAE = trung b\xECnh |d\u1EF1 b\xE1o - th\u1EF1c t\u1EBF| c\u1EE7\
+  a Sentiment Index, tr\xEAn c\xE1c th\xE1ng \u0111\xE3 c\xF3 actual_value trong b\u1ED9\
+  \ l\u1ECDc th\u1EDDi gian."
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  datasource: 4__table
+  viz_type: big_number_total
+  slice_id: 10
+  metric:
+    aggregate: AVG
+    column:
+      column_name: abs_error
+    expressionType: SIMPLE
+    label: MAE
+  adhoc_filters:
+  - clause: WHERE
+    comparator: sentiment_index
+    expressionType: SIMPLE
+    operator: ==
+    subject: metric
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  subheader: "thang -100 \u0111\u1EBFn 100"
+  header_font_size: 0.4
+  subheader_font_size: 0.15
+  y_axis_format: ',.2f'
+  time_format: smart_date
+  extra_form_data: {}
+  dashboards:
+  - 5
+query_context: "{\"datasource\":{\"id\":4,\"type\":\"table\"},\"force\":false,\"queries\"\
+  :[{\"filters\":[{\"col\":\"metric\",\"op\":\"==\",\"val\":\"sentiment_index\"},{\"\
+  col\":\"month_start\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"No filter\"}],\"extras\"\
+  :{\"having\":\"\",\"where\":\"\"},\"applied_time_extras\":{},\"columns\":[],\"metrics\"\
+  :[{\"aggregate\":\"AVG\",\"column\":{\"column_name\":\"abs_error\"},\"expressionType\"\
+  :\"SIMPLE\",\"label\":\"MAE\"}],\"annotation_layers\":[],\"series_limit\":0,\"order_desc\"\
+  :true,\"url_params\":{},\"custom_params\":{},\"custom_form_data\":{}}],\"form_data\"\
+  :{\"datasource\":\"4__table\",\"viz_type\":\"big_number_total\",\"slice_id\":10,\"\
+  metric\":{\"aggregate\":\"AVG\",\"column\":{\"column_name\":\"abs_error\"},\"expressionType\"\
+  :\"SIMPLE\",\"label\":\"MAE\"},\"adhoc_filters\":[{\"clause\":\"WHERE\",\"comparator\"\
+  :\"sentiment_index\",\"expressionType\":\"SIMPLE\",\"operator\":\"==\",\"subject\"\
+  :\"metric\"},{\"clause\":\"WHERE\",\"subject\":\"month_start\",\"operator\":\"TEMPORAL_RANGE\"\
+  ,\"comparator\":\"No filter\",\"expressionType\":\"SIMPLE\"}],\"subheader\":\"thang\
+  \ -100 \u0111\u1EBFn 100\",\"header_font_size\":0.4,\"subheader_font_size\":0.15,\"\
+  y_axis_format\":\",.2f\",\"time_format\":\"smart_date\",\"extra_form_data\":{},\"\
+  dashboards\":[5],\"force\":false,\"result_format\":\"json\",\"result_type\":\"full\"\
+  },\"result_format\":\"json\",\"result_type\":\"full\"}"
+cache_timeout: null
+uuid: c0e55c09-6d2e-42a9-91a0-d7b9702670ae
+version: 1.0.0
+dataset_uuid: feeb7819-2d31-4600-877b-d5543cf864e3

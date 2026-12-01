@@ -1,0 +1,96 @@
+slice_name: "D\u1EF1 b\xE1o c\xE1c th\xE1ng t\u1EDBi theo n\u1EC1n t\u1EA3ng"
+description: "C\xE1c th\xE1ng ch\u01B0a c\xF3 s\u1ED1 th\u1EF1c t\u1EBF (hi\u1EC7\
+  n l\xE0 12/2026): Sentiment Index (thang -100 \u0111\u1EBFn 100) v\xE0 t\u1EF7 l\u1EC7\
+  \ ti\xEAu c\u1EF1c (0 \u0111\u1EBFn 1) k\xE8m kho\u1EA3ng tin c\u1EADy. Kh\xF4ng\
+  \ ch\u1ECBu b\u1ED9 l\u1ECDc th\u1EDDi gian."
+certified_by: null
+certification_details: null
+viz_type: pivot_table_v2
+params:
+  datasource: 3__table
+  viz_type: pivot_table_v2
+  slice_id: 16
+  groupbyColumns:
+  - metric
+  groupbyRows:
+  - platform_name
+  - month_start
+  temporal_columns_lookup:
+    month_start: true
+  metrics:
+  - aggregate: AVG
+    column:
+      column_name: forecast_value
+    expressionType: SIMPLE
+    label: "D\u1EF1 b\xE1o"
+  - aggregate: AVG
+    column:
+      column_name: ci_lower
+    expressionType: SIMPLE
+    label: "CI d\u01B0\u1EDBi"
+  - aggregate: AVG
+    column:
+      column_name: ci_upper
+    expressionType: SIMPLE
+    label: "CI tr\xEAn"
+  metricsLayout: COLUMNS
+  adhoc_filters:
+  - clause: WHERE
+    expressionType: SQL
+    sqlExpression: actual_value IS NULL AND month_start >= date_trunc('month', CURRENT_DATE)
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  row_limit: 10000
+  order_desc: true
+  aggregateFunction: Sum
+  rowTotals: false
+  rowSubTotals: false
+  colTotals: false
+  colSubTotals: false
+  transposePivot: false
+  combineMetric: false
+  valueFormat: SMART_NUMBER
+  date_format: smart_date
+  rowOrder: key_a_to_z
+  colOrder: key_a_to_z
+  extra_form_data: {}
+  dashboards:
+  - 5
+query_context: "{\"datasource\":{\"id\":3,\"type\":\"table\"},\"force\":false,\"queries\"\
+  :[{\"filters\":[{\"col\":\"month_start\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"No\
+  \ filter\"}],\"extras\":{\"having\":\"\",\"where\":\"(actual_value IS NULL AND month_start\
+  \ >= date_trunc('month', CURRENT_DATE))\"},\"applied_time_extras\":{},\"columns\"\
+  :[\"metric\",\"platform_name\",\"month_start\"],\"metrics\":[{\"aggregate\":\"AVG\"\
+  ,\"column\":{\"column_name\":\"forecast_value\"},\"expressionType\":\"SIMPLE\",\"\
+  label\":\"D\u1EF1 b\xE1o\"},{\"aggregate\":\"AVG\",\"column\":{\"column_name\":\"\
+  ci_lower\"},\"expressionType\":\"SIMPLE\",\"label\":\"CI d\u01B0\u1EDBi\"},{\"aggregate\"\
+  :\"AVG\",\"column\":{\"column_name\":\"ci_upper\"},\"expressionType\":\"SIMPLE\"\
+  ,\"label\":\"CI tr\xEAn\"}],\"orderby\":[[{\"aggregate\":\"AVG\",\"column\":{\"\
+  column_name\":\"forecast_value\"},\"expressionType\":\"SIMPLE\",\"label\":\"D\u1EF1\
+  \ b\xE1o\"},false]],\"annotation_layers\":[],\"row_limit\":10000,\"series_limit\"\
+  :0,\"order_desc\":true,\"url_params\":{},\"custom_params\":{},\"custom_form_data\"\
+  :{}}],\"form_data\":{\"datasource\":\"3__table\",\"viz_type\":\"pivot_table_v2\"\
+  ,\"slice_id\":16,\"groupbyColumns\":[\"metric\"],\"groupbyRows\":[\"platform_name\"\
+  ,\"month_start\"],\"temporal_columns_lookup\":{\"month_start\":true},\"metrics\"\
+  :[{\"aggregate\":\"AVG\",\"column\":{\"column_name\":\"forecast_value\"},\"expressionType\"\
+  :\"SIMPLE\",\"label\":\"D\u1EF1 b\xE1o\"},{\"aggregate\":\"AVG\",\"column\":{\"\
+  column_name\":\"ci_lower\"},\"expressionType\":\"SIMPLE\",\"label\":\"CI d\u01B0\
+  \u1EDBi\"},{\"aggregate\":\"AVG\",\"column\":{\"column_name\":\"ci_upper\"},\"expressionType\"\
+  :\"SIMPLE\",\"label\":\"CI tr\xEAn\"}],\"metricsLayout\":\"COLUMNS\",\"adhoc_filters\"\
+  :[{\"clause\":\"WHERE\",\"expressionType\":\"SQL\",\"sqlExpression\":\"actual_value\
+  \ IS NULL AND month_start >= date_trunc('month', CURRENT_DATE)\"},{\"clause\":\"\
+  WHERE\",\"subject\":\"month_start\",\"operator\":\"TEMPORAL_RANGE\",\"comparator\"\
+  :\"No filter\",\"expressionType\":\"SIMPLE\"}],\"row_limit\":10000,\"order_desc\"\
+  :true,\"aggregateFunction\":\"Sum\",\"rowTotals\":false,\"rowSubTotals\":false,\"\
+  colTotals\":false,\"colSubTotals\":false,\"transposePivot\":false,\"combineMetric\"\
+  :false,\"valueFormat\":\"SMART_NUMBER\",\"date_format\":\"smart_date\",\"rowOrder\"\
+  :\"key_a_to_z\",\"colOrder\":\"key_a_to_z\",\"extra_form_data\":{},\"dashboards\"\
+  :[5],\"force\":false,\"result_format\":\"json\",\"result_type\":\"full\"},\"result_format\"\
+  :\"json\",\"result_type\":\"full\"}"
+cache_timeout: null
+uuid: 6aab91d0-17cf-48b7-83b0-078479c7fd21
+version: 1.0.0
+dataset_uuid: c710afc9-4e87-468b-9c7c-c1ce6378ca58

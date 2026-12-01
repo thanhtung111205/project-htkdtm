@@ -1,4 +1,4 @@
-dashboard_title: So sánh nền tảng
+dashboard_title: "So s\xE1nh n\u1EC1n t\u1EA3ng"
 description: null
 css: null
 slug: so-sanh-nen-tang
@@ -23,7 +23,7 @@ position:
   HEADER_ID:
     id: HEADER_ID
     meta:
-      text: So sánh nền tảng
+      text: "So s\xE1nh n\u1EC1n t\u1EA3ng"
     type: HEADER
   ROW-dash-2:
     children:
@@ -41,10 +41,10 @@ position:
     children: []
     id: CHART-dash-10
     meta:
-      chartId: 10
+      chartId: 4
       uuid: f16913b1-3437-4449-886f-4c838b9a2800
       height: 50
-      sliceName: So sánh BHI và Sentiment theo nhóm
+      sliceName: "So s\xE1nh BHI v\xE0 Sentiment theo nh\xF3m"
       width: 6
     parents:
     - ROOT_ID
@@ -55,10 +55,10 @@ position:
     children: []
     id: CHART-dash-11
     meta:
-      chartId: 11
+      chartId: 9
       uuid: 526a65b9-777f-4c04-b2af-0613a720ac53
       height: 50
-      sliceName: Xu hướng đánh giá theo nền tảng
+      sliceName: "Xu h\u01B0\u1EDBng \u0111\xE1nh gi\xE1 theo n\u1EC1n t\u1EA3ng"
       width: 6
     parents:
     - ROOT_ID
@@ -69,10 +69,10 @@ position:
     children: []
     id: CHART-dash-12
     meta:
-      chartId: 12
+      chartId: 5
       uuid: 52f2e476-138a-4084-b0fe-62f4a4bac387
       height: 50
-      sliceName: Tổng hợp KPI theo nền tảng
+      sliceName: "T\u1ED5ng h\u1EE3p KPI theo n\u1EC1n t\u1EA3ng"
       width: 6
     parents:
     - ROOT_ID
@@ -99,12 +99,11 @@ metadata:
   shared_label_colors: []
   color_scheme_domain: []
   cross_filters_enabled: true
-  default_filters: '{}'
   native_filter_configuration:
   - id: NATIVE_FILTER-TIME-1
     controlValues:
       enableEmptyFilter: false
-    name: Thời gian
+    name: "Th\u1EDDi gian"
     filterType: filter_time
     targets:
     - column:
@@ -133,7 +132,7 @@ metadata:
       multiSelect: true
       searchAllOptions: false
       inverseSelection: false
-    name: Nhóm nền tảng
+    name: "Nh\xF3m n\u1EC1n t\u1EA3ng"
     filterType: filter_select
     targets:
     - column:
@@ -162,7 +161,7 @@ metadata:
       multiSelect: true
       searchAllOptions: false
       inverseSelection: false
-    name: Nền tảng
+    name: "N\u1EC1n t\u1EA3ng"
     filterType: filter_select
     targets:
     - column:

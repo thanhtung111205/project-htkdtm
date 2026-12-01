@@ -1,0 +1,69 @@
+slice_name: "So s\xE1nh BHI v\xE0 Sentiment theo nh\xF3m"
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  datasource: 2__table
+  viz_type: echarts_timeseries_bar
+  slice_id: 4
+  x_axis: platform_group
+  x_axis_sort_asc: true
+  x_axis_sort_series: name
+  x_axis_sort_series_ascending: true
+  metrics:
+  - aggregate: AVG
+    column:
+      column_name: bhi
+    expressionType: SIMPLE
+    label: AVG(bhi)
+  - aggregate: AVG
+    column:
+      column_name: sentiment_index
+    expressionType: SIMPLE
+    label: AVG(sentiment_index)
+  groupby: []
+  adhoc_filters:
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_desc: true
+  row_limit: 10000
+  truncate_metric: true
+  show_empty_columns: true
+  comparison_type: values
+  annotation_layers: []
+  forecastPeriods: 10
+  forecastInterval: 0.8
+  orientation: vertical
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: sum
+  color_scheme: supersetColors
+  only_total: true
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: smart_date
+  y_axis_format: SMART_NUMBER
+  truncateXAxis: true
+  y_axis_bounds:
+  - null
+  - null
+  rich_tooltip: true
+  showTooltipTotal: true
+  showTooltipPercentage: true
+  tooltipTimeFormat: smart_date
+  extra_form_data: {}
+  dashboards:
+  - 2
+query_context: '{"datasource":{"id":2,"type":"table"},"force":false,"queries":[{"filters":[{"col":"month_start","op":"TEMPORAL_RANGE","val":"No
+  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":[{"columnType":"BASE_AXIS","sqlExpression":"platform_group","label":"platform_group","expressionType":"SQL"}],"metrics":[{"aggregate":"AVG","column":{"column_name":"bhi"},"expressionType":"SIMPLE","label":"AVG(bhi)"},{"aggregate":"AVG","column":{"column_name":"sentiment_index"},"expressionType":"SIMPLE","label":"AVG(sentiment_index)"}],"orderby":[[{"aggregate":"AVG","column":{"column_name":"bhi"},"expressionType":"SIMPLE","label":"AVG(bhi)"},false]],"annotation_layers":[],"row_limit":10000,"series_columns":[],"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"time_offsets":[],"post_processing":[{"operation":"pivot","options":{"index":["platform_group"],"columns":[],"aggregates":{"AVG(bhi)":{"operator":"mean"},"AVG(sentiment_index)":{"operator":"mean"}},"drop_missing_columns":false}},{"operation":"flatten"}]}],"form_data":{"datasource":"2__table","viz_type":"echarts_timeseries_bar","slice_id":4,"x_axis":"platform_group","x_axis_sort_asc":true,"x_axis_sort_series":"name","x_axis_sort_series_ascending":true,"metrics":[{"aggregate":"AVG","column":{"column_name":"bhi"},"expressionType":"SIMPLE","label":"AVG(bhi)"},{"aggregate":"AVG","column":{"column_name":"sentiment_index"},"expressionType":"SIMPLE","label":"AVG(sentiment_index)"}],"groupby":[],"adhoc_filters":[{"clause":"WHERE","subject":"month_start","operator":"TEMPORAL_RANGE","comparator":"No
+  filter","expressionType":"SIMPLE"}],"order_desc":true,"row_limit":10000,"truncate_metric":true,"show_empty_columns":true,"comparison_type":"values","annotation_layers":[],"forecastPeriods":10,"forecastInterval":0.8,"orientation":"vertical","x_axis_title_margin":15,"y_axis_title_margin":15,"y_axis_title_position":"Left","sort_series_type":"sum","color_scheme":"supersetColors","only_total":true,"show_legend":true,"legendType":"scroll","legendOrientation":"top","x_axis_time_format":"smart_date","y_axis_format":"SMART_NUMBER","truncateXAxis":true,"y_axis_bounds":[null,null],"rich_tooltip":true,"showTooltipTotal":true,"showTooltipPercentage":true,"tooltipTimeFormat":"smart_date","extra_form_data":{},"dashboards":[2],"force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}'
+cache_timeout: null
+uuid: f16913b1-3437-4449-886f-4c838b9a2800
+version: 1.0.0
+dataset_uuid: 189ca924-1f44-4f1c-9534-b56410faba45

@@ -1,0 +1,70 @@
+slice_name: "C\u1EA3nh b\xE1o \u0111ang m\u1EDF theo nh\xF3m v\xE0 n\u1EC1n t\u1EA3\
+  ng (drill-down)"
+description: "S\u1ED1 c\u1EA3nh b\xE1o ch\u01B0a x\u1EED l\xFD theo nh\xF3m n\u1EC1\
+  n t\u1EA3ng, m\u1EDF r\u1ED9ng xu\u1ED1ng n\u1EC1n t\u1EA3ng. Kh\xF4ng ch\u1ECB\
+  u b\u1ED9 l\u1ECDc th\u1EDDi gian."
+certified_by: null
+certification_details: null
+viz_type: pivot_table_v2
+params:
+  datasource: 5__table
+  viz_type: pivot_table_v2
+  slice_id: 19
+  groupbyColumns: []
+  groupbyRows:
+  - platform_group
+  - platform_name
+  temporal_columns_lookup:
+    detected_date: true
+  metrics:
+  - expressionType: SQL
+    label: "S\u1ED1 c\u1EA3nh b\xE1o"
+    sqlExpression: COUNT(metric_name)
+  metricsLayout: COLUMNS
+  adhoc_filters:
+  - clause: WHERE
+    subject: detected_date
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  row_limit: 10000
+  order_desc: true
+  aggregateFunction: Sum
+  rowTotals: false
+  rowSubTotals: false
+  colTotals: false
+  colSubTotals: false
+  transposePivot: false
+  combineMetric: false
+  valueFormat: SMART_NUMBER
+  date_format: smart_date
+  rowOrder: key_a_to_z
+  colOrder: key_a_to_z
+  extra_form_data: {}
+  dashboards:
+  - 5
+query_context: "{\"datasource\":{\"id\":5,\"type\":\"table\"},\"force\":false,\"queries\"\
+  :[{\"filters\":[{\"col\":\"detected_date\",\"op\":\"TEMPORAL_RANGE\",\"val\":\"\
+  No filter\"}],\"extras\":{\"having\":\"\",\"where\":\"\"},\"applied_time_extras\"\
+  :{},\"columns\":[\"platform_group\",\"platform_name\"],\"metrics\":[{\"expressionType\"\
+  :\"SQL\",\"label\":\"S\u1ED1 c\u1EA3nh b\xE1o\",\"sqlExpression\":\"COUNT(metric_name)\"\
+  }],\"orderby\":[[{\"expressionType\":\"SQL\",\"label\":\"S\u1ED1 c\u1EA3nh b\xE1\
+  o\",\"sqlExpression\":\"COUNT(metric_name)\"},false]],\"annotation_layers\":[],\"\
+  row_limit\":10000,\"series_limit\":0,\"order_desc\":true,\"url_params\":{},\"custom_params\"\
+  :{},\"custom_form_data\":{}}],\"form_data\":{\"datasource\":\"5__table\",\"viz_type\"\
+  :\"pivot_table_v2\",\"slice_id\":19,\"groupbyColumns\":[],\"groupbyRows\":[\"platform_group\"\
+  ,\"platform_name\"],\"temporal_columns_lookup\":{\"detected_date\":true},\"metrics\"\
+  :[{\"expressionType\":\"SQL\",\"label\":\"S\u1ED1 c\u1EA3nh b\xE1o\",\"sqlExpression\"\
+  :\"COUNT(metric_name)\"}],\"metricsLayout\":\"COLUMNS\",\"adhoc_filters\":[{\"clause\"\
+  :\"WHERE\",\"subject\":\"detected_date\",\"operator\":\"TEMPORAL_RANGE\",\"comparator\"\
+  :\"No filter\",\"expressionType\":\"SIMPLE\"}],\"row_limit\":10000,\"order_desc\"\
+  :true,\"aggregateFunction\":\"Sum\",\"rowTotals\":false,\"rowSubTotals\":false,\"\
+  colTotals\":false,\"colSubTotals\":false,\"transposePivot\":false,\"combineMetric\"\
+  :false,\"valueFormat\":\"SMART_NUMBER\",\"date_format\":\"smart_date\",\"rowOrder\"\
+  :\"key_a_to_z\",\"colOrder\":\"key_a_to_z\",\"extra_form_data\":{},\"dashboards\"\
+  :[5],\"force\":false,\"result_format\":\"json\",\"result_type\":\"full\"},\"result_format\"\
+  :\"json\",\"result_type\":\"full\"}"
+cache_timeout: null
+uuid: 0f9b4641-8f18-4a39-91e4-f2475024b6ac
+version: 1.0.0
+dataset_uuid: cd4b5465-75a3-4705-9bd8-1e1ab6d586dd
