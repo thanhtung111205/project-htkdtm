@@ -92,6 +92,17 @@ services:
       N8N_WEBHOOK_KEY: ${N8N_WEBHOOK_KEY:-}
       ETL_RUNNER_URL: http://etl-runner:8099
       ETL_RUNNER_TOKEN: ${ETL_RUNNER_TOKEN:-}
+      # Chatbot tầng 2 (D7): thứ tự nhà cung cấp và khóa LLM. Để trống hết thì chatbot dùng tầng 1, không lỗi.
+      CHAT_AGENT: ${CHAT_AGENT:-auto}
+      LLM_PROVIDERS: ${LLM_PROVIDERS:-gemini,groq,openrouter}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-}
+      FALLBACK_AI_API_KEY: ${FALLBACK_AI_API_KEY:-}
+      FALLBACK_AI_BASE_URL: ${FALLBACK_AI_BASE_URL:-}
+      FALLBACK_AI_MODEL: ${FALLBACK_AI_MODEL:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
@@ -103,6 +114,24 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  # Website React (G14: toàn bộ hệ thống chạy bằng Docker Compose). Build bằng Vite, phục vụ bằng nginx ở cổng 3000.
+  # Hai địa chỉ dưới là địa chỉ TRÌNH DUYỆT gọi tới (gắn vào mã lúc build): đổi thì phải build lại (--build web).
+  # Khi chạy bằng Docker thì không cần "npm run dev"; nếu vẫn chạy npm run dev ở cổng 3000 thì đặt WEB_PORT khác.
+  web:
+    build:
+      context: ./src/frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+        VITE_SUPERSET_DASHBOARD_URL: ${VITE_SUPERSET_DASHBOARD_URL:-http://localhost:8088}
+    image: eduvision-web:dev
+    container_name: eduvision-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:80"
 
   # Apache Superset (dashboard). Chỉ chạy khi bật profile "bi". Chỉ đọc schema dw qua tài khoản superset_ro.
   superset:
