@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
 import { embedDashboard } from "@superset-ui/embedded-sdk"
 import { fetchGuestToken } from "@/services/mo-rong"
+import { makeGuestTokenRefresher } from "@/lib/guest-token"
 
 /**
  * 6 dashboard theo đề cương. Nhúng theo SLUG (gán cố định trong bản xuất src/bi/superset/dashboards/**), không theo ID,
@@ -59,6 +60,8 @@ export default function DashboardPage() {
   // guest: nhúng bằng guest token (không cần đăng nhập Superset); login: iframe cũ, cần đăng nhập Superset
   const [mode, setMode] = useState<"guest" | "login">("guest")
   const [reloadKey, setReloadKey] = useState(0)
+  // Gia hạn guest token thất bại (API tắt, mất mạng): dashboard vẫn hiện số cũ, báo người dùng và để SDK tự thử lại.
+  const [tokenStale, setTokenStale] = useState(false)
 
   React.useEffect(() => {
     if (!origin || !mountRef.current) return
@@ -66,6 +69,7 @@ export default function DashboardPage() {
     const mount = mountRef.current
     setIsLoading(true)
     setHasError(false)
+    setTokenStale(false)
     fetchGuestToken(slug)
       .then(async (first) => {
         if (cancelled) return
@@ -73,8 +77,15 @@ export default function DashboardPage() {
           id: first.embedded_id,
           supersetDomain: first.superset_domain,
           mountPoint: mount,
-          // SDK gọi lại hàm này khi token sắp hết hạn (5 phút)
-          fetchGuestToken: async () => (await fetchGuestToken(slug)).token,
+          // SDK gọi lại hàm này khi token sắp hết hạn (5 phút), ngoài try/catch của trang: hàm không được ném lỗi.
+          fetchGuestToken: makeGuestTokenRefresher(() => fetchGuestToken(slug), first.token, {
+            onFail: () => {
+              if (!cancelled) setTokenStale(true)
+            },
+            onOk: () => {
+              if (!cancelled) setTokenStale(false)
+            },
+          }),
           dashboardUiConfig: { hideTitle: true, filters: { expanded: false } },
         })
         if (cancelled) return
@@ -162,6 +173,22 @@ export default function DashboardPage() {
             nhập Superset trên trình duyệt này (
             <a href={origin ?? "#"} target="_blank" rel="noopener noreferrer" className="font-semibold underline">mở Superset</a>).
           </span>
+        </div>
+      )}
+      {mode === "guest" && tokenStale && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+        >
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span className="flex-1">
+            Phiên xem dashboard đã hết hạn và chưa gia hạn được (API hoặc mạng đang lỗi). Hệ thống đang tự thử lại; số liệu
+            có thể chưa cập nhật.
+          </span>
+          <Button variant="outline" size="sm" onClick={reloadIframe} className="h-7 gap-1.5 text-xs cursor-pointer">
+            <RefreshCw className="h-3.5 w-3.5" />
+            Tải lại
+          </Button>
         </div>
       )}
       {/* Page Header responsive */}

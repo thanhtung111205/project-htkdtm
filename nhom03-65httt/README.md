@@ -65,13 +65,14 @@ Yêu cầu: Docker Desktop đang chạy. Thực hiện trong thư mục `nhom03-
 
 ```bash
 cp .env.example .env          # rồi mở .env, điền POSTGRES_PASSWORD và các mật khẩu khác (không commit .env)
-docker compose up -d --build                                       # PostgreSQL, migration, API
+docker compose up -d --build                                       # PostgreSQL, migration, API, website
 docker compose --profile bi --profile automation up -d --build     # thêm Superset, n8n, etl-runner, Mailpit
 docker compose ps             # postgres và api ở trạng thái healthy; migrate đã thoát (Exited 0) là đúng
 ```
 
 | Dịch vụ | Địa chỉ (chỉ mở trên 127.0.0.1) | Profile |
 |---|---|---|
+| **Website** | http://localhost:3000 | mặc định |
 | API (Swagger) | http://localhost:8000/docs | mặc định |
 | Kiểm tra CSDL và schema raw/clean/dw | http://localhost:8000/health/db | mặc định |
 | Superset | http://localhost:8088 | `bi` |
@@ -82,10 +83,12 @@ docker compose ps             # postgres và api ở trạng thái healthy; migr
 - Xem phiên bản: `docker compose run --rm migrate alembic current`. Cách thêm migration: [src/database/migrations/README.md](src/database/migrations/README.md).
 - Nạp dữ liệu và chạy pipeline một vòng: `python src/etl/run_pipeline.py` (cần dữ liệu trong `data/raw/`). Lịch tự chạy: [src/etl/workflows/README.md](src/etl/workflows/README.md) và [src/etl/schedule/README.md](src/etl/schedule/README.md).
 - Muốn làm lại CSDL từ đầu: `docker compose down -v` rồi `docker compose up -d --build` (xóa cả dữ liệu).
-- Cổng bị chiếm (5432, 8000, 8088)? Đổi `POSTGRES_PORT`, `API_PORT`, `SUPERSET_PORT` trong `.env`.
+- Cổng bị chiếm (5432, 8000, 8088, 3000)? Đổi `POSTGRES_PORT`, `API_PORT`, `SUPERSET_PORT`, `WEB_PORT` trong `.env`. Đổi `API_PORT` thì đặt thêm `VITE_API_BASE_URL` rồi build lại website: `docker compose up -d --build web`.
 - Dừng: `docker compose down`.
 
-### Chạy website
+### Chạy website khi phát triển giao diện
+
+Website đã chạy sẵn trong Docker (dịch vụ `web`, nginx phục vụ bản build). Chỉ cần cách dưới khi sửa giao diện và muốn tải lại nóng; nhớ dừng dịch vụ `web` trước (`docker compose stop web`) vì cùng cổng 3000.
 
 ```bash
 cd src/frontend

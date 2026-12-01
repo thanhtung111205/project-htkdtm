@@ -2,6 +2,51 @@
 
 > Tệp nội bộ của Tùng, **không commit**. Nguồn: `De_Cuong_Nhom03.docx` (mục 2 đến 16), `ke_hoach_hoan_thien_th5.md`, `prompt_va_tieu_chi_kiem_thu.md`, schema và dữ liệu thật trong CSDL ngày 26/11.
 
+## 0. Cập nhật ngày 01/12/2026 (D16)
+
+Rà lại từng khoảng trống G1 đến G28 trên kho thật và nhánh `nhom03-65httt` (sau PR #45). Việc còn lại đã giao trong `docs/giao_viec_05_12.md`, hạn 05/12. Bảng chỉ tiêu định lượng đã đo nằm ở `bao_cao_ky_thuat.md` mục 12.
+
+| Mã | Trạng thái 01/12 | Bằng chứng hoặc việc còn lại |
+|---|---|---|
+| G1 | ✅ | `dim_time` có `day_of_week`, `is_weekend`; giờ nằm ở `fact_review.hour_key` |
+| G2 | ✅ | `dim_platform` có `developer`, `category` |
+| G3 | ✅ | `fact_review` có `sentiment_label`, `sentiment_score`, `review_length`, `is_mismatch` |
+| G4 | ✅ | `fact_alert` có `recommended_action`, `responsible_department` |
+| G5 | ✅ 01/12 | `text_quality.py` (lấy từ nhánh dự phòng): bỏ HTML, rút ký tự lặp, chuẩn hóa viết tắt và emoji (`text_norm`), cờ chất lượng, tách câu, simhash gần trùng. Đã chạy bù 42.425 dòng: 86,6% `ok`, 98 gần trùng. Gắn cờ, không xóa |
+| G6 | ⏳ | Tách câu cho ABSA: Thái Anh xác nhận M2 đã xử lý ở bước suy luận |
+| G7 | ✅ | `dim_app_version` 175 dòng |
+| G8 | ⏳ D12 | Bộ lọc ngôn ngữ, phiên bản trên dashboard (Ngọc Anh, 05/12) |
+| G9 | ⏳ D25 | 4 loại kiểm tra chất lượng còn thiếu (Ngọc Anh, 05/12) |
+| G10 | ✅ D14 | `src/etl/import_manual.py`, 12 kiểm thử, `docs/nhap_du_lieu_du_phong.md` |
+| G11 | ✅ | `docs/thi_nghiem_e1_uit_vsfc.md` |
+| G12 | ✅ | `clean.trends_monthly`, `clean.wiki_pageviews_monthly`, `dw.v_interest_monthly` |
+| G13 | ⏳ D13 | Bảng `app.user_account`, `app.source_setting` đã có (migration 0009); API và giao diện đăng ký, nguồn, sự kiện ở nhánh backup, Hoàng Anh đưa vào (05/12) |
+| G14 | ✅ 01/12 | Dịch vụ `web` (Vite build, nginx) trong `docker-compose.yml`, cổng 3000; đã chạy thử, tải lại đường dẫn con không lỗi |
+| G15 | ⏳ D10 | Khuyến nghị có số liệu thật, báo cáo mục 8 (Hưng, 05/12) |
+| G16 | ⏳ D8 | Chatbot tầng 2 xong (D7, gói miễn phí, 3 nhà cung cấp dự phòng); chờ bộ 10 câu của Hoàng Anh (03/12) để chấm |
+| G17 | ⏳ D26, D27 | Đặc tả và use case xong (báo cáo mục 1); còn hướng dẫn sử dụng (Hoàng Anh), slide (Hưng), bản DOCX/PDF (Tùng, 08/12) |
+| G18 | ⏳ D24 | Treemap từ khóa tiêu cực ở dashboard 2 (Thái Anh, 05/12), không chờ M4 |
+| G19 | ✅ | Tập vàng người 1.144 dòng đồng thuận, người với người kappa 0,789 |
+| G20 | ✅ huấn luyện, ⏳ nạp kho | M2 macro-F1 0,802 (hiện diện khía cạnh); `fact_review_aspect` vẫn 0 dòng, chờ D2 (Thái Anh, 03/12) |
+| G21 | ✅ | Vòng chạy có 7 nguồn (bước `news`, `wiki`, `trends`, `app_info` trong `etl_run_log`) |
+| G22 | ✅ | `dw.etl_run_log` ghi từng bước, 7 ngày liên tiếp 25/11 đến 01/12 |
+| G23 | ⚠️ Một phần | Vòng đêm đã chấm M1, dựng `fact_platform_period`, sinh cảnh báo; **chưa chấm M2** (D23, Thái Anh) và **chưa chạy lại M3** (D25, Ngọc Anh) |
+| G24 | ❓ Cần Hưng xác nhận | So sánh trên giai đoạn chung, ghi cỡ mẫu ở dashboard 2 và trang So sánh |
+| G25 | ✅ | `generate_alerts.py` có quy tắc tỷ trọng (`dominant_share` trong `config/recommendations.yml`) |
+| G26 | ✅ 01/12 | Báo cáo mục 9.1: cơ cấu ngôn ngữ theo nền tảng và nguồn (60,2% tiếng Việt). Bộ lọc ngôn ngữ trên dashboard ở D12 |
+| G27 | ✅ 01/12 | Báo cáo Q6: tiếng Việt 54,4% 5 sao, 25,9% 1 sao; 1–2 sao nội dung tích cực 4,5% theo M1 (đề cương ước 12% theo từ khóa) |
+| G28 | ⏳ D5 | Thử lời nhắc thứ hai (Hoàng Anh, 04/12) |
+
+**4 khoảng trống dưới đây đã làm xong ngày 01/12 (Tùng):**
+1. **G14:** đưa website vào Docker Compose (dịch vụ `web` phục vụ bản build). Đề xuất: Tùng, cùng lúc với D22.
+2. **G5:** các bước làm sạch còn thiếu của đề cương mục 6. Đề xuất: Tùng (ETL). Làm trước D22, vì phải chạy lại lớp clean.
+3. **G26:** đoạn báo cáo cơ cấu ngôn ngữ theo nền tảng. Đề xuất: Tùng, báo cáo mục 9; số liệu có sẵn bằng một câu SQL.
+4. **G27:** tính lại các số sơ bộ của đề cương. Đề xuất: Tùng, báo cáo mục 7, Q6.
+
+**Một chỉ tiêu định lượng chưa đạt mức tối thiểu:** macro-F1 sentiment của M1 trên nhãn người là 0,677, dưới 0,70. Báo cáo đã ghi trung thực ở mục 10 và 12. Nếu còn thời gian (giai đoạn 2), huấn luyện thêm M1 bằng nhãn người để vượt 0,70.
+
+**Lưu ý số liệu lệch giữa hai nơi.** Lời giải thích M3 trong chatbot (`app/services/chatbot.py`, mục EXPLAIN) ghi MAE SI 14,59 so với trung bình trượt 14,30 trên 118 lượt, còn `docs/thi_nghiem_e4.md` ghi 13,65 so với 13,84 trên 116 điểm. Cần Ngọc Anh xác nhận bản đúng để sửa một nơi.
+
 ## 1. Kết luận
 
 Kế hoạch hiện có **chưa đủ như đề cương**, dù phần đầu kế hoạch ghi "không cắt việc nào":

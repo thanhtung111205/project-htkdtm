@@ -11,6 +11,23 @@ export interface ChatResponse {
   period: string | null
   data: Record<string, unknown>[]
   suggestions: string[]
+  /** Tầng 2 (D7): mô hình LLM đã trả lời, ví dụ "gemini:gemini-flash-latest"; null khi dùng tầng 1 */
+  model?: string | null
+  /** Tầng 2: các công cụ truy vấn kho LLM đã gọi */
+  tools_used?: string[]
+  /** Lý do dùng tầng 1 thay vì LLM (chưa có khóa, LLM quá tải, số không có nguồn...) */
+  fallback_reason?: string | null
+}
+
+/** Dòng nguồn dưới câu trả lời: tầng nào trả lời, mô hình nào, đã gọi công cụ nào. */
+export function describeSource(result: Pick<ChatResponse, "mode" | "model" | "tools_used">): string {
+  if (result.mode === "agent_llm" && result.model) {
+    const provider = result.model.split(":")[0]
+    const name = provider === "gemini" ? "Gemini" : provider === "groq" ? "Groq" : provider === "openrouter" ? "OpenRouter" : provider
+    const tools = result.tools_used?.length ? `, công cụ: ${[...new Set(result.tools_used)].join(", ")}` : ""
+    return `AI ${name}${tools}`
+  }
+  return "truy vấn có tham số"
 }
 
 export async function askChat(question: string): Promise<ChatResponse> {

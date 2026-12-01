@@ -6,7 +6,7 @@
 
 | Mục | Người viết | Trạng thái |
 |---|---|---|
-| 1. Bài toán và đặc tả yêu cầu | Tùng | Khung |
+| 1. Bài toán và đặc tả yêu cầu | Tùng | Xong (cập nhật 01/12) |
 | 2. Kiến trúc tổng thể | Tùng | Xong |
 | 3. Luồng dữ liệu và tự động hóa | Tùng | Xong |
 | 4. ETL | Ngọc Anh (chi tiết), Tùng (tóm tắt) | Khung |
@@ -15,8 +15,9 @@
 | 7. Trả lời Q1–Q6 | Tùng | Q1, Q4, Q5, Q6 có số; Q2, Q3 chờ M2 |
 | 8. Khuyến nghị hành động | Tùng và Hưng (G15) | Khung |
 | 9. Kiểm tra khả thi dữ liệu | Tùng | Xong |
-| 10. Hạn chế | Cả nhóm | Khung |
+| 10. Hạn chế | Cả nhóm | Phần Tùng xong; chờ M2, dashboard, website |
 | 11. Hướng dẫn sử dụng | Hoàng Anh | ⏳ |
+| 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12; chờ D2, D4, D8 |
 
 ---
 
@@ -28,21 +29,57 @@
 
 **Yêu cầu chức năng chính** (đối chiếu đề cương mục 1 và 11):
 
-| Mã | Yêu cầu | Phân hệ | Trạng thái 28/11 |
+| Mã | Yêu cầu | Phân hệ | Trạng thái 01/12/2026 |
 |---|---|---|---|
-| F1 | Thu thập theo lịch: Google Play, App Store, YouTube (API chính thức), báo chí (RSS) | Thu thập | ✅ Chạy hằng đêm qua n8n |
-| F2 | Nhập CSV/Excel dự phòng | Thu thập | ⏳ G10 (Tùng) |
+| F1 | Thu thập theo lịch: Google Play, App Store, YouTube (API chính thức), báo chí (RSS) | Thu thập | ✅ Chạy hằng đêm qua n8n; thêm Google Trends, Wikipedia, thông tin ứng dụng (7 nguồn) |
+| F2 | Nhập CSV/Excel dự phòng | Thu thập | ✅ `src/etl/import_manual.py`, xem `docs/nhap_du_lieu_du_phong.md` |
 | F3 | ETL làm sạch, loại trùng, ẩn danh, ghi nhật ký chất lượng | ETL | ✅ |
 | F4 | Kho galaxy schema hỗ trợ OLAP | Kho | ✅ |
-| F5 | Cảm xúc 3 lớp (M1), theo khía cạnh (M2), dự báo (M3), phát hiện bất thường | AI | M1 ✅, M3 ✅, bất thường ✅, M2 ⏳ |
-| F6 | 6 dashboard Superset nhúng website | BI | ⏳ (Hưng) |
-| F7 | Cảnh báo và khuyến nghị tự sinh, email qua n8n | Cảnh báo | ✅ (thiếu quy tắc mất tỷ trọng, G25) |
-| F8 | Website đăng nhập, 2 vai trò, nút "Cập nhật dữ liệu" | Website | Một phần (Hoàng Anh) |
-| F9 | Chatbot hỏi đáp tiếng Việt trên số liệu kho | Chatbot | Tầng 1 ✅, tầng 2 LLM ⏳ |
+| F5 | Cảm xúc 3 lớp (M1), theo khía cạnh (M2), dự báo (M3), phát hiện bất thường | AI | M1 ✅ (42.425 đánh giá đã chấm), M3 ✅, bất thường ✅; M2 đã huấn luyện, ⏳ chưa nạp vào kho (Thái Anh, 03/12) |
+| F6 | 6 dashboard Superset nhúng website | BI | 6/6 nhúng bằng guest token, 5/6 có biểu đồ (32 biểu đồ, đều xem được bằng tài khoản khách); ⏳ dashboard 3 Khía cạnh (Hưng, 04/12) |
+| F7 | Cảnh báo và khuyến nghị tự sinh, email qua n8n | Cảnh báo | ✅ Cảnh báo N4 và khuyến nghị theo cảnh báo; ⏳ bảng khuyến nghị tự sinh từ M2, M3 (Hưng, 05/12) |
+| F8 | Website đăng nhập, 2 vai trò, nút "Cập nhật dữ liệu" | Website | ✅ Đăng nhập JWT, 2 vai trò, nút cập nhật, theo dõi nền tảng; ⏳ đăng ký, quản lý nguồn và sự kiện (Hoàng Anh, 05/12) |
+| F9 | Chatbot hỏi đáp tiếng Việt trên số liệu kho | Chatbot | ✅ Tầng 2 LLM gọi công cụ (Gemini, Groq, OpenRouter gói miễn phí), lùi về tầng 1 khi lỗi; ⏳ chấm bộ 10 câu (05/12) |
 
 **Yêu cầu phi chức năng:** chạy bằng Docker Compose; dữ liệu thô nằm ngoài Git; định danh tác giả được băm; giãn cách tối thiểu 2 giây giữa các lần gọi nguồn (`docs/dao_duc_phap_ly.md`); API chỉ mở trên `127.0.0.1`; chatbot chỉ đọc và truy vấn có tham số.
 
-⏳ **CẦN BỔ SUNG (Tùng, 10/12):** sơ đồ use case cho 2 vai trò.
+**Sơ đồ use case.** Hai vai trò đăng nhập cùng một website. Admin có thêm các chức năng quản trị. Hệ thống tự động (n8n và vòng chạy đêm) là tác nhân thứ ba, không cần người thao tác.
+
+```mermaid
+flowchart LR
+    V([Người xem<br/>Viewer])
+    A([Quản trị<br/>Admin])
+    S([Hệ thống tự động<br/>n8n, vòng chạy đêm])
+
+    subgraph Web["Website EduVision BI"]
+        U1[Xem tổng quan KPI, BHI]
+        U2[So sánh nền tảng, xem khía cạnh, xu hướng]
+        U3[Xem 6 dashboard Superset nhúng]
+        U4[Tìm và lọc đánh giá gốc]
+        U5[Hỏi trợ lý AI]
+        U6[Xem cảnh báo, theo dõi nền tảng]
+        U7[Đổi trạng thái cảnh báo]
+        U8[Bấm Cập nhật dữ liệu]
+        U9[Quản lý người dùng, nguồn, sự kiện]
+        U10[Xem nhật ký ETL, chất lượng dữ liệu]
+    end
+
+    subgraph Auto["Tự động"]
+        S1[Thu thập 7 nguồn theo lịch]
+        S2[ETL raw, clean, dw]
+        S3[Chấm M1, M2; dự báo M3]
+        S4[Phát hiện bất thường, sinh cảnh báo]
+        S5[Gửi email cảnh báo]
+    end
+
+    V --- U1 & U2 & U3 & U4 & U5 & U6
+    A --- U1 & U2 & U3 & U4 & U5 & U6
+    A --- U7 & U8 & U9 & U10
+    S --- S1 & S2 & S3 & S4 & S5
+    U8 -. kích hoạt .-> S1
+```
+
+Viewer bị chặn ở trang Quản trị: API trả 403, giao diện chuyển sang trang "Không có quyền". Mọi trang phân tích đọc cùng kho `dw` qua API. Superset nhúng bằng guest token chỉ xem, nên người dùng không phải đăng nhập Superset.
 
 ---
 
@@ -156,6 +193,7 @@ sequenceDiagram
 Tóm tắt (đề cương mục 6):
 - **Extract:** mỗi nguồn một collector, đọc danh sách nền tảng từ `config/platforms.yml`; thêm nền tảng chỉ cần thêm một mục cấu hình.
 - **Làm sạch:** loại trùng theo (nguồn, mã đánh giá), bỏ đánh giá rỗng, chuẩn hóa Unicode, đưa thời gian về GMT+7, phát hiện ngôn ngữ, băm định danh tác giả.
+- **Làm sạch nâng cao** (`src/etl/transform/text_quality.py`, chạy trong bước clean): bỏ thẻ HTML; rút ký tự lặp; bản chuẩn hóa cho mô hình (`text_norm`: viết tắt và teencode thành từ đầy đủ, ví dụ "ko" thành "không"; emoji thành từ cảm xúc); tách câu cho ABSA; phát hiện trùng gần giống bằng simhash (từ 6 từ trở lên, khoảng cách Hamming tối đa 3). Đánh giá kém chất lượng được **gắn cờ chứ không xóa**, để số liệu đối chiếu không đổi. Kết quả ngày 01/12/2026 trên 42.425 đánh giá: `ok` 86,6%, `qua_ngan` 11,9%, `chi_emoji` 1,5%, `ky_tu_lap` 0,1%; 98 đánh giá gần trùng.
 - **Load:** nạp dimension trước, fact sau; upsert để chạy lại không sinh trùng.
 - **Chất lượng:** `dw.data_quality_log` và `dw.etl_run_log`; báo rõ khi một nguồn trả về 0 bản ghi (ví dụ App Store của HOCMAI, xem mục 9).
 
@@ -206,9 +244,19 @@ Chi tiết ở `docs/thi_nghiem_e4.md`. Đánh giá walk-forward trên 116 đi�
 
 ### 6.4. E2 – Điểm sao so với cảm xúc văn bản
 
-Đã có số liệu lệch pha (xem Q6).
+Chi tiết: `docs/thi_nghiem_e2.md`. Chạy ngày 01/12/2026 trên 270 cặp sự kiện × nền tảng. Phân tích chính trên 99 cặp có ít nhất 20 đánh giá có nhãn M1 ở mỗi phía, cửa sổ 14 ngày trước và sau.
 
-⏳ **CẦN BỔ SUNG (Tùng, 10/12):** độ trễ phát hiện quanh các sự kiện đã biết, so sánh số sao trung bình với Sentiment Index.
+| Chỉ số | Số sao trung bình | Sentiment Index |
+|---|---|---|
+| Số cặp có tín hiệu biến động | 45 | **79** |
+| Độ trễ phát hiện trung bình | 5,4 ngày | **4,0 ngày** |
+| Khi cả hai cùng báo (43 cặp) | sớm hơn ở 2 cặp | sớm hơn ở 12 cặp, bằng nhau ở 29 cặp |
+
+- **SI nhạy hơn và sớm hơn số sao.** Kết luận giữ nguyên khi siết ngưỡng SI từ 10 lên 25 điểm cho tương đương ngưỡng 0,5 sao: SI vẫn báo ở 68 cặp, số sao ở 45 cặp.
+- **Hai chỉ số cùng chiều nhưng không thay nhau được.** Tương quan giữa mức đổi của hai chỉ số là 0,65.
+- **Lệch pha trong cửa sổ sự kiện là 7,40%**, cùng mức với Q6.
+- **Hàm ý:** nên dùng cảm xúc văn bản (M1) để cảnh báo sớm, không chỉ dựa vào số sao.
+- **Giới hạn:** so sánh trước và sau, không phải nhân quả. Chỉ có 2 cặp cập nhật ứng dụng, và ngày rollout chưa xác minh.
 
 ### 6.5. E3 – Đối chiếu độc lập (Hoàng Anh, tùy chọn)
 
@@ -311,6 +359,19 @@ So sánh SI trong **30 ngày trước và 30 ngày sau** mỗi sự kiện. Ch�
 
 ### Q6. Số sao và nội dung bình luận có lệch nhau không?
 
+**Tính lại số sơ bộ của đề cương (G27).** Đề cương (11/11) dùng dữ liệu kho ứng dụng ban đầu và đếm từ khóa. Dưới đây là số tính lại ngày 01/12/2026 trên kho đã mở rộng, dùng nhãn M1:
+
+| Số liệu | Đề cương (11/11) | Tính lại, mọi ngôn ngữ (28.103 đánh giá có số sao) | Tính lại, chỉ tiếng Việt |
+|---|---|---|---|
+| Tỷ lệ đánh giá 5 sao | 57% | 62,7% | 54,4% |
+| Tỷ lệ đánh giá 1 sao | 26% | 20,2% | 25,9% |
+| Đánh giá 1 đến 2 sao nhưng nội dung tích cực | 12% (theo từ khóa tích cực) | 4,5% (296 trên 6.531, theo nhãn M1) | 2,7% |
+| Lệch pha hai chiều (1 đến 2 sao tích cực, hoặc 4 đến 5 sao tiêu cực) | chưa đo | 6,8% (1.901 trên 28.103) | |
+
+- **Phân bố sao trên tập tiếng Việt khớp khá sát số sơ bộ** (54% so với 57%, 26% so với 26%). Toàn bộ dữ liệu có nhiều 5 sao hơn vì nhóm đánh giá không phải tiếng Việt chủ yếu là câu rất ngắn và chấm cao: 80,6% là 5 sao, dài trung bình 17,8 ký tự (nhóm tiếng Việt: 54,4% là 5 sao, dài 60,3 ký tự).
+- **Con số 12% của đề cương là ước lượng quá cao.** Đề cương đếm đánh giá thấp sao có chứa từ tích cực, nên bắt nhầm các câu kiểu "app tốt nhưng lỗi quá nhiều". Khi phân loại cả câu bằng M1, chỉ 4,5% đánh giá 1 đến 2 sao thực sự mang nội dung tích cực. Chiều lệch pha phổ biến hơn là ngược lại: **5,7% đánh giá 5 sao có nội dung tiêu cực** (bảng dưới).
+- YouTube không có số sao nên không nằm trong các tỷ lệ này.
+
 Tỷ lệ nhãn M1 theo số sao (27.697 đánh giá có số sao; YouTube không có số sao):
 
 | Số sao | Số đánh giá | Tích cực | Trung tính | Tiêu cực |
@@ -369,6 +430,37 @@ Tỷ lệ lệch pha theo nền tảng (từ 4 sao trở lên nhưng nhãn tiêu
 | Google Trends | 855 dòng | 855 dòng | Mỗi thương hiệu tự chuẩn hóa 0–100, chỉ so sánh theo thời gian |
 | Bảng sự kiện | 347 | 320 | 286 cập nhật, 32 khuyến mãi, 2 mùa thi; 286 dòng cần kiểm tra (285 cập nhật, 1 khuyến mãi) |
 
+### 9.1. Cơ cấu ngôn ngữ (đề cương mục 14, G26)
+
+Đo ngày 01/12/2026 trên 42.425 đánh giá trong `dw.fact_review`. Ngôn ngữ do bước làm sạch đoán (`clean.review_text.lang_guess`): một đánh giá được xếp `vi` khi có từ 2 ký tự có dấu tiếng Việt trở lên. Nhóm "khác" gồm tiếng Anh, đánh giá quá ngắn hoặc chỉ có biểu tượng cảm xúc.
+
+| Nền tảng | Nhóm | Số đánh giá | Tiếng Việt | Khác |
+|---|---|---|---|---|
+| HOCMAI | Trong nước | 3.135 | 81,8% | 18,2% |
+| VUIHOC | Trong nước | 3.887 | 77,4% | 22,6% |
+| ELSA Speak | Trong nước | 4.918 | 70,3% | 29,7% |
+| MONKEY | Trong nước | 3.508 | 69,7% | 30,3% |
+| Quizlet | Quốc tế | 4.524 | 59,9% | 40,1% |
+| Memrise | Quốc tế | 4.492 | 54,3% | 45,7% |
+| DUOLINGO | Quốc tế | 11.535 | 53,9% | 46,1% |
+| Khan Academy | Quốc tế | 1.786 | 43,1% | 56,9% |
+| Busuu | Quốc tế | 4.640 | 41,6% | 58,4% |
+| **Tổng** | | **42.425** | **60,2%** (25.545) | 39,8% |
+
+Theo nguồn: App Store 74,6% tiếng Việt, Google Play 67,2%, YouTube 44,5%.
+
+**Hệ quả cho phân tích:**
+- Nhóm quốc tế có tỷ lệ tiếng Việt thấp hơn hẳn nhóm trong nước (41,6% đến 59,9%, so với 69,7% đến 81,8%). So sánh hai nhóm trên toàn bộ đánh giá sẽ trộn hiệu ứng ngôn ngữ với hiệu ứng nền tảng.
+- M1 huấn luyện trên đánh giá tiếng Việt, nên nhãn của đánh giá "khác" kém tin cậy hơn. Khi so sánh cạnh tranh, cần lọc `lang = 'vi'` (bộ lọc ngôn ngữ trên dashboard, việc D12) và ghi rõ cỡ mẫu sau lọc.
+- Các con số trong mục 7 hiện tính trên toàn bộ đánh giá, trừ khi ghi rõ là tiếng Việt.
+
+```sql
+SELECT p.platform_name, count(*) AS tong,
+       round(100.0 * count(*) FILTER (WHERE c.lang_guess = 'vi') / count(*), 1) AS pct_vi
+FROM dw.fact_review r JOIN clean.review_text c USING (review_key) JOIN dw.dim_platform p USING (platform_key)
+GROUP BY 1 ORDER BY 1;
+```
+
 ---
 
 ## 10. Hạn chế
@@ -379,6 +471,11 @@ Tỷ lệ lệch pha theo nền tảng (từ 4 sao trở lên nhưng nhãn tiêu
 - Ngày cập nhật ứng dụng được suy từ đánh giá, chưa đối chiếu với ngày phát hành chính thức.
 - Duolingo nhiều đánh giá mỗi ngày nên dữ liệu chỉ phủ vài tuần gần nhất mỗi lần thu.
 - Báo chí quá thưa để kết luận về "lệch pha báo chí và người học".
+- **M1 chưa đạt chỉ tiêu tối thiểu macro-F1 0,70 trên nhãn người** (đạt 0,677). M1 học từ nhãn LLM nên khớp LLM (0,86) hơn khớp người. Mọi chỉ số dựa trên nhãn M1 (SI, BHI, lệch pha, cảnh báo) mang sai số này.
+- **E2 không chứng minh quan hệ nhân quả.** Phần lớn sự kiện là ngày sale chung áp cho mọi nền tảng. Chỉ có 2 cặp cập nhật ứng dụng, và ngày rollout chưa xác minh.
+- **Chatbot tầng 2 phụ thuộc gói LLM miễn phí.** Khi chạy thử, Gemini nhiều lần quá tải (503) và Groq hết hạn mức (429) sau vài câu. Lúc đó chatbot trả lời bằng tầng 1, đúng số liệu nhưng kém linh hoạt. Bộ kiểm tra số chặn câu trả lời có số không truy được về kết quả công cụ, nhưng không bắt được câu so sánh sai bằng lời (không có con số).
+- **Dữ liệu DUOLINGO quý 3/2026 thiếu số sao**, nên không tính được BHI cho kỳ này (SI vẫn có). Cần rà lại nguồn của các đánh giá này.
+- **Cảnh báo N4 hiện chưa sinh cảnh báo nào** (`fact_alert` = 0 ngày 01/12): các kỳ hai tuần gần nhất không vượt ngưỡng. Chưa có backtest cho thấy quy tắc bắt được biến động trong quá khứ (việc nâng cấp I3).
 
 ⏳ **CẦN BỔ SUNG (cả nhóm):** hạn chế của M2, dashboard và website.
 
@@ -386,4 +483,47 @@ Tỷ lệ lệch pha theo nền tảng (từ 4 sao trở lên nhưng nhãn tiêu
 
 ## 11. Hướng dẫn sử dụng
 
-⏳ **CẦN BỔ SUNG (Hoàng Anh, 10/12):** khởi động bằng Docker Compose, đăng nhập 2 vai trò, các trang chính, nút "Cập nhật dữ liệu", trợ lý AI. Kèm ảnh chụp màn hình (Hưng).
+⏳ **CẦN BỔ SUNG (Hoàng Anh, 05/12):** khởi động bằng Docker Compose, đăng nhập 2 vai trò, các trang chính, nút "Cập nhật dữ liệu", trợ lý AI. Kèm ảnh chụp màn hình (Hưng).
+
+---
+
+## 12. Đối chiếu chỉ tiêu định lượng (đề cương mục 13)
+
+Đo trên kho thật ngày 01/12/2026. Câu SQL kiểm tra ở cuối mục. Cột "Mức đạt" so với ba mức của đề cương: tối thiểu, mục tiêu, mở rộng.
+
+| Chỉ tiêu | Tối thiểu | Mục tiêu | Mở rộng | Đạt được | Mức đạt |
+|---|---|---|---|---|---|
+| Phản hồi tiếng Việt sau làm sạch | 8.000 | 12.000–15.000 | ≥ 20.000 | **25.545** (trên 42.425 đánh giá trong `fact_review`) | Mở rộng |
+| Nền tảng đạt ngưỡng 300 đánh giá tiếng Việt | 3 | 4–5 | ≥ 6 | **9/9** (thấp nhất Khan Academy 770) | Mở rộng |
+| Điểm dữ liệu dự báo (nền tảng × tháng có ≥ 30 đánh giá) | 40 | 60 | ≥ 100 | **353** | Mở rộng |
+| Số tháng có dữ liệu của nền tảng chính | 24 | 36 | 48 | ELSA Speak **78**, VUIHOC **80**, Quizlet **91** | Mở rộng |
+| Nguồn thu thập tự động | 2 | 3 | ≥ 4 | **7**: Google Play, App Store, YouTube, báo chí RSS, Google Trends, Wikipedia, thông tin ứng dụng | Mở rộng |
+| Tập vàng do người gán | 300 | 500 | ≥ 800 | **1.144** dòng có nhãn đồng thuận; người với người kappa 0,789 | Mở rộng |
+| Nhãn LLM sơ bộ cho huấn luyện | 2.000 | 4.000 | ≥ 8.000 | **4.944** (3.775 huấn luyện + 1.169 tập vàng LLM) | Mục tiêu |
+| Độ khớp LLM với nhãn người (kappa) | 0,50 | 0,60 | 0,70 | **0,702** | Mở rộng |
+| macro-F1 sentiment (trên nhãn người) | 0,70 | 0,75 | 0,80 | M1 PhoBERT **0,677**; TF-IDF 0,659; LLM zero-shot 0,751 | **Chưa đạt** với M1 |
+| macro-F1 ABSA (trung bình 4 khía cạnh) | 0,60 | 0,65 | 0,70 | **0,802** (hiện diện khía cạnh, trên 1.144 dòng tập vàng) | Mở rộng, xem ghi chú |
+| Dự báo so với baseline (MAE) | Báo cáo trung thực | Tốt hơn baseline | Tốt hơn có ý nghĩa | SI: M3 **13,65** so với trung bình trượt 3 kỳ 13,84; chênh lệch nhỏ trên 116 điểm kiểm định | Tối thiểu |
+| Pipeline tự chạy liên tục | 3 ngày | 7 ngày | 14 ngày | **7 ngày liên tiếp** (25/11 đến 01/12), mỗi ngày có ít nhất một vòng thành công | Mục tiêu |
+| Dashboard nhúng vào website | 4 | 6 | 6 kèm phân quyền chi tiết | **5** có biểu đồ (6 đã nhúng; dashboard 3 chờ M2) | Tối thiểu; lên Mục tiêu sau D4 |
+| Chatbot trả lời đúng bộ 10 câu mẫu | 6/10 | 8/10 | 10/10 | ⏳ chấm ngày 05/12 | Chưa đo |
+
+**Ghi chú:**
+- **Sentiment (chưa đạt).** M1 là mô hình đang chạy trong hệ thống nhưng đạt 0,677 trên nhãn người, dưới mức tối thiểu 0,70. LLM zero-shot đạt 0,751 nhưng không phải mô hình triển khai. Hướng cải thiện: huấn luyện thêm bằng nhãn người, xử lý lớp trung tính (F1 0,37). Xem `src/ml/sentiment/README.md`.
+- **ABSA.** 0,802 đo việc **nhận ra khía cạnh có được nhắc tới hay không**, chưa đo đúng sai cảm xúc của từng khía cạnh (`docs/ket_qua_m2.md`). Baseline từ khóa đạt 0,503 trên cùng tập.
+- **Dự báo.** M3 tốt hơn baseline "kỳ sau giống kỳ này" nhưng chưa hơn rõ trung bình trượt 3 kỳ (`docs/thi_nghiem_e4.md`). Đề cương cho phép trường hợp này ở mức tối thiểu, với điều kiện báo cáo trung thực.
+- **Pipeline.** Có 7 ngày liên tiếp có vòng chạy thành công trong `dw.etl_run_log`. Nếu vòng đêm tiếp tục chạy đến 08/12 thì đạt mức mở rộng 14 ngày.
+
+```sql
+-- Tiếng Việt sau làm sạch, theo nền tảng
+SELECT p.platform_name, count(*) FILTER (WHERE c.lang_guess = 'vi') AS vi
+FROM dw.fact_review r JOIN clean.review_text c USING (review_key) JOIN dw.dim_platform p USING (platform_key)
+GROUP BY 1 ORDER BY 2 DESC;
+-- Điểm dữ liệu dự báo
+SELECT count(*) FILTER (WHERE new_review_count >= 30) FROM dw.v_platform_month;
+-- Số tháng có dữ liệu
+SELECT platform_name, count(*) FROM dw.v_platform_month GROUP BY 1;
+-- Ngày có vòng chạy thành công
+SELECT (started_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, string_agg(DISTINCT status, ',')
+FROM dw.etl_run_log WHERE step = 'collect' GROUP BY 1 ORDER BY 1;
+```

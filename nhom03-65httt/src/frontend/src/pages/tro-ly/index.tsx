@@ -2,12 +2,13 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import { AlertCircle, ArrowUp, BookOpen, Sparkles } from "lucide-react"
 
 import { PageHeading } from "@/components/shared/common"
-import { askChat } from "@/services/chat"
+import { askChat, describeSource } from "@/services/chat"
 
 interface ChatMessage {
   from: "user" | "ai"
   text: string
   period?: string | null
+  source?: string
   error?: boolean
 }
 
@@ -66,7 +67,7 @@ export default function TroLyPage() {
     setTyping(true)
     try {
       const result = await askChat(text)
-      setMessages((current) => [...current, { from: "ai", text: result.answer, period: result.period }])
+      setMessages((current) => [...current, { from: "ai", text: result.answer, period: result.period, source: describeSource(result) }])
       if (result.suggestions.length) setSuggestions(result.suggestions)
     } catch (error) {
       const message = error instanceof Error ? error.message : "Không gọi được trợ lý."
@@ -110,7 +111,7 @@ export default function TroLyPage() {
                 <RichText text={message.text} />
                 {message.from === "ai" && index > 0 && !message.error && (
                   <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-2 text-[10px] text-muted-foreground">
-                    <BookOpen size={11} />Nguồn: kho dữ liệu EduVision{message.period ? ` · ${message.period}` : ""}
+                    <BookOpen size={11} />Nguồn: kho dữ liệu EduVision{message.period ? ` · ${message.period}` : ""}{message.source ? ` · ${message.source}` : ""}
                   </div>
                 )}
               </div>
