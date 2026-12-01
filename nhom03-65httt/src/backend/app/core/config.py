@@ -39,6 +39,18 @@ class Settings(BaseSettings):
     etl_runner_url: str = "http://etl-runner:8099"
     etl_runner_token: str = ""
     refresh_http_timeout: float = 10.0
+    # Chatbot tầng 2 (D7): LLM chọn công cụ truy vấn kho. Khóa chỉ ở máy chủ. Thiếu hết khóa thì chatbot dùng tầng 1.
+    # chat_agent: auto (dùng LLM khi có khóa) hoặc off (luôn tầng 1).
+    chat_agent: str = "auto"
+    llm_providers: str = "gemini,groq,openrouter"
+    gemini_api_key: str = ""
+    gemini_model: str = ""
+    gemini_fallback_model: str = ""
+    fallback_ai_api_key: str = ""      # Groq (chuẩn OpenAI)
+    fallback_ai_base_url: str = ""
+    fallback_ai_model: str = ""
+    openrouter_api_key: str = ""
+    openrouter_model: str = ""         # chỉ nhận mô hình có hậu tố :free
 
     def resolve_model_path(self, configured: str, relative: str) -> Path | None:
         """Đường dẫn mô hình M1: theo biến môi trường nếu có, không thì tìm thư mục models/ ngược lên từ mã nguồn."""
