@@ -5,14 +5,16 @@ import RefreshPanel from "./RefreshPanel"
 import NguoiDungTab from "./tabs/NguoiDungTab"
 import NguonDuLieuTab from "./tabs/NguonDuLieuTab"
 import NhatKyTab from "./tabs/NhatKyTab"
+import SuKienTab from "./tabs/SuKienTab"
 
 /**
  * Trang Quản trị (chỉ Admin). Mỗi tab là một tệp riêng trong ./tabs để nhiều người làm song song không xung đột:
- * Nguồn dữ liệu (A3) và Nhật ký (A2) do Ngọc Anh thay nội dung; khung trang và nút cập nhật (A1) do Tùng giữ.
+ * Nguồn dữ liệu (A3), Nhật ký (A2), Sự kiện và Người dùng (G13) đọc API thật; nút cập nhật (A1).
  */
 const TABS = [
   { key: "nguon", label: "Nguồn dữ liệu & ETL", Component: NguonDuLieuTab },
   { key: "nhat-ky", label: "Nhật ký", Component: NhatKyTab },
+  { key: "su-kien", label: "Sự kiện", Component: SuKienTab },
   { key: "nguoi-dung", label: "Người dùng", Component: NguoiDungTab },
 ] as const
 
@@ -27,7 +29,7 @@ export default function QuanTriPage() {
       <PageHeading
         eyebrow="QUẢN LÝ HỆ THỐNG"
         title="Quản trị"
-        description="Cập nhật dữ liệu, theo dõi nguồn và nhật ký ETL. Chỉ vai trò Admin truy cập được."
+        description="Cập nhật dữ liệu, bật/tắt nguồn, nhật ký ETL, bảng sự kiện và người dùng. Chỉ vai trò Admin truy cập được."
       />
 
       <RefreshPanel />

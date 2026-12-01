@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { GraduationCap, ShieldCheck, UserCheck, AlertCircle, Sparkles, Loader2, KeyRound } from "lucide-react"
 
 import { useAuth } from "@/auth/AuthContext"
@@ -181,6 +181,12 @@ export default function LoginPage() {
                 )}
               </Button>
             </form>
+            <p className="mt-3 text-center text-xs text-muted-foreground">
+              Chưa có tài khoản?{" "}
+              <Link to="/dang-ky" className="font-semibold text-indigo-600 hover:underline">
+                Đăng ký
+              </Link>
+            </p>
           </CardContent>
 
           <CardFooter className="flex flex-col border-t border-border/50 py-3.5 px-4 sm:px-6 text-center text-xs text-muted-foreground gap-1">

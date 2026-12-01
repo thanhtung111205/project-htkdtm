@@ -42,6 +42,7 @@ const TroLyPage = lazy(() => import("@/pages/tro-ly"))
 const ReviewExplorerPage = lazy(() => import("@/pages/review-explorer"))
 const CanhBaoPage = lazy(() => import("@/pages/canh-bao"))
 const QuanTriPage = lazy(() => import("@/pages/quan-tri"))
+const DangKyPage = lazy(() => import("@/pages/dang-ky"))
 const TheoDoiPage = lazy(() => import("@/pages/theo-doi"))
 
 export const router = createBrowserRouter([
@@ -49,6 +50,12 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     element: withSuspense(LoginPage),
+  },
+
+  // Đăng ký tài khoản Người xem (G13)
+  {
+    path: "/dang-ky",
+    element: withSuspense(DangKyPage),
   },
 
   // Route thông báo không có quyền
