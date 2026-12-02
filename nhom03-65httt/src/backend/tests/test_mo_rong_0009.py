@@ -1,4 +1,5 @@
-"""Kiểm thử các API bổ sung cùng migration 0009: nhật ký ETL và theo dõi nền tảng.
+"""Kiểm thử các API bổ sung cùng migration 0009: đăng ký, quản lý người dùng, nguồn dữ liệu, sự kiện, nhật ký ETL,
+theo dõi nền tảng.
 
 Ca cần CSDL tự bỏ qua khi chưa có DATABASE_URL hoặc chưa chạy migration 0009; dữ liệu thử được xóa lại sau mỗi ca.
 """
@@ -67,6 +68,83 @@ def test_consecutive_days_counts_back_from_yesterday_if_today_not_run():
     assert consecutive_success_days(days, date(2026, 11, 30)) == 0
 
 
+def test_register_login_and_admin_manage(db):
+    name = f"thu_{uuid.uuid4().hex[:8]}"
+    try:
+        created = client.post("/api/v1/auth/register", json={"username": name, "password": "MatKhau123",
+                                                             "email": "thu@example.com"})
+        assert created.status_code == 201 and created.json()["role"] == "viewer"
+        assert client.post("/api/v1/auth/register", json={"username": name, "password": "MatKhau123"}).status_code == 409
+        assert client.post("/api/v1/auth/register",
+                           json={"username": "quantri_thu", "password": "MatKhau123"}).status_code == 409
+        assert client.post("/api/v1/auth/register", json={"username": name + "x", "password": "chuachuso"}).status_code == 422
+
+        viewer = login(name, "MatKhau123")
+        assert client.get("/api/v1/auth/me", headers=viewer).json() == {"username": name, "role": "viewer"}
+        assert client.get("/api/v1/users", headers=viewer).status_code == 403
+
+        admin = login("quantri_thu", "MatKhauQuanTri1")
+        users = client.get("/api/v1/users", headers=admin).json()
+        user_id = next(u["user_id"] for u in users["data"] if u["username"] == name)
+        assert {a["username"] for a in users["env_accounts"]} == {"quantri_thu", "nguoixem_thu"}
+        assert client.patch(f"/api/v1/users/{user_id}", json={"role": "admin"}, headers=admin).json()["role"] == "admin"
+        assert client.patch(f"/api/v1/users/{user_id}", json={"is_active": False}, headers=admin).status_code == 200
+        bad = client.post("/api/v1/auth/login", json={"username": name, "password": "MatKhau123"})
+        assert bad.status_code == 401  # tài khoản đã khóa
+        assert client.post(f"/api/v1/users/{user_id}/password", json={"password": "MoiMoi456"},
+                           headers=admin).status_code == 204
+    finally:
+        db.execute("DELETE FROM app.user_account WHERE username LIKE %s", (name + "%",))
+
+
+def test_register_can_be_disabled(db, monkeypatch):
+    monkeypatch.setenv("AUTH_ALLOW_REGISTER", "false")
+    assert client.post("/api/v1/auth/register", json={"username": "abc_def", "password": "MatKhau123"}).status_code == 403
+
+
+# ---------------------------------------------------------------- nguồn dữ liệu và sự kiện
+def test_sources_list_and_toggle(db):
+    admin = login("quantri_thu", "MatKhauQuanTri1")
+    try:
+        listing = client.get("/api/v1/admin/sources", headers=admin).json()
+        assert listing["settings_available"] is True
+        assert len(listing["data"]) == 9 * 4
+        elsa_play = next(r for r in listing["data"] if r["platform_id"] == "ELSA Speak" and r["source"] == "google_play")
+        assert elsa_play["records"] > 0 and elsa_play["enabled"] is True
+        off = client.patch("/api/v1/admin/sources/ELSA Speak/youtube", json={"enabled": False}, headers=admin)
+        assert off.status_code == 200 and off.json()["enabled"] is False and off.json()["updated_by"] == "quantri_thu"
+        assert client.patch("/api/v1/admin/sources/Coursera/youtube", json={"enabled": False},
+                            headers=admin).status_code == 404
+        viewer = login("nguoixem_thu", "MatKhauXem1")
+        assert client.get("/api/v1/admin/sources", headers=viewer).status_code == 403
+    finally:
+        db.execute("DELETE FROM app.source_setting WHERE platform_id = 'ELSA Speak' AND source = 'youtube'")
+
+
+def test_event_crud(db):
+    admin = login("quantri_thu", "MatKhauQuanTri1")
+    viewer = login("nguoixem_thu", "MatKhauXem1")
+    body = {"event_type": "khuyen_mai", "start_date": "2026-11-20", "end_date": "2026-11-27",
+            "description": "Thử: khuyến mãi Black Friday", "platform_name": "elsa speak"}
+    created = client.post("/api/v1/events", json=body, headers=admin)
+    assert created.status_code == 201
+    key = created.json()["event_key"]
+    try:
+        assert created.json()["platform_name"] == "ELSA Speak"
+        assert client.post("/api/v1/events", json=body, headers=viewer).status_code == 403
+        listed = client.get("/api/v1/events?platform=ELSA Speak&event_type=khuyen_mai", headers=viewer).json()
+        assert any(e["event_key"] == key for e in listed["data"])
+        body["end_date"] = "2026-11-01"
+        assert client.put(f"/api/v1/events/{key}", json=body, headers=admin).status_code == 422  # kết thúc trước bắt đầu
+        body["end_date"] = "2026-11-30"
+        assert client.put(f"/api/v1/events/{key}", json=body, headers=admin).json()["end_date"] == "2026-11-30"
+        assert client.delete(f"/api/v1/events/{key}", headers=admin).status_code == 204
+        assert client.delete(f"/api/v1/events/{key}", headers=admin).status_code == 404
+    finally:
+        db.execute("DELETE FROM dw.dim_event WHERE event_key = %s", (key,))
+
+
+# ---------------------------------------------------------------- nhật ký ETL
 def test_etl_logs_endpoints(db):
     admin = login("quantri_thu", "MatKhauQuanTri1")
     runs = client.get("/api/v1/admin/etl-runs?limit=5", headers=admin).json()

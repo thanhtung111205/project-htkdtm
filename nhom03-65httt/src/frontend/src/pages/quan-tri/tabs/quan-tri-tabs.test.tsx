@@ -3,9 +3,42 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import * as mr from "@/services/mo-rong"
+import NguonDuLieuTab from "./NguonDuLieuTab"
 import NhatKyTab from "./NhatKyTab"
+import { validateEvent } from "./SuKienTab"
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+
+const sourceRow = (platform_id: string, source: mr.SourceName, enabled = true, records = 100): mr.SourceRow => ({
+  platform_id, platform_group: "trong_nuoc", source, enabled, records, latest_date: "2026-11-28", updated_at: null, updated_by: null,
+})
+
+describe("Tab Nguồn dữ liệu (A3)", () => {
+  it("hiện số bản ghi, tổng theo nguồn và tắt được một nguồn", async () => {
+    vi.spyOn(mr, "fetchSources").mockResolvedValue({
+      data: [sourceRow("ELSA Speak", "google_play", true, 1200), sourceRow("ELSA Speak", "youtube", true, 300),
+             sourceRow("HOCMAI", "google_play", false, 800)],
+      last_collect_at: "2026-11-29T02:00:00Z", last_collect_status: "success", settings_available: true,
+    })
+    const toggle = vi.spyOn(mr, "toggleSource").mockResolvedValue(sourceRow("ELSA Speak", "youtube", false))
+    render(<NguonDuLieuTab />)
+    const sw = await screen.findByRole("switch", { name: "YouTube của ELSA Speak" })
+    expect(sw).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("switch", { name: "Google Play của HOCMAI" })).toHaveAttribute("aria-checked", "false")
+    expect(screen.getByText("2.000")).toBeInTheDocument() // tổng Google Play 1.200 + 800
+    await userEvent.setup().click(sw)
+    expect(toggle).toHaveBeenCalledWith("ELSA Speak", "youtube", false)
+  })
+
+  it("khóa công tắc khi CSDL chưa có migration 0009", async () => {
+    vi.spyOn(mr, "fetchSources").mockResolvedValue({
+      data: [sourceRow("ELSA Speak", "google_play")], last_collect_at: null, last_collect_status: null, settings_available: false,
+    })
+    render(<NguonDuLieuTab />)
+    expect(await screen.findByRole("switch", { name: "Google Play của ELSA Speak" })).toBeDisabled()
+    expect(screen.getByText(/migration 0009/)).toBeInTheDocument()
+  })
+})
 
 describe("Tab Nhật ký (A2)", () => {
   it("hiện số ngày tự chạy liên tiếp và mở được chi tiết từng bước", async () => {
@@ -46,3 +79,13 @@ describe("Tab Nhật ký (A2)", () => {
   })
 })
 
+describe("validateEvent", () => {
+  const base: mr.EventBody = { event_type: "su_co", start_date: "2026-11-20", end_date: null, description: "Sập máy chủ",
+                               platform_name: null, needs_review: false }
+  it("chấp nhận sự kiện hợp lệ và báo lỗi ngày, mô tả", () => {
+    expect(validateEvent(base)).toBeNull()
+    expect(validateEvent({ ...base, start_date: "" })).toContain("ngày bắt đầu")
+    expect(validateEvent({ ...base, end_date: "2026-11-01" })).toContain("sau hoặc bằng")
+    expect(validateEvent({ ...base, description: "a" })).toContain("Mô tả")
+  })
+})
