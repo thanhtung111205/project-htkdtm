@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import sys
 from collections.abc import Callable
 from datetime import date
@@ -71,20 +72,28 @@ def _validate_predictions(predictions: list[dict[str, Any]]) -> list[dict[str, A
     return clean
 
 
-def _load_reviews(cur: Any, limit: int | None = None) -> list[tuple[Any, ...]]:
-    query = """
+def _load_reviews(cur: Any, limit: int | None = None, after_key: int | None = None) -> list[tuple[Any, ...]]:
+    if limit is not None and limit < 1:
+        raise ValueError("limit phải lớn hơn 0.")
+    params: list[int] = []
+    newer = ""
+    if after_key is not None:
+        newer = " AND c.review_key > %s"
+        params.append(after_key)
+    query = f"""
         SELECT c.review_key, c.text, f.time_key, f.platform_key
         FROM clean.review_text c
         JOIN dw.fact_review f USING (review_key)
-        WHERE c.text IS NOT NULL AND btrim(c.text) <> ''
+        WHERE c.text IS NOT NULL AND btrim(c.text) <> ''{newer}
         ORDER BY c.review_key
     """
-    if limit is None:
-        cur.execute(query)
+    if limit is not None:
+        query += " LIMIT %s"
+        params.append(limit)
+    if params:
+        cur.execute(query, tuple(params))
     else:
-        if limit < 1:
-            raise ValueError("limit phải lớn hơn 0.")
-        cur.execute(query + " LIMIT %s", (limit,))
+        cur.execute(query)
     return cur.fetchall()
 
 
@@ -115,6 +124,7 @@ def score_reviews(
     limit: int | None = None,
     batch_size: int = 32,
     progress: Progress | None = None,
+    after_key: int | None = None,
 ) -> dict[str, int]:
     if limit is not None and limit < 1:
         raise ValueError("limit phải lớn hơn 0.")
@@ -139,8 +149,10 @@ def score_reviews(
             (model_name, model_version, trained_at),
         )
         model_key = cur.fetchone()[0]
-        reviews = _load_reviews(cur, limit)
+        reviews = _load_reviews(cur, limit, after_key)
         stats["reviews_read"] = len(reviews)
+        if reviews:
+            stats["last_review_key"] = reviews[-1][0]
 
         for start in range(0, len(reviews), batch_size):
             review_batch = reviews[start : start + batch_size]
@@ -185,6 +197,76 @@ def score_reviews(
     return stats
 
 
+def read_watermark(path: Path, model: str) -> int:
+    """review_key lớn nhất đã chấm xong theo tệp trạng thái; tệp thiếu hoặc hỏng thì coi như 0."""
+    try:
+        return int(json.loads(path.read_text(encoding="utf-8")).get(model, 0))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0
+
+
+def write_watermark(path: Path, model: str, review_key: int) -> None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    data[model] = review_key
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def _scored_max_key(conn: psycopg.Connection, model_name: str, model_version: str) -> int:
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT coalesce(max(a.review_key), 0)
+            FROM dw.fact_review_aspect a JOIN dw.dim_model m USING (model_key)
+            WHERE m.model_name = %s AND m.model_version = %s
+            """,
+            (model_name, model_version),
+        )
+        return int(cur.fetchone()[0])
+
+
+def score_new_reviews(
+    conn: psycopg.Connection,
+    scorer: Scorer,
+    *,
+    model_name: str,
+    model_version: str,
+    state_path: Path,
+    chunk_size: int = 2000,
+    batch_size: int = 32,
+    trained_at: date | None = None,
+    progress: Progress | None = None,
+) -> dict[str, int]:
+    """Chỉ chấm đánh giá mới (D23). Gần nửa số đánh giá không nhắc khía cạnh nào nên không thể dựa vào việc
+    "chưa có dòng khía cạnh"; mốc review_key đã chấm được lưu ở tệp trạng thái, thiếu tệp thì suy từ kho.
+    Commit sau mỗi khối để lần chạy đầu (hàng chục nghìn đánh giá) bị ngắt vẫn giữ được phần đã làm."""
+    if chunk_size < 1:
+        raise ValueError("chunk_size phải lớn hơn 0.")
+    key = f"{model_name}:{model_version}"
+    watermark = max(read_watermark(state_path, key), _scored_max_key(conn, model_name, model_version))
+    total = {"reviews_read": 0, "reviews_with_aspects": 0, "aspect_rows_written": 0}
+    while True:
+        stats = score_reviews(
+            conn, scorer, model_name=model_name, model_version=model_version, trained_at=trained_at,
+            limit=chunk_size, batch_size=batch_size, after_key=watermark,
+        )
+        if not stats["reviews_read"]:
+            conn.commit()
+            return total
+        conn.commit()
+        watermark = stats["last_review_key"]
+        write_watermark(state_path, key, watermark)
+        for name in total:
+            total[name] += stats[name]
+        if progress is not None:
+            progress(total["reviews_read"], watermark)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Chấm cảm xúc theo khía cạnh vào dw.fact_review_aspect.")
     parser.add_argument("--scorer", help="Hàm M2 dạng package.module:function; mặc định dùng baseline từ khóa.")
@@ -193,6 +275,9 @@ def main() -> int:
     parser.add_argument("--trained-at", type=date.fromisoformat, default=None)
     parser.add_argument("--limit", type=int, help="Chỉ chấm N đánh giá đầu tiên (dùng để chạy thử).")
     parser.add_argument("--batch-size", type=int, default=32, help="Số đánh giá mỗi lượt dự đoán M2.")
+    parser.add_argument("--only-new", action="store_true",
+                        help="Chỉ chấm đánh giá mới hơn mốc đã chấm, commit theo khối (dùng cho vòng chạy đêm).")
+    parser.add_argument("--state-file", type=Path, default=_ROOT / "data" / "ml" / "m2_watermark.json")
     parser.add_argument(
         "--replace-existing",
         action="store_true",
@@ -204,6 +289,18 @@ def main() -> int:
 
     def log_progress(done: int, total: int) -> None:
         print(f"Đã chấm và nạp {done}/{total} đánh giá.", flush=True)
+
+    if args.only_new:
+        if args.limit or args.replace_existing:
+            parser.error("--only-new không dùng cùng --limit hoặc --replace-existing")
+        with connect() as conn:
+            stats = score_new_reviews(
+                conn, scorer, model_name=model_name, model_version=args.model_version, trained_at=args.trained_at,
+                state_path=args.state_file, batch_size=args.batch_size,
+                progress=lambda done, key: print(f"Đã lưu {done} đánh giá mới (đến review_key {key}).", flush=True),
+            )
+        print(f"M2 mới: đọc {stats['reviews_read']} đánh giá, ghi {stats['aspect_rows_written']} dòng khía cạnh.")
+        return 0
 
     with connect() as conn:
         stats = score_reviews(
