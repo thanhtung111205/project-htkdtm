@@ -88,6 +88,7 @@ services:
       M1_WARMUP: "true"
       M1_MODEL_DIR: /app/models/m1_phobert_sentiment
       M1_BASELINE_PATH: /app/models/m1_tfidf_lr/model.joblib
+      M2_MODEL_DIR: /app/models/m2_absa
       # Nút "Cập nhật dữ liệu" (A1): API gọi webhook n8n, đọc tiến độ từ etl-runner (cần profile automation).
       # Chưa bật automation thì nút trả 503 kèm lý do, phần còn lại của API vẫn chạy.
       N8N_REFRESH_WEBHOOK_URL: http://n8n:5678/webhook/eduvision-refresh

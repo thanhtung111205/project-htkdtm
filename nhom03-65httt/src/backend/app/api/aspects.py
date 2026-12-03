@@ -31,12 +31,12 @@ def _load_phobert_scorer():
     if not (_M2_MODEL_DIR / "m2_info.json").is_file():
         return None
     try:
-        from ml.aspects.m2_phobert_model import Scorer
+        from app.services.aspects_m2 import Scorer
 
         return Scorer(_M2_MODEL_DIR)
     except ModuleNotFoundError as exc:
-        # Ảnh Docker chỉ chép thư mục app, không có gói ml (src/ml) nên cũng lùi về baseline thay vì lỗi 500.
-        if exc.name and exc.name.split(".")[0] in {"torch", "transformers", "numpy", "ml", "phobert_model"}:
+        # Ảnh nhẹ hoặc máy chưa cài runtime ML vẫn dùng baseline thay vì lỗi 500.
+        if exc.name and exc.name.split(".")[0] in {"torch", "transformers", "numpy", "underthesea"}:
             return None
         raise
 
