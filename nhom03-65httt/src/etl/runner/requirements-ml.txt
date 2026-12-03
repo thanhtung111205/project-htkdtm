@@ -1,0 +1,4 @@
+# Thư viện chấm AI trong etl-runner (M1, M2). torch cài riêng bản CPU, xem Dockerfile. Cùng phiên bản với ảnh API.
+transformers==5.22.1
+underthesea==9.5.0
+numpy>=1.26
