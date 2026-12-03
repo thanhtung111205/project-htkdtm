@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { useAuth } from "@/auth/AuthContext"
 import { FilterPills, PageHeading, toneClass } from "@/components/shared/common"
 import { fetchAlerts, updateAlertStatus, type AlertItem, type AlertStatusValue } from "@/services/api"
+import { formatMetric, metricLabel } from "./metric"
 
 /**
  * A4: cảnh báo thật từ dw.fact_alert (quy tắc N4 và T7 sinh ra), không dùng dữ liệu minh họa.
@@ -25,13 +26,6 @@ const STATUS_TONE: Record<AlertStatusValue, string> = {
   dang_xu_ly: toneClass.info,
   da_xu_ly: toneClass.positive,
 }
-const METRIC_LABEL: Record<string, string> = { negative_rate_2w: "Tỷ lệ tiêu cực kỳ hai tuần" }
-
-function formatMetric(name: string, value: number) {
-  if (name.includes("rate")) return `${(value * 100).toFixed(1).replace(".", ",")}%`
-  return value.toLocaleString("vi-VN", { maximumFractionDigits: 2 })
-}
-
 function formatDate(value: string) {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("vi-VN")
@@ -192,7 +186,7 @@ export default function CanhBaoPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-sm font-semibold text-foreground">
                         {alert.platform_name}
-                        {alert.aspect_name ? ` · ${alert.aspect_name}` : ""}: {METRIC_LABEL[alert.metric_name] ?? alert.metric_name} vượt ngưỡng
+                        {alert.aspect_name ? ` · ${alert.aspect_name}` : ""}: {metricLabel(alert.metric_name)} vượt ngưỡng
                       </h2>
                       <span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${SEVERITY_TONE[alert.severity]}`}>
                         Mức {SEVERITY_LABEL[alert.severity]}
