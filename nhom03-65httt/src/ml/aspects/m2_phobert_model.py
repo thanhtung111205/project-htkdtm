@@ -86,3 +86,11 @@ def _default_scorer() -> Scorer:
 def predict_aspects(text: str) -> list[dict[str, Any]]:
     """Function hook for ``score_aspects.py --scorer ml.aspects.m2_phobert_model:predict_aspects``."""
     return _default_scorer().predict([text])[0]
+
+
+def predict_aspects_batch(texts: Sequence[str]) -> list[list[dict[str, Any]]]:
+    """Batch hook used by the warehouse loader to avoid one model call per review."""
+    return _default_scorer().predict(texts)
+
+
+predict_aspects.predict_many = predict_aspects_batch  # type: ignore[attr-defined]

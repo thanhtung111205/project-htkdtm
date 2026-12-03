@@ -22,6 +22,7 @@ from app.services.aspects_baseline import predict_aspects as keyword_baseline  #
 from common import connect  # noqa: E402
 
 Scorer = Callable[[str], list[dict[str, Any]]]
+Progress = Callable[[int, int], None]
 ASPECT_NAMES = {"technical", "academic", "customer service", "pricing", "other"}
 SENTIMENT_LABELS = {"tich_cuc", "trung_tinh", "tieu_cuc"}
 
@@ -70,6 +71,39 @@ def _validate_predictions(predictions: list[dict[str, Any]]) -> list[dict[str, A
     return clean
 
 
+def _load_reviews(cur: Any, limit: int | None = None) -> list[tuple[Any, ...]]:
+    query = """
+        SELECT c.review_key, c.text, f.time_key, f.platform_key
+        FROM clean.review_text c
+        JOIN dw.fact_review f USING (review_key)
+        WHERE c.text IS NOT NULL AND btrim(c.text) <> ''
+        ORDER BY c.review_key
+    """
+    if limit is None:
+        cur.execute(query)
+    else:
+        if limit < 1:
+            raise ValueError("limit phải lớn hơn 0.")
+        cur.execute(query + " LIMIT %s", (limit,))
+    return cur.fetchall()
+
+
+def _predict_batch(scorer: Scorer, texts: list[str], batch_size: int) -> list[list[dict[str, Any]]]:
+    if batch_size < 1:
+        raise ValueError("batch_size phải lớn hơn 0.")
+    predict_many = getattr(scorer, "predict_many", None)
+    if not callable(predict_many):
+        return [scorer(text) for text in texts]
+
+    predictions: list[list[dict[str, Any]]] = []
+    for start in range(0, len(texts), batch_size):
+        batch = predict_many(texts[start : start + batch_size])
+        if len(batch) != min(batch_size, len(texts) - start):
+            raise ValueError("Scorer theo lô phải trả đúng một kết quả cho mỗi đánh giá.")
+        predictions.extend(batch)
+    return predictions
+
+
 def score_reviews(
     conn: psycopg.Connection,
     scorer: Scorer,
@@ -78,7 +112,14 @@ def score_reviews(
     model_version: str,
     trained_at: date | None = None,
     replace_existing: bool = False,
+    limit: int | None = None,
+    batch_size: int = 32,
+    progress: Progress | None = None,
 ) -> dict[str, int]:
+    if limit is not None and limit < 1:
+        raise ValueError("limit phải lớn hơn 0.")
+    if batch_size < 1:
+        raise ValueError("batch_size phải lớn hơn 0.")
     stats = {"reviews_read": 0, "reviews_with_aspects": 0, "aspect_rows_written": 0}
     with conn.cursor() as cur:
         cur.execute("SELECT aspect_name, aspect_key FROM dw.dim_aspect")
@@ -98,53 +139,49 @@ def score_reviews(
             (model_name, model_version, trained_at),
         )
         model_key = cur.fetchone()[0]
-        cur.execute(
-            """
-            SELECT c.review_key, c.text, f.time_key, f.platform_key
-            FROM clean.review_text c
-            JOIN dw.fact_review f USING (review_key)
-            WHERE c.text IS NOT NULL AND btrim(c.text) <> ''
-            ORDER BY c.review_key
-            """
-        )
-        reviews = cur.fetchall()
+        reviews = _load_reviews(cur, limit)
         stats["reviews_read"] = len(reviews)
 
-        for review_key, text, time_key, platform_key in reviews:
-            predictions = _validate_predictions(scorer(text))
-            if replace_existing:
-                cur.execute("DELETE FROM dw.fact_review_aspect WHERE review_key = %s", (review_key,))
-            if predictions:
-                stats["reviews_with_aspects"] += 1
-            for item in predictions:
-                aspect_key = aspect_keys[item["aspect_name"].casefold()]
-                cur.execute(
-                    """
-                    INSERT INTO dw.fact_review_aspect AS existing
-                        (review_key, aspect_key, time_key, platform_key, model_key,
-                         sentiment_label, sentiment_score, confidence)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (review_key, aspect_key) DO UPDATE SET
-                        time_key = EXCLUDED.time_key,
-                        platform_key = EXCLUDED.platform_key,
-                        model_key = EXCLUDED.model_key,
-                        sentiment_label = EXCLUDED.sentiment_label,
-                        sentiment_score = EXCLUDED.sentiment_score,
-                        confidence = EXCLUDED.confidence
-                    WHERE existing.model_key = EXCLUDED.model_key
-                    """,
-                    (
-                        review_key,
-                        aspect_key,
-                        time_key,
-                        platform_key,
-                        model_key,
-                        item["sentiment_label"],
-                        item["sentiment_score"],
-                        item["confidence"],
-                    ),
-                )
-                stats["aspect_rows_written"] += cur.rowcount
+        for start in range(0, len(reviews), batch_size):
+            review_batch = reviews[start : start + batch_size]
+            predictions_by_review = _predict_batch(scorer, [row[1] for row in review_batch], batch_size)
+            for (review_key, _, time_key, platform_key), predictions in zip(review_batch, predictions_by_review):
+                predictions = _validate_predictions(predictions)
+                if replace_existing:
+                    cur.execute("DELETE FROM dw.fact_review_aspect WHERE review_key = %s", (review_key,))
+                if predictions:
+                    stats["reviews_with_aspects"] += 1
+                for item in predictions:
+                    aspect_key = aspect_keys[item["aspect_name"].casefold()]
+                    cur.execute(
+                        """
+                        INSERT INTO dw.fact_review_aspect AS existing
+                            (review_key, aspect_key, time_key, platform_key, model_key,
+                             sentiment_label, sentiment_score, confidence)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (review_key, aspect_key) DO UPDATE SET
+                            time_key = EXCLUDED.time_key,
+                            platform_key = EXCLUDED.platform_key,
+                            model_key = EXCLUDED.model_key,
+                            sentiment_label = EXCLUDED.sentiment_label,
+                            sentiment_score = EXCLUDED.sentiment_score,
+                            confidence = EXCLUDED.confidence
+                        WHERE existing.model_key = EXCLUDED.model_key
+                        """,
+                        (
+                            review_key,
+                            aspect_key,
+                            time_key,
+                            platform_key,
+                            model_key,
+                            item["sentiment_label"],
+                            item["sentiment_score"],
+                            item["confidence"],
+                        ),
+                    )
+                    stats["aspect_rows_written"] += cur.rowcount
+            if progress is not None:
+                progress(start + len(review_batch), len(reviews))
     return stats
 
 
@@ -154,6 +191,8 @@ def main() -> int:
     parser.add_argument("--model-name", default=None)
     parser.add_argument("--model-version", default="v1")
     parser.add_argument("--trained-at", type=date.fromisoformat, default=None)
+    parser.add_argument("--limit", type=int, help="Chỉ chấm N đánh giá đầu tiên (dùng để chạy thử).")
+    parser.add_argument("--batch-size", type=int, default=32, help="Số đánh giá mỗi lượt dự đoán M2.")
     parser.add_argument(
         "--replace-existing",
         action="store_true",
@@ -162,6 +201,10 @@ def main() -> int:
     args = parser.parse_args()
     scorer = load_scorer(args.scorer)
     model_name = args.model_name or ("M2" if args.scorer else "TA3_keyword_baseline")
+
+    def log_progress(done: int, total: int) -> None:
+        print(f"Đã chấm và nạp {done}/{total} đánh giá.", flush=True)
+
     with connect() as conn:
         stats = score_reviews(
             conn,
@@ -170,6 +213,9 @@ def main() -> int:
             model_version=args.model_version,
             trained_at=args.trained_at,
             replace_existing=args.replace_existing,
+            limit=args.limit,
+            batch_size=args.batch_size,
+            progress=log_progress,
         )
     print(
         f"Đã đọc {stats['reviews_read']} đánh giá, có khía cạnh ở {stats['reviews_with_aspects']} đánh giá, "
