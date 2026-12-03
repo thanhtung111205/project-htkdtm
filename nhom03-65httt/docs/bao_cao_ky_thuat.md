@@ -12,12 +12,12 @@
 | 4. ETL | Ngọc Anh (chi tiết), Tùng (tóm tắt) | Khung |
 | 5. Kho dữ liệu và OLAP | Ngọc Anh | Có ở `erd.md`, `olap.md` |
 | 6. Mô hình AI và thí nghiệm | Tùng (M1, E1), Thái Anh (M2), Ngọc Anh (M3, E4), Hoàng Anh (E3) | Một phần |
-| 7. Trả lời Q1–Q6 | Tùng | Q1, Q4, Q5, Q6 có số; Q2, Q3 chờ M2 |
+| 7. Trả lời Q1–Q6 | Tùng | Q1–Q6 có số; Q2, Q3 lấy từ SQL M2 (xem ghi chú phạm vi dữ liệu ở mục 6.2) |
 | 8. Khuyến nghị hành động | Tùng và Hưng (G15) | Khung |
 | 9. Kiểm tra khả thi dữ liệu | Tùng | Xong |
-| 10. Hạn chế | Cả nhóm | Phần Tùng xong; chờ M2, dashboard, website |
+| 10. Hạn chế | Cả nhóm | Phần Tùng xong; M2 đã chạy trên kho khôi phục (xem giới hạn ở mục 6.2); chờ dashboard, website |
 | 11. Hướng dẫn sử dụng | Hoàng Anh | ⏳ |
-| 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12; chờ D2, D4, D8 |
+| 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12; cập nhật D2 ngày 03/12 trên kho khôi phục; chờ D4, D8 |
 
 ---
 
@@ -35,7 +35,7 @@
 | F2 | Nhập CSV/Excel dự phòng | Thu thập | ✅ `src/etl/import_manual.py`, xem `docs/nhap_du_lieu_du_phong.md` |
 | F3 | ETL làm sạch, loại trùng, ẩn danh, ghi nhật ký chất lượng | ETL | ✅ |
 | F4 | Kho galaxy schema hỗ trợ OLAP | Kho | ✅ |
-| F5 | Cảm xúc 3 lớp (M1), theo khía cạnh (M2), dự báo (M3), phát hiện bất thường | AI | M1 ✅ (42.425 đánh giá đã chấm), M3 ✅, bất thường ✅; M2 đã huấn luyện, ⏳ chưa nạp vào kho (Thái Anh, 03/12) |
+| F5 | Cảm xúc 3 lớp (M1), theo khía cạnh (M2), dự báo (M3), phát hiện bất thường | AI | M1 ✅ (42.425 đánh giá đã chấm), M3 ✅, bất thường ✅; M2 ✅ trên 34.108 đánh giá hiện có trong kho khôi phục (Thái Anh, 03/12; xem giới hạn dữ liệu ở mục 6.2) |
 | F6 | 6 dashboard Superset nhúng website | BI | 6/6 nhúng bằng guest token, 5/6 có biểu đồ (32 biểu đồ, đều xem được bằng tài khoản khách); ⏳ dashboard 3 Khía cạnh (Hưng, 04/12) |
 | F7 | Cảnh báo và khuyến nghị tự sinh, email qua n8n | Cảnh báo | ✅ Cảnh báo N4 và khuyến nghị theo cảnh báo; ⏳ bảng khuyến nghị tự sinh từ M2, M3 (Hưng, 05/12) |
 | F8 | Website đăng nhập, 2 vai trò, nút "Cập nhật dữ liệu" | Website | ✅ Đăng nhập JWT, 2 vai trò, nút cập nhật, theo dõi nền tảng; ⏳ đăng ký, quản lý nguồn và sự kiện (Hoàng Anh, 05/12) |
@@ -226,7 +226,19 @@ Tập vàng người gán gồm **1.144 dòng**, 5 người gán. Độ đồng 
 
 ### 6.2. M2 – ABSA (Thái Anh)
 
-⏳ **CẦN BỔ SUNG (Thái Anh, 10/12):** F1 theo từng khía cạnh so với baseline luật từ khóa. Bảng `dw.fact_review_aspect` hiện còn trống.
+M2 PhoBERT đạt **macro-F1 0,8022** về nhận diện hiện diện khía cạnh trên tập vàng người gán; baseline luật từ khóa đạt **0,5027** trên cùng mẫu. Các dòng có bất đồng về hiện diện được loại riêng theo từng khía cạnh. Đây là F1 hiện diện, không đo độ đúng của sắc thái cảm xúc theo khía cạnh.
+
+| Khía cạnh | N tập vàng | M2 PhoBERT | Baseline từ khóa |
+|---|---:|---:|---:|
+| Technical (Kỹ thuật) | 1.135 | **0,8277** | 0,5968 |
+| Academic (Học thuật) | 1.140 | **0,7704** | 0,3229 |
+| Customer Service (CSKH) | 1.142 | **0,7520** | 0,5657 |
+| Pricing (Giá) | 1.141 | **0,8588** | 0,5254 |
+| **Macro (4 khía cạnh)** | — | **0,8022** | 0,5027 |
+
+Nguồn: `data/ml/m2_phobert_human_gold.json` (`human_gold_presence`), đánh giá trên 1.144 đánh giá có nhãn người đồng thuận. M2 vượt baseline ở cả bốn khía cạnh.
+
+Trên kho hiện khôi phục được, SQL ngày 03/12/2026 đếm **34.108/34.108** đánh giá có văn bản đã chấm; M2 sinh **20.111** lượt khía cạnh trên **17.725** đánh giá (**51,97%** độ phủ). Kiểm tra SQL ghi nhận **0** khóa đánh giá mồ côi và **0** dòng nhãn/điểm sai miền. Lưu ý: kho Docker hiện được dựng từ bản sao lưu và CSV sẵn có trên máy; số liệu kho trước đó ghi **42.425** đánh giá. Vì vậy, Q2–Q3 dưới đây mô tả 34.108 đánh giá đang có và cần chạy bù khi khôi phục được snapshot đầy đủ.
 
 ### 6.3. M3 – Dự báo và E4 (Ngọc Anh)
 
@@ -304,11 +316,25 @@ Quy ước:
 
 ### Q2. Khía cạnh nào gây phản hồi tiêu cực nhiều nhất?
 
-⏳ **CHỜ M2 (Thái Anh, 10/12).** Cần `dw.fact_review_aspect` để tính tỷ lệ tiêu cực theo khía cạnh. Ước lượng từ khóa ở đề cương chỉ mang tính tham khảo: học thuật khoảng 41%, giá 16%, kỹ thuật 15%, chăm sóc khách hàng 3% số đánh giá có nhắc tới.
+Theo tỷ lệ nhãn tiêu cực trên tổng lượt nhắc, **Customer Service** cao nhất với **97,38% (705/724)**; tiếp theo là Technical **94,32% (5.942/6.300)**, Pricing **75,69% (2.263/2.990)** và Academic **17,27% (1.744/10.097)**. Nếu xét số lượt tiêu cực tuyệt đối, Technical nhiều nhất với 5.942 lượt do có nhiều lượt nhắc hơn. Các tỷ lệ là kết quả nhãn M2, không phải kết luận nhân quả.
 
 ### Q3. Mỗi nền tảng mạnh và yếu ở khía cạnh nào so với đối thủ?
 
-⏳ **CHỜ M2 (Thái Anh, 10/12).** Sẽ trình bày bằng heatmap nền tảng × khía cạnh (dashboard "So sánh nền tảng").
+Heatmap tỷ lệ tiêu cực theo nền tảng × khía cạnh (số trong ngoặc là lượt nhắc; SQL ở Phụ lục A). Màu: 🟩 dưới 20%; 🟨 20–39,99%; 🟧 40–59,99%; 🟥 từ 60% trở lên.
+
+| Nền tảng | Academic | Customer Service | Pricing | Technical | Mạnh nhất (tỷ lệ thấp nhất) | Cần cải thiện (tỷ lệ cao nhất) |
+|---|---:|---:|---:|---:|---|---|
+| Busuu | 🟩 7,91% (834) | 🟥 100,00% (27) | 🟧 59,52% (336) | 🟥 89,30% (243) | Academic 7,91% | Customer Service 100,00% |
+| Duolingo | 🟩 16,96% (3.201) | 🟥 97,01% (67) | 🟥 79,03% (434) | 🟥 95,40% (1.304) | Academic 16,96% | Customer Service 97,01% |
+| ELSA Speak | 🟨 23,83% (873) | 🟥 98,39% (124) | 🟥 88,03% (635) | 🟥 96,43% (1.036) | Academic 23,83% | Customer Service 98,39% |
+| HOCMAI | 🟩 19,91% (683) | 🟥 96,77% (62) | 🟧 56,97% (251) | 🟥 92,40% (961) | Academic 19,91% | Customer Service 96,77% |
+| Khan Academy | 🟨 31,52% (441) | 🟥 100,00% (9) | 🟨 36,36% (44) | 🟥 94,84% (252) | Academic 31,52% | Customer Service 100,00% |
+| Monkey Junior | 🟩 16,29% (847) | 🟥 100,00% (87) | 🟥 90,21% (327) | 🟥 95,77% (710) | Academic 16,29% | Customer Service 100,00% |
+| Memrise | 🟩 10,45% (1.139) | 🟥 100,00% (20) | 🟥 60,37% (217) | 🟥 89,02% (337) | Academic 10,45% | Customer Service 100,00% |
+| Quizlet | 🟩 12,97% (1.010) | 🟥 97,78% (45) | 🟥 77,11% (463) | 🟥 90,98% (521) | Academic 12,97% | Customer Service 97,78% |
+| Vuihoc | 🟨 24,70% (1.069) | 🟥 95,76% (283) | 🟥 77,39% (283) | 🟥 96,26% (936) | Academic 24,70% | Customer Service 95,76% |
+
+Academic có tỷ lệ tiêu cực thấp nhất ở cả 9 nền tảng (**7,91–31,52%**); Customer Service cao nhất ở cả 9 (**95,76–100,00%**). Lượt nhắc Customer Service theo nền tảng chỉ từ **9 đến 283**, nên các ô có mẫu nhỏ cần được xem thận trọng. Đây là so sánh tương đối trong kết quả M2, không phải đánh giá chất lượng tổng thể của ứng dụng.
 
 ### Q4. Cảm xúc thay đổi thế nào sau cập nhật, khuyến mãi, mùa thi?
 
@@ -410,11 +436,11 @@ Tỷ lệ lệch pha theo nền tảng (từ 4 sao trở lên nhưng nhãn tiêu
 
 ⏳ **CẦN BỔ SUNG (Tùng và Hưng, 10/12):** 6 khuyến nghị theo mẫu "insight, số liệu dẫn chứng, ai làm, làm gì". Ứng viên rút từ mục 7:
 
-1. **Quizlet:** SI giảm từ 51,7 xuống 23,0 trong năm, cần tìm nguyên nhân (chờ M2 tách khía cạnh).
+1. **Quizlet:** SI giảm từ 51,7 xuống 23,0 trong năm; M2 ghi nhận tỷ lệ tiêu cực 97,78% ở Customer Service (45 lượt), 90,98% ở Technical (521) và 77,11% ở Pricing (463). Cần rà soát nội dung các nhóm này.
 2. **Vuihoc và ELSA:** đặt cổng kiểm tra trước phát hành, vì nhiều bản cập nhật làm SI giảm hơn 35 điểm trong 30 ngày.
 3. **Đọc các đánh giá sao cao nhưng nội dung tiêu cực:** 1.569 đánh giá này dễ bị bỏ sót nếu chỉ theo dõi số sao.
 4. **HOCMAI:** SI −61,9 và ứng dụng iOS đã ngừng phát hành (mục 9), cần đánh giá lại kênh di động.
-5. ⏳ Khuyến nghị theo khía cạnh (chờ M2).
+5. ⏳ Tùng và Hưng hoàn thiện khuyến nghị theo khía cạnh dựa trên kết quả M2 ở mục 7.
 6. ⏳ Khuyến nghị theo cảnh báo mất tỷ trọng (chờ G25).
 
 ---
@@ -505,7 +531,7 @@ GROUP BY 1 ORDER BY 1;
 | macro-F1 ABSA (trung bình 4 khía cạnh) | 0,60 | 0,65 | 0,70 | **0,802** (hiện diện khía cạnh, trên 1.144 dòng tập vàng) | Mở rộng, xem ghi chú |
 | Dự báo so với baseline (MAE) | Báo cáo trung thực | Tốt hơn baseline | Tốt hơn có ý nghĩa | SI: M3 **13,65** so với trung bình trượt 3 kỳ 13,84; chênh lệch nhỏ trên 116 điểm kiểm định | Tối thiểu |
 | Pipeline tự chạy liên tục | 3 ngày | 7 ngày | 14 ngày | **7 ngày liên tiếp** (25/11 đến 01/12), mỗi ngày có ít nhất một vòng thành công | Mục tiêu |
-| Dashboard nhúng vào website | 4 | 6 | 6 kèm phân quyền chi tiết | **5** có biểu đồ (6 đã nhúng; dashboard 3 chờ M2) | Tối thiểu; lên Mục tiêu sau D4 |
+| Dashboard nhúng vào website | 4 | 6 | 6 kèm phân quyền chi tiết | **5** có biểu đồ (6 đã nhúng; dashboard 3 Khía cạnh chưa có biểu đồ) | Tối thiểu; lên Mục tiêu sau D4 |
 | Chatbot trả lời đúng bộ 10 câu mẫu | 6/10 | 8/10 | 10/10 | ⏳ chấm ngày 05/12 | Chưa đo |
 
 **Ghi chú:**
@@ -526,4 +552,87 @@ SELECT platform_name, count(*) FROM dw.v_platform_month GROUP BY 1;
 -- Ngày có vòng chạy thành công
 SELECT (started_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date, string_agg(DISTINCT status, ',')
 FROM dw.etl_run_log WHERE step = 'collect' GROUP BY 1 ORDER BY 1;
+```
+
+## Phụ lục A. SQL kiểm tra kết quả M2 (Q2, Q3)
+
+Chạy trên PostgreSQL sau khi hoàn tất D2. Các truy vấn giới hạn kết quả vào `M2_phobert`, phiên bản `v1`.
+
+```sql
+-- Coverage: số đánh giá có ít nhất một khía cạnh / tổng đánh giá.
+WITH m2_reviews AS (
+    SELECT DISTINCT ra.review_key
+    FROM dw.fact_review_aspect ra
+    JOIN dw.dim_model m ON m.model_key = ra.model_key
+    WHERE m.model_name = 'M2_phobert' AND m.model_version = 'v1'
+)
+SELECT count(DISTINCT f.review_key) AS total_reviews,
+       count(DISTINCT mr.review_key) AS reviews_with_aspect,
+       round(100.0 * count(DISTINCT mr.review_key)
+             / nullif(count(DISTINCT f.review_key), 0), 2) AS coverage_pct
+FROM dw.fact_review f
+LEFT JOIN m2_reviews mr ON mr.review_key = f.review_key;
+
+-- Tổng số dòng fact của M2.
+SELECT count(*) AS aspect_rows
+FROM dw.fact_review_aspect ra
+JOIN dw.dim_model m ON m.model_key = ra.model_key
+WHERE m.model_name = 'M2_phobert' AND m.model_version = 'v1';
+
+-- Phân bố số lượt nhắc theo khía cạnh và nhãn.
+SELECT a.aspect_name, ra.sentiment_label, count(*) AS mentions
+FROM dw.fact_review_aspect ra
+JOIN dw.dim_aspect a ON a.aspect_key = ra.aspect_key
+JOIN dw.dim_model m ON m.model_key = ra.model_key
+WHERE m.model_name = 'M2_phobert' AND m.model_version = 'v1'
+GROUP BY a.aspect_name, ra.sentiment_label
+ORDER BY a.aspect_name, ra.sentiment_label;
+
+-- Q2: tỷ lệ tiêu cực trên tổng lượt nhắc của mỗi khía cạnh.
+SELECT a.aspect_name,
+       count(*) AS mentions,
+       count(*) FILTER (WHERE ra.sentiment_label = 'tieu_cuc') AS negative_mentions,
+       round(100.0 * count(*) FILTER (WHERE ra.sentiment_label = 'tieu_cuc')
+             / nullif(count(*), 0), 2) AS negative_rate_pct
+FROM dw.fact_review_aspect ra
+JOIN dw.dim_aspect a ON a.aspect_key = ra.aspect_key
+JOIN dw.dim_model m ON m.model_key = ra.model_key
+WHERE m.model_name = 'M2_phobert' AND m.model_version = 'v1'
+GROUP BY a.aspect_name
+ORDER BY negative_rate_pct DESC, a.aspect_name;
+
+-- Q3: dữ liệu heatmap nền tảng × khía cạnh (negative_rate_pct).
+SELECT p.platform_name,
+       a.aspect_name,
+       count(*) AS mentions,
+       count(*) FILTER (WHERE ra.sentiment_label = 'tieu_cuc') AS negative_mentions,
+       round(100.0 * count(*) FILTER (WHERE ra.sentiment_label = 'tieu_cuc')
+             / nullif(count(*), 0), 2) AS negative_rate_pct
+FROM dw.fact_review_aspect ra
+JOIN dw.dim_platform p ON p.platform_key = ra.platform_key
+JOIN dw.dim_aspect a ON a.aspect_key = ra.aspect_key
+JOIN dw.dim_model m ON m.model_key = ra.model_key
+WHERE m.model_name = 'M2_phobert' AND m.model_version = 'v1'
+GROUP BY p.platform_name, a.aspect_name
+ORDER BY p.platform_name, a.aspect_name;
+
+-- Kiểm tra độc lập khóa ngoại review_key (kỳ vọng 0).
+SELECT count(*) AS orphan_rows
+FROM dw.fact_review_aspect ra
+LEFT JOIN dw.fact_review f ON f.review_key = ra.review_key
+WHERE f.review_key IS NULL;
+
+-- Kiểm tra miền giá trị nhãn, điểm và confidence của M2 (kỳ vọng 0 dòng lỗi).
+SELECT count(*) AS invalid_rows
+FROM dw.fact_review_aspect ra
+JOIN dw.dim_aspect a ON a.aspect_key = ra.aspect_key
+JOIN dw.dim_model m ON m.model_key = ra.model_key
+WHERE m.model_name = 'M2_phobert' AND m.model_version = 'v1'
+  AND (a.aspect_name NOT IN ('Technical', 'Academic', 'Customer Service', 'Pricing')
+       OR ra.sentiment_label IS NULL
+       OR ra.sentiment_label NOT IN ('tich_cuc', 'trung_tinh', 'tieu_cuc')
+       OR ra.sentiment_score IS NULL
+       OR ra.sentiment_score NOT BETWEEN -1 AND 1
+       OR ra.confidence IS NULL
+       OR ra.confidence NOT BETWEEN 0 AND 1);
 ```
