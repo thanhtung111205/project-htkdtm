@@ -1,0 +1,62 @@
+slice_name: "Kh\xEDa c\u1EA1nh: t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c theo th\xE1ng"
+description: "T\u1EEB 01/2024. \u0110\u1EA7u ra M2; xem h\u1EA1n ch\u1EBF theo kh\xED\
+  a c\u1EA1nh trong b\xE1o c\xE1o m\u1EE5c 6.2."
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_line
+params:
+  datasource: 19__table
+  viz_type: echarts_timeseries_line
+  slice_id: 53
+  x_axis: month_start
+  time_grain_sqla: P1M
+  metrics:
+  - ty_le_tieu_cuc
+  groupby:
+  - aspect_name
+  adhoc_filters:
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: '2024-01-01 : '
+    expressionType: SIMPLE
+  row_limit: 10000
+  order_desc: true
+  seriesType: line
+  show_legend: true
+  legendOrientation: top
+  y_axis_format: .0%
+  x_axis_time_format: smart_date
+  rich_tooltip: true
+  color_scheme: supersetColors
+  markerSize: 4
+  truncateXAxis: true
+  y_axis_bounds:
+  - 0
+  - 1
+  dashboards:
+  - 1
+query_context: '{"datasource": {"id": 19, "type": "table"}, "force": false, "queries":
+  [{"filters": [{"col": "month_start", "op": "TEMPORAL_RANGE", "val": "2024-01-01
+  : "}], "extras": {"time_grain_sqla": "P1M", "having": "", "where": ""}, "columns":
+  [{"timeGrain": "P1M", "columnType": "BASE_AXIS", "sqlExpression": "month_start",
+  "label": "month_start", "expressionType": "SQL"}, "aspect_name"], "series_columns":
+  ["aspect_name"], "metrics": ["ty_le_tieu_cuc"], "orderby": [["ty_le_tieu_cuc", false]],
+  "row_limit": 10000, "order_desc": true, "post_processing": [{"operation": "pivot",
+  "options": {"index": ["month_start"], "columns": ["aspect_name"], "aggregates":
+  {"ty_le_tieu_cuc": {"operator": "mean"}}, "drop_missing_columns": false}}, {"operation":
+  "flatten"}], "annotation_layers": [], "series_limit": 0, "url_params": {}, "custom_params":
+  {}, "custom_form_data": {}, "applied_time_extras": {}}], "form_data": {"datasource":
+  "19__table", "viz_type": "echarts_timeseries_line", "slice_id": 53, "x_axis": "month_start",
+  "time_grain_sqla": "P1M", "metrics": ["ty_le_tieu_cuc"], "groupby": ["aspect_name"],
+  "adhoc_filters": [{"clause": "WHERE", "subject": "month_start", "operator": "TEMPORAL_RANGE",
+  "comparator": "2024-01-01 : ", "expressionType": "SIMPLE"}], "row_limit": 10000,
+  "order_desc": true, "seriesType": "line", "show_legend": true, "legendOrientation":
+  "top", "y_axis_format": ".0%", "x_axis_time_format": "smart_date", "rich_tooltip":
+  true, "color_scheme": "supersetColors", "markerSize": 4, "truncateXAxis": true,
+  "y_axis_bounds": [0, 1], "dashboards": [1], "force": false, "result_format": "json",
+  "result_type": "full"}, "result_format": "json", "result_type": "full"}'
+cache_timeout: null
+uuid: 7c52f2c9-0110-4f75-be8c-8ac5a67dd534
+version: 1.0.0
+dataset_uuid: 6af709aa-37a8-4cbf-b323-6d34060fc046

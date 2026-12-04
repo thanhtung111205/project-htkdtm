@@ -1,0 +1,125 @@
+table_name: ds_khia_canh_thang
+main_dttm_col: month_start
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: eduvision
+schema: dw
+sql: "SELECT date_trunc('month', t.full_date)::date AS month_start,\n       p.platform_group,\
+  \ p.platform_name, a.aspect_name,\n       count(*)::int AS luot_nhac,\n       (count(*)\
+  \ FILTER (WHERE ra.sentiment_label = 'tieu_cuc'))::int AS luot_tieu_cuc\nFROM dw.fact_review_aspect\
+  \ ra\nJOIN dw.dim_time t ON t.time_key = ra.time_key\nJOIN dw.dim_platform p ON\
+  \ p.platform_key = ra.platform_key\nJOIN dw.dim_aspect a ON a.aspect_key = ra.aspect_key\n\
+  GROUP BY 1, 2, 3, 4"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 6af709aa-37a8-4cbf-b323-6d34060fc046
+metrics:
+- metric_name: ty_le_tieu_cuc
+  verbose_name: "T\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c"
+  metric_type: null
+  expression: SUM(luot_tieu_cuc)::numeric / NULLIF(SUM(luot_nhac), 0)
+  description: null
+  d3format: .1%
+  currency: null
+  extra: null
+  warning_text: null
+- metric_name: so_luot_nhac
+  verbose_name: "S\u1ED1 l\u01B0\u1EE3t nh\u1EAFc"
+  metric_type: null
+  expression: SUM(luot_nhac)
+  description: null
+  d3format: ',d'
+  currency: null
+  extra: null
+  warning_text: null
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: month_start
+  verbose_name: null
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: luot_tieu_cuc
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: luot_nhac
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: aspect_name
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: platform_name
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: platform_group
+  verbose_name: null
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: b9b4c951-fb60-4dba-9a86-da534c01705e

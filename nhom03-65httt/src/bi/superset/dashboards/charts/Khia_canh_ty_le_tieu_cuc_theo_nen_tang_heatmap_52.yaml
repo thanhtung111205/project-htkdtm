@@ -1,0 +1,63 @@
+slice_name: "Kh\xEDa c\u1EA1nh: t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c theo n\u1EC1n t\u1EA3\
+  ng (heatmap)"
+description: "\xD4 c\xE0ng \u0111\u1EADm th\xEC l\u01B0\u1EE3t nh\u1EAFc kh\xEDa c\u1EA1\
+  nh \u0111\xF3 c\xE0ng hay b\u1ECB M2 d\u1EF1 \u0111o\xE1n ti\xEAu c\u1EF1c. Ch\u1EC9\
+  \ c\u1ED9t Academic \u0111\u1EE7 tin c\u1EADy \u0111\u1EC3 so s\xE1nh; Technical\
+  \ v\xE0 Customer Service b\u1ECB \u0111\u1EA9y cao."
+certified_by: null
+certification_details: null
+viz_type: heatmap_v2
+params:
+  datasource: 19__table
+  viz_type: heatmap_v2
+  slice_id: 52
+  x_axis: aspect_name
+  groupby: platform_name
+  metric: ty_le_tieu_cuc
+  adhoc_filters:
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  row_limit: 10000
+  sort_x_axis: alpha_asc
+  sort_y_axis: alpha_asc
+  normalize_across: heatmap
+  legend_type: continuous
+  linear_color_scheme: oranges
+  xscale_interval: -1
+  yscale_interval: -1
+  left_margin: auto
+  bottom_margin: auto
+  value_bounds:
+  - null
+  - null
+  y_axis_format: .1%
+  show_legend: true
+  show_values: true
+  show_percentage: false
+  dashboards:
+  - 1
+query_context: '{"datasource": {"id": 19, "type": "table"}, "force": false, "queries":
+  [{"filters": [{"col": "month_start", "op": "TEMPORAL_RANGE", "val": "No filter"}],
+  "extras": {"having": "", "where": ""}, "columns": [{"columnType": "BASE_AXIS", "sqlExpression":
+  "aspect_name", "label": "aspect_name", "expressionType": "SQL"}, "platform_name"],
+  "metrics": ["ty_le_tieu_cuc"], "orderby": [], "row_limit": 10000, "post_processing":
+  [{"operation": "rank", "options": {"metric": "ty_le_tieu_cuc", "group_by": null}}],
+  "annotation_layers": [], "series_limit": 0, "url_params": {}, "custom_params": {},
+  "custom_form_data": {}, "applied_time_extras": {}}], "form_data": {"datasource":
+  "19__table", "viz_type": "heatmap_v2", "slice_id": 52, "x_axis": "aspect_name",
+  "groupby": "platform_name", "metric": "ty_le_tieu_cuc", "adhoc_filters": [{"clause":
+  "WHERE", "subject": "month_start", "operator": "TEMPORAL_RANGE", "comparator": "No
+  filter", "expressionType": "SIMPLE"}], "row_limit": 10000, "sort_x_axis": "alpha_asc",
+  "sort_y_axis": "alpha_asc", "normalize_across": "heatmap", "legend_type": "continuous",
+  "linear_color_scheme": "oranges", "xscale_interval": -1, "yscale_interval": -1,
+  "left_margin": "auto", "bottom_margin": "auto", "value_bounds": [null, null], "y_axis_format":
+  ".1%", "show_legend": true, "show_values": true, "show_percentage": false, "dashboards":
+  [1], "force": false, "result_format": "json", "result_type": "full"}, "result_format":
+  "json", "result_type": "full"}'
+cache_timeout: null
+uuid: 58f371f6-c543-4b7b-8e05-8c9b1e7f948b
+version: 1.0.0
+dataset_uuid: 6af709aa-37a8-4cbf-b323-6d34060fc046
