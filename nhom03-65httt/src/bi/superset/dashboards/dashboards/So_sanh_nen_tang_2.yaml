@@ -16,6 +16,8 @@ position:
   GRID_ID:
     children:
     - ROW-dash-2
+    - ROW-d12-34
+    - ROW-d12-35
     id: GRID_ID
     parents:
     - ROOT_ID
@@ -79,6 +81,56 @@ position:
     - GRID_ID
     - ROW-dash-2
     type: CHART
+  ROW-d12-34:
+    children:
+    - CHART-d12-34
+    id: ROW-d12-34
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-d12-34:
+    children: []
+    id: CHART-d12-34
+    meta:
+      chartId: 34
+      uuid: ee2c4432-accd-48b6-8632-5f39775ca5f1
+      height: 60
+      sliceName: "\u0110\xE1nh gi\xE1 theo n\u1EC1n t\u1EA3ng (l\u1ECDc ng\xF4n ng\u1EEF\
+        , phi\xEAn b\u1EA3n)"
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-d12-34
+    type: CHART
+  ROW-d12-35:
+    children:
+    - CHART-d12-35
+    id: ROW-d12-35
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-d12-35:
+    children: []
+    id: CHART-d12-35
+    meta:
+      chartId: 35
+      uuid: 87f4b6ee-ac73-439a-8f27-4ea69ccf7697
+      height: 60
+      sliceName: "So s\xE1nh ti\u1EBFng Vi\u1EC7t v\xE0 ng\xF4n ng\u1EEF kh\xE1c theo\
+        \ nh\xF3m n\u1EC1n t\u1EA3ng"
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-d12-35
+    type: CHART
 metadata:
   chart_configuration: {}
   global_chart_configuration:
@@ -117,7 +169,9 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded: []
+      excluded:
+      - 34
+      - 35
     type: NATIVE_FILTER
     description: ''
     chartsInScope:
@@ -146,7 +200,9 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded: []
+      excluded:
+      - 34
+      - 35
     type: NATIVE_FILTER
     description: ''
     chartsInScope:
@@ -175,12 +231,75 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded: []
+      excluded:
+      - 34
+      - 35
     type: NATIVE_FILTER
     description: ''
     chartsInScope:
     - 10
     - 11
     - 12
+    tabsInScope: []
+  - id: NATIVE_FILTER-LANG-D12
+    name: "Ng\xF4n ng\u1EEF"
+    filterType: filter_select
+    description: "Ng\xF4n ng\u1EEF \u0111\xE1nh gi\xE1: vi (ti\u1EBFng Vi\u1EC7t)\
+      \ ho\u1EB7c other. Ch\u1EC9 \xE1p cho bi\u1EC3u \u0111\u1ED3 t\xEDnh t\u1EEB\
+      \ t\u1EEBng \u0111\xE1nh gi\xE1 (dataset v_review_filter)."
+    targets:
+    - column:
+        name: lang
+      datasetUuid: dde09b58-2cdf-4498-9022-196d4365b8bc
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 4
+      - 9
+      - 5
+    type: NATIVE_FILTER
+    tabsInScope: []
+  - id: NATIVE_FILTER-VERSION-D12
+    name: "Phi\xEAn b\u1EA3n"
+    filterType: filter_select
+    description: "Phi\xEAn b\u1EA3n \u1EE9ng d\u1EE5ng l\xFAc vi\u1EBFt \u0111\xE1\
+      nh gi\xE1 (khong_ro n\u1EBFu n\u1EC1n t\u1EA3ng kh\xF4ng cung c\u1EA5p). Ch\u1EC9\
+      \ \xE1p cho bi\u1EC3u \u0111\u1ED3 t\xEDnh t\u1EEB t\u1EEBng \u0111\xE1nh gi\xE1\
+      ."
+    targets:
+    - column:
+        name: app_version
+      datasetUuid: dde09b58-2cdf-4498-9022-196d4365b8bc
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: true
+      inverseSelection: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded:
+      - 4
+      - 9
+      - 5
+    type: NATIVE_FILTER
     tabsInScope: []
 version: 1.0.0
