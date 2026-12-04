@@ -107,3 +107,11 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 }
+
+/* Xuất PDF (X7): khi in chỉ giữ nội dung trang, bỏ thanh bên, thanh trên và các nút. */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  .peer[data-side], [data-sidebar="sidebar"], header, [data-print-hide] { display: none !important; }
+  main { padding: 0 !important; overflow: visible !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

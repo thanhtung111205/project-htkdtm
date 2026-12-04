@@ -6,6 +6,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, ResponsiveCo
 import { KpiCard, PageHeading, Panel, formatNumber, toneClass } from "@/components/shared/common"
 import { fetchKpi, fetchNewsSummary, fetchReviews, type KpiPeriod, type NewsSummary } from "@/services/api"
 import KhuyenNghiPanel from "./KhuyenNghiPanel"
+import ExportPdfButton from "@/components/shared/ExportPdfButton"
 
 const GRID = "hsl(var(--border))"
 const TICK = { fontSize: 10, fill: "hsl(var(--muted-foreground))" }
@@ -184,6 +185,7 @@ export default function TongQuanPage() {
         <div className="mb-6 flex items-center gap-2 text-xs text-muted-foreground">
           <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-600">Dữ liệu thật</span>
           <span>Số liệu đến tháng {monthLabel(latest.month)} · so với tháng {prev ? monthLabel(prev.month) : "trước"}</span>
+          <ExportPdfButton title="EduVision BI - Tổng quan" />
         </div>
       </div>
 
