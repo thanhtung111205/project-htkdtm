@@ -71,6 +71,9 @@ ASPECT_MODEL_DIR = project_root() / "models" / "m2_absa"
 ASPECT_ARGS = ("--scorer", "ml.aspects.m2_phobert_model:predict_aspects", "--model-name", "M2_phobert",
                "--model-version", "v1", "--only-new")
 ASPECT_TIMEOUT = 2 * 3600  # lần chạy đầu chấm toàn kho mất khoảng một giờ trên CPU
+# Chạy theo thứ tự: yếu tố tác động (I5) trước, vì bộ sinh khuyến nghị (D10) đọc kết quả của nó.
+RECOMMEND_SCRIPTS = (ETL_DIR.parent / "bi" / "analysis" / "yeu_to_tac_dong.py",
+                     ETL_DIR.parent / "bi" / "recommend" / "generate_recommendations.py")
 
 
 # ---------------------------------------------------------------- nhật ký và khóa chạy
@@ -263,6 +266,29 @@ def run_aspect_scoring(steps: list[dict]) -> int:
     return 1
 
 
+def run_recommendations(steps: list[dict]) -> int:
+    """Tính yếu tố tác động rồi sinh khuyến nghị (D10, I5). Gọi sau bước cảnh báo. Trả về số bước lỗi."""
+    if not all(path.is_file() for path in RECOMMEND_SCRIPTS) or importlib.util.find_spec("numpy") is None:
+        print("  bỏ qua khuyến nghị: thiếu mã hoặc numpy")
+        return 0
+    started = datetime.now(timezone.utc)
+    last = ""
+    for script in RECOMMEND_SCRIPTS:
+        done = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        tail = (done.stdout if done.returncode == 0 else done.stderr or done.stdout).strip().splitlines()
+        last = tail[-1][:300] if tail else ""
+        if done.returncode != 0:
+            _step(steps, "alert", "failed", started, input_name="khuyen_nghi", error=last or "không rõ lỗi")
+            print("  khuyến nghị (D10): LỖI", last, file=sys.stderr)
+            return 1
+    written = re.search(r"Khuyến nghị: (\d+) dòng", last)
+    _step(steps, "alert", "success", started, input_name="khuyen_nghi",
+          rows_inserted=int(written.group(1)) if written else None)
+    print(f"  khuyến nghị (D10): {last}")
+    return 0
+
+
 def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
     """Chấm M1 cho đánh giá mới, dựng lại fact_platform_period, rồi sinh cảnh báo và khuyến nghị. Trả về số bước lỗi."""
     failures = 0
@@ -315,6 +341,7 @@ def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
         failures += 1
         _step(steps, "alert", "failed", started, error=f"{type(exc).__name__}: {exc}")
         print("  cảnh báo và khuyến nghị (T7): LỖI", exc, file=sys.stderr)
+    failures += run_recommendations(steps)
     return failures
 
 

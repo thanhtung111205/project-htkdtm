@@ -17,6 +17,7 @@ src/backend
 !src/backend/app/services/anomaly.py
 # Bộ khía cạnh theo từ khóa: score_aspects.py nạp làm bộ chấm mặc định.
 !src/backend/app/services/aspects_baseline.py
-src/bi
+src/bi/superset
+src/bi/olap
 src/ml/notebooks
 src/database

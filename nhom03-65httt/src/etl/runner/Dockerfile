@@ -31,6 +31,9 @@ COPY src/backend/app/__init__.py ./src/backend/app/__init__.py
 COPY src/backend/app/services/__init__.py src/backend/app/services/anomaly.py src/backend/app/services/aspects_baseline.py ./src/backend/app/services/
 # Mã chấm M1 và M2.
 COPY src/ml ./src/ml
+# Yếu tố tác động (I5) và bộ sinh khuyến nghị (D10).
+COPY src/bi/analysis ./src/bi/analysis
+COPY src/bi/recommend ./src/bi/recommend
 
 # Chạy bằng người dùng thường, không dùng root. data/ do Compose gắn vào và cho phép ghi.
 RUN useradd --create-home --uid 10001 appuser && mkdir -p data && chown -R appuser /repo

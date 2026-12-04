@@ -92,6 +92,8 @@ def test_post_steps_skip_scoring_without_model_and_build_platform_period(conn, m
     monkeypatch.setattr(run_pipeline, "MODEL_DIR", tmp_path / "khong_co_mo_hinh")
     # M2 chạy bằng tiến trình con nên tự commit: bắt buộc tắt để kiểm thử không ghi vào kho thật.
     monkeypatch.setattr(run_pipeline, "ASPECT_MODEL_DIR", tmp_path / "khong_co_mo_hinh")
+    # Khuyến nghị chạy bằng tiến trình con nên tự commit: tắt để kiểm thử không ghi vào kho thật.
+    monkeypatch.setattr(run_pipeline, "RECOMMEND_SCRIPTS", (tmp_path / "khong_co.py",))
 
     class NoCommit:   # dùng kết nối của ca kiểm thử nhưng không cho commit, để không ghi vào CSDL thật
         def __enter__(self):
