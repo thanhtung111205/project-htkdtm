@@ -10,7 +10,10 @@ Baseline: "kỳ sau giống kỳ này" (last) và trung bình trượt 3 kỳ (m
 Thí nghiệm E4: 4 cấu hình có/không đặc trưng cảm xúc và sự kiện.
 
     python src/ml/forecast/m3_forecast.py evaluate            # in kết quả E4, lưu models/e4_results.json (ngoài Git)
-    python src/ml/forecast/m3_forecast.py write [--dry-run]   # huấn luyện cấu hình đầy đủ, ghi dw.fact_forecast
+    python src/ml/forecast/m3_forecast.py write [--dry-run] [--force]   # huấn luyện cấu hình đầy đủ, ghi dw.fact_forecast
+
+`write` chỉ huấn luyện trên các tháng đã kết thúc (tháng đang chạy mới có một phần dữ liệu nên không dùng) và chỉ chạy khi
+tháng đang chạy chưa có dự báo trong dw.fact_forecast; đã có thì thoát, không ghi gì. `--force` bỏ qua việc kiểm tra này.
 """
 
 from __future__ import annotations
@@ -54,7 +57,12 @@ class Row:
     event: list        # đặc trưng sự kiện
 
 
-def load_panel(conn) -> dict[str, list[dict]]:
+def month_start(d: date) -> date:
+    return date(d.year, d.month, 1)
+
+
+def load_panel(conn, before: date | None = None) -> dict[str, list[dict]]:
+    """Chuỗi tháng của từng nền tảng. `before`: chỉ lấy các tháng có ngày đầu tháng < before (loại tháng đang chạy)."""
     with conn.cursor() as cur:
         cur.execute(
             """
@@ -62,9 +70,10 @@ def load_panel(conn) -> dict[str, list[dict]]:
                    f.avg_rating, f.sentiment_index
             FROM dw.fact_platform_period f
             JOIN dw.dim_platform p USING (platform_key) JOIN dw.dim_time t USING (time_key)
-            WHERE f.new_review_count >= %s ORDER BY p.platform_name, t.full_date
+            WHERE f.new_review_count >= %s AND (%s::date IS NULL OR t.full_date < %s::date)
+            ORDER BY p.platform_name, t.full_date
             """,
-            (MIN_REVIEWS,),
+            (MIN_REVIEWS, before, before),
         )
         panel: dict[str, list[dict]] = {}
         for name, month, n, pos, neg, rating, si in cur.fetchall():
@@ -233,10 +242,44 @@ def write_forecasts(conn, forecasts: list[dict]) -> int:
     return len(forecasts)
 
 
+def has_forecast_for_month(conn, month: date) -> bool:
+    """Đã có dòng dự báo M3 nào cho tháng `month` (ngày đầu tháng) trong dw.fact_forecast chưa."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT 1 FROM dw.fact_forecast f
+            JOIN dw.dim_time t ON t.time_key = f.time_key
+            JOIN dw.dim_model m ON m.model_key = f.model_key
+            WHERE t.full_date = %s AND m.model_name = ANY(%s) LIMIT 1
+            """,
+            (month, list(TARGETS.values())),
+        )
+        return cur.fetchone() is not None
+
+
+def write_current_month(conn, today: date | None = None, force: bool = False) -> dict:
+    """Dự báo cho THÁNG ĐANG CHẠY, huấn luyện chỉ trên các tháng đã kết thúc. Hàm không commit.
+
+    Trả về {"status": "skipped" | "written", "month": ngày đầu tháng, "rows": số dòng ghi, "skipped_platforms": [...]}.
+    status = skipped khi tháng đang chạy đã có dự báo (trừ khi force): vòng đêm chạy nhiều lần trong tháng không ghi lại.
+    """
+    this_month = month_start(today or datetime.now(timezone.utc).date())
+    if not force and has_forecast_for_month(conn, this_month):
+        return {"status": "skipped", "month": this_month, "rows": 0, "skipped_platforms": []}
+    panel, events = load_panel(conn, before=this_month), load_events(conn)
+    long_panel = {k: v for k, v in panel.items() if len(v) >= MIN_SERIES_ROWS}
+    forecasts = build_forecasts(build_rows(long_panel, events, with_future=True))
+    # Dòng dự báo tương lai phải đúng tháng đang chạy (nền tảng thiếu dữ liệu tháng trước thì không có dự báo tháng này).
+    forecasts = [f for f in forecasts if f["actual"] is not None or f["month"] == this_month]
+    rows = write_forecasts(conn, forecasts)
+    return {"status": "written", "month": this_month, "rows": rows, "skipped_platforms": sorted(set(panel) - set(long_panel))}
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="M3 dự báo, thí nghiệm E4 và ghi fact_forecast")
     parser.add_argument("command", choices=["evaluate", "write"])
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--force", action="store_true", help="write: ghi lại dù tháng đang chạy đã có dự báo")
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -244,21 +287,23 @@ def main(argv=None) -> int:
     from common import connect
 
     with connect() as conn:
+        if args.command == "write":
+            result = write_current_month(conn, force=args.force)
+            if result["status"] == "skipped":
+                print(f"Tháng {result['month']:%Y-%m} đã có dự báo trong dw.fact_forecast, không ghi lại (dùng --force để ghi lại)")
+                return 0
+            conn.rollback() if args.dry_run else conn.commit()
+            print(f"Đã ghi {result['rows']} dòng fact_forecast{' (dry-run, hoàn tác)' if args.dry_run else ''}; "
+                  f"không dự báo do chuỗi ngắn: {', '.join(result['skipped_platforms']) or 'không có'}")
+            return 0
         panel, events = load_panel(conn), load_events(conn)
         long_panel = {k: v for k, v in panel.items() if len(v) >= MIN_SERIES_ROWS}
-        if args.command == "evaluate":
-            res = evaluate(build_rows(long_panel, events))
-            res["rows_per_platform"] = {k: len(v) for k, v in panel.items()}
-            res["events_in_dim_event"] = len(events)
-            (ROOT / "models").mkdir(exist_ok=True)
-            (ROOT / "models" / "e4_results.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
-            print(json.dumps(res, ensure_ascii=False, indent=2))
-            return 0
-        skipped = sorted(set(panel) - set(long_panel))
-        written = write_forecasts(conn, build_forecasts(build_rows(long_panel, events, with_future=True)))
-        conn.rollback() if args.dry_run else conn.commit()
-        print(f"Đã ghi {written} dòng fact_forecast{' (dry-run, hoàn tác)' if args.dry_run else ''}; "
-              f"không dự báo do chuỗi ngắn: {', '.join(skipped) or 'không có'}")
+        res = evaluate(build_rows(long_panel, events))
+        res["rows_per_platform"] = {k: len(v) for k, v in panel.items()}
+        res["events_in_dim_event"] = len(events)
+        (ROOT / "models").mkdir(exist_ok=True)
+        (ROOT / "models" / "e4_results.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0
 
 
