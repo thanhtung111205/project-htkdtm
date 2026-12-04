@@ -288,7 +288,7 @@ def main() -> int:
     model_name = args.model_name or ("M2" if args.scorer else "TA3_keyword_baseline")
 
     def log_progress(done: int, total: int) -> None:
-        print(f"Đã chấm và nạp {done}/{total} đánh giá.", flush=True)
+        print(f"Đã chấm {done}/{total} đánh giá.", flush=True)
 
     if args.only_new:
         if args.limit or args.replace_existing:

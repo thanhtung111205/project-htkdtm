@@ -238,7 +238,18 @@ M2 PhoBERT đạt **macro-F1 0,8022** về nhận diện hiện diện khía c�
 
 Nguồn: `data/ml/m2_phobert_human_gold.json` (`human_gold_presence`), đánh giá trên 1.144 đánh giá có nhãn người đồng thuận. M2 vượt baseline ở cả bốn khía cạnh.
 
-Trên kho hiện khôi phục được, SQL ngày 03/12/2026 đếm **34.108/34.108** đánh giá có văn bản đã chấm; M2 sinh **20.111** lượt khía cạnh trên **17.725** đánh giá (**51,97%** độ phủ). Kiểm tra SQL ghi nhận **0** khóa đánh giá mồ côi và **0** dòng nhãn/điểm sai miền. Lưu ý: kho Docker hiện được dựng từ bản sao lưu và CSV sẵn có trên máy; số liệu kho trước đó ghi **42.425** đánh giá. Vì vậy, Q2–Q3 dưới đây mô tả 34.108 đánh giá đang có và cần chạy bù khi khôi phục được snapshot đầy đủ.
+Độ đúng phân loại cảm xúc so với nhãn người (khác với F1 nhận diện hiện diện khía cạnh ở trên):
+
+| Khía cạnh | Độ đúng cảm xúc | Lỗi đáng chú ý |
+|---|---:|---|
+| Học thuật | 86% | — |
+| Giá | 90% | — |
+| Kỹ thuật | 91% | Sai 27/35 câu mà nhãn người là không tiêu cực |
+| CSKH | 83% | Gán tiêu cực cho cả 8/8 câu mà nhãn người là không tiêu cực |
+
+Kết quả đối chiếu cho thấy M2 chưa phân biệt được sắc thái cảm xúc CSKH; vì vậy không dùng đầu ra CSKH để kết luận khía cạnh hoặc nền tảng nào tiêu cực nhất.
+
+Trên kho khôi phục hiện đang chạy, SQL ngày 03/12/2026 đếm **34.108 dòng** đánh giá có văn bản đã chấm; M2 sinh **20.111** lượt khía cạnh trên **17.725** đánh giá (**51,97%** độ phủ). Kiểm tra SQL ghi nhận **0** khóa đánh giá mồ côi và **0** dòng nhãn/điểm sai miền. Kho đầy đủ có **43.119 dòng**; các số liệu Q2–Q3 dưới đây hiện chỉ phản ánh 34.108 dòng trên kho khôi phục và sẽ được cập nhật sau khi chạy lại trên kho đầy đủ.
 
 ### 6.3. M3 – Dự báo và E4 (Ngọc Anh)
 
@@ -316,25 +327,25 @@ Quy ước:
 
 ### Q2. Khía cạnh nào gây phản hồi tiêu cực nhiều nhất?
 
-Theo tỷ lệ nhãn tiêu cực trên tổng lượt nhắc, **Customer Service** cao nhất với **97,38% (705/724)**; tiếp theo là Technical **94,32% (5.942/6.300)**, Pricing **75,69% (2.263/2.990)** và Academic **17,27% (1.744/10.097)**. Nếu xét số lượt tiêu cực tuyệt đối, Technical nhiều nhất với 5.942 lượt do có nhiều lượt nhắc hơn. Các tỷ lệ là kết quả nhãn M2, không phải kết luận nhân quả.
+Trên kho khôi phục, đầu ra M2 ghi nhận các tỷ lệ tiêu cực: Customer Service **97,38% (705/724)**, Technical **94,32% (5.942/6.300)**, Pricing **75,69% (2.263/2.990)** và Academic **17,27% (1.744/10.097)**. Đây là nhãn dự đoán của M2. Do đối chiếu nhãn người cho thấy mô hình gán tiêu cực cả 8/8 câu CSKH không tiêu cực, chưa thể kết luận khía cạnh nào gây nhiều phản hồi tiêu cực nhất; hiện tại mô hình không phân biệt được sắc thái CSKH. Các tỷ lệ này cũng không chứng minh quan hệ nhân quả.
 
 ### Q3. Mỗi nền tảng mạnh và yếu ở khía cạnh nào so với đối thủ?
 
-Heatmap tỷ lệ tiêu cực theo nền tảng × khía cạnh (số trong ngoặc là lượt nhắc; SQL ở Phụ lục A). Màu: 🟩 dưới 20%; 🟨 20–39,99%; 🟧 40–59,99%; 🟥 từ 60% trở lên.
+Bảng dưới đây là đầu ra M2 về tỷ lệ dự đoán tiêu cực theo nền tảng × khía cạnh (số trong ngoặc là lượt nhắc; SQL ở Phụ lục A). Màu: 🟩 dưới 20%; 🟨 20–39,99%; 🟧 40–59,99%; 🟥 từ 60% trở lên. M2 gán tiêu cực cả 8/8 câu CSKH không tiêu cực trong tập đối chiếu nhãn người, nên các ô CSKH chỉ phản ánh dự đoán hiện tại và không dùng để kết luận CSKH tiêu cực nhất hay nền tảng nào yếu nhất về CSKH.
 
-| Nền tảng | Academic | Customer Service | Pricing | Technical | Mạnh nhất (tỷ lệ thấp nhất) | Cần cải thiện (tỷ lệ cao nhất) |
-|---|---:|---:|---:|---:|---|---|
-| Busuu | 🟩 7,91% (834) | 🟥 100,00% (27) | 🟧 59,52% (336) | 🟥 89,30% (243) | Academic 7,91% | Customer Service 100,00% |
-| Duolingo | 🟩 16,96% (3.201) | 🟥 97,01% (67) | 🟥 79,03% (434) | 🟥 95,40% (1.304) | Academic 16,96% | Customer Service 97,01% |
-| ELSA Speak | 🟨 23,83% (873) | 🟥 98,39% (124) | 🟥 88,03% (635) | 🟥 96,43% (1.036) | Academic 23,83% | Customer Service 98,39% |
-| HOCMAI | 🟩 19,91% (683) | 🟥 96,77% (62) | 🟧 56,97% (251) | 🟥 92,40% (961) | Academic 19,91% | Customer Service 96,77% |
-| Khan Academy | 🟨 31,52% (441) | 🟥 100,00% (9) | 🟨 36,36% (44) | 🟥 94,84% (252) | Academic 31,52% | Customer Service 100,00% |
-| Monkey Junior | 🟩 16,29% (847) | 🟥 100,00% (87) | 🟥 90,21% (327) | 🟥 95,77% (710) | Academic 16,29% | Customer Service 100,00% |
-| Memrise | 🟩 10,45% (1.139) | 🟥 100,00% (20) | 🟥 60,37% (217) | 🟥 89,02% (337) | Academic 10,45% | Customer Service 100,00% |
-| Quizlet | 🟩 12,97% (1.010) | 🟥 97,78% (45) | 🟥 77,11% (463) | 🟥 90,98% (521) | Academic 12,97% | Customer Service 97,78% |
-| Vuihoc | 🟨 24,70% (1.069) | 🟥 95,76% (283) | 🟥 77,39% (283) | 🟥 96,26% (936) | Academic 24,70% | Customer Service 95,76% |
+| Nền tảng | Academic | Customer Service | Pricing | Technical |
+|---|---:|---:|---:|---:|
+| Busuu | 🟩 7,91% (834) | 🟥 100,00% (27) | 🟧 59,52% (336) | 🟥 89,30% (243) |
+| DUOLINGO | 🟩 16,96% (3.201) | 🟥 97,01% (67) | 🟥 79,03% (434) | 🟥 95,40% (1.304) |
+| ELSA Speak | 🟨 23,83% (873) | 🟥 98,39% (124) | 🟥 88,03% (635) | 🟥 96,43% (1.036) |
+| HOCMAI | 🟩 19,91% (683) | 🟥 96,77% (62) | 🟧 56,97% (251) | 🟥 92,40% (961) |
+| Khan Academy | 🟨 31,52% (441) | 🟥 100,00% (9) | 🟨 36,36% (44) | 🟥 94,84% (252) |
+| MONKEY | 🟩 16,29% (847) | 🟥 100,00% (87) | 🟥 90,21% (327) | 🟥 95,77% (710) |
+| Memrise | 🟩 10,45% (1.139) | 🟥 100,00% (20) | 🟥 60,37% (217) | 🟥 89,02% (337) |
+| Quizlet | 🟩 12,97% (1.010) | 🟥 97,78% (45) | 🟥 77,11% (463) | 🟥 90,98% (521) |
+| VUIHOC | 🟨 24,70% (1.069) | 🟥 95,76% (283) | 🟥 77,39% (283) | 🟥 96,26% (936) |
 
-Academic có tỷ lệ tiêu cực thấp nhất ở cả 9 nền tảng (**7,91–31,52%**); Customer Service cao nhất ở cả 9 (**95,76–100,00%**). Lượt nhắc Customer Service theo nền tảng chỉ từ **9 đến 283**, nên các ô có mẫu nhỏ cần được xem thận trọng. Đây là so sánh tương đối trong kết quả M2, không phải đánh giá chất lượng tổng thể của ứng dụng.
+Ngoài CSKH, Academic có tỷ lệ dự đoán tiêu cực thấp nhất ở cả 9 nền tảng (**7,91–31,52%**) và Technical cao nhất. Mô hình hiện chưa phân biệt được sắc thái CSKH; lượt nhắc CSKH theo nền tảng chỉ từ **9 đến 283**, nên cỡ mẫu nhỏ càng hạn chế việc diễn giải. Đây là đầu ra M2 trên kho khôi phục, không phải đánh giá chất lượng tổng thể của ứng dụng; số liệu sẽ được cập nhật sau khi chạy lại kho đầy đủ.
 
 ### Q4. Cảm xúc thay đổi thế nào sau cập nhật, khuyến mãi, mùa thi?
 
