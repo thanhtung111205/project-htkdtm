@@ -1,99 +1,108 @@
-import { useEffect, useState, useCallback } from "react"
-import { AlertTriangle, ChevronLeft, ChevronRight, Search, Loader2, RefreshCw } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useSearchParams } from "react-router-dom"
+import { AlertTriangle, ChevronLeft, ChevronRight, RefreshCw, Search, SearchX, X } from "lucide-react"
 
 import { PageHeading, Panel, SelectControl, sentimentTone, toneClass } from "@/components/shared/common"
-import { fetchPlatforms, fetchReviews, type ReviewItem, type PlatformItem } from "@/services/api"
-import { aspects } from "@/services/mock-data"
+import { Skeleton } from "@/components/ui/skeleton"
+import { fetchAspectList, fetchPlatforms, fetchReviews, type ReviewItem } from "@/services/api"
+import {
+  ALL_ASPECTS,
+  ALL_PLATFORMS,
+  DEFAULT_ASPECTS,
+  EMPTY_FILTERS,
+  LANG_OPTIONS,
+  RATING_OPTIONS,
+  SENTIMENT_OPTIONS,
+  SOURCE_OPTIONS,
+  activeFilterChips,
+  filtersToApiParams,
+  filtersToSearchParams,
+  parseFilters,
+  type ReviewFilters,
+} from "@/services/review-filters"
 
 const PAGE_SIZE = 6
-const ALL_PLATFORMS = "Tất cả nền tảng"
-const ALL_SOURCES = "Tất cả nguồn"
-const ALL_SENTIMENTS = "Tất cả cảm xúc"
-const ALL_ASPECTS = "Tất cả khía cạnh"
 
-const SOURCE_OPTIONS = [
-  { label: ALL_SOURCES, value: ALL_SOURCES },
-  { label: "Google Play", value: "google_play" },
-  { label: "App Store", value: "app_store_vn" },
-  { label: "YouTube", value: "youtube" },
-]
+const dateInputClass =
+  "w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-indigo-400"
 
 export default function ReviewExplorerPage() {
-  const [query, setQuery] = useState("")
-  const [platform, setPlatform] = useState(ALL_PLATFORMS)
-  const [source, setSource] = useState(ALL_SOURCES)
-  const [sentiment, setSentiment] = useState(ALL_SENTIMENTS)
-  const [aspect, setAspect] = useState(ALL_ASPECTS)
-  const [onlyMisaligned, setOnlyMisaligned] = useState(false)
-  const [page, setPage] = useState(1)
+  // Nguồn sự thật của bộ lọc là URL: mở link từ dashboard là lọc sẵn, Back không mất bộ lọc, copy link gửi người khác.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filters = useMemo(() => parseFilters(searchParams), [searchParams])
 
-  const [availablePlatforms, setAvailablePlatforms] = useState<PlatformItem[]>([])
+  // Ô từ khóa gõ tự do, chỉ ghi vào URL khi bấm Enter hoặc rời ô để mỗi phím không sinh một bước lịch sử
+  const [queryText, setQueryText] = useState(filters.q)
+  useEffect(() => setQueryText(filters.q), [filters.q])
+
+  const [platformNames, setPlatformNames] = useState<string[]>([])
+  const [aspectOptions, setAspectOptions] = useState<string[]>([...DEFAULT_ASPECTS])
+
   const [reviews, setReviews] = useState<ReviewItem[]>([])
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [isLiveApi, setIsLiveApi] = useState(false)
 
-  // Tải danh sách nền tảng từ API
+  const updateFilters = useCallback(
+    (patch: Partial<ReviewFilters>) => {
+      // Đổi bộ lọc nào cũng về trang 1, trừ khi chính là đổi trang
+      const next = { ...filters, page: 1, ...patch }
+      setSearchParams(filtersToSearchParams(next))
+    },
+    [filters, setSearchParams]
+  )
+
+  const clearFilters = () => setSearchParams(new URLSearchParams())
+
   useEffect(() => {
     let mounted = true
     fetchPlatforms()
-      .then((data) => {
-        if (mounted) {
-          setAvailablePlatforms(data)
-        }
-      })
+      .then((data) => mounted && setPlatformNames(data.map((p) => p.name)))
       .catch(() => {
-        // Nếu lỗi, giữ danh sách rỗng, không làm sập giao diện
+        // Không có danh sách nền tảng thì ô chọn chỉ có giá trị đang chọn; trang vẫn dùng được
+      })
+    fetchAspectList()
+      .then((list) => mounted && list.length > 0 && setAspectOptions(list))
+      .catch(() => {
+        // API lỗi: giữ danh sách mặc định khai báo trong services
       })
     return () => {
       mounted = false
     }
   }, [])
 
-  // Tải dữ liệu đánh giá từ API thật
+  // Chỉ nhận kết quả của lần gọi mới nhất để bộ lọc đổi nhanh không bị kết quả cũ ghi đè
+  const requestId = useRef(0)
+  const apiKey = filtersToSearchParams(filters).toString()
+
   const loadReviews = useCallback(async () => {
+    const mine = ++requestId.current
     setIsLoading(true)
     setErrorMessage(null)
     try {
-      const res = await fetchReviews({
-        platform: platform !== ALL_PLATFORMS ? platform : undefined,
-        source: source !== ALL_SOURCES ? source : undefined,
-        sentiment: sentiment !== ALL_SENTIMENTS ? sentiment : undefined,
-        aspect: aspect !== ALL_ASPECTS ? aspect : undefined,
-        keyword: query.trim() || undefined,
-        misaligned_only: onlyMisaligned,
-        page,
-        page_size: PAGE_SIZE,
-      })
+      const res = await fetchReviews(filtersToApiParams(parseFilters(new URLSearchParams(apiKey)), PAGE_SIZE))
+      if (mine !== requestId.current) return
       setReviews(res.items)
       setTotal(res.total)
       setTotalPages(res.total_pages || 1)
-      setIsLiveApi(true)
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "Không thể tải dữ liệu đánh giá từ API."
-      )
-      setIsLiveApi(false)
+      if (mine !== requestId.current) return
+      setErrorMessage(err instanceof Error ? err.message : "Không thể tải dữ liệu đánh giá từ API.")
     } finally {
-      setIsLoading(false)
+      if (mine === requestId.current) setIsLoading(false)
     }
-  }, [platform, source, sentiment, aspect, query, onlyMisaligned, page])
-
-  // Reset về trang 1 khi thay đổi điều kiện lọc
-  useEffect(() => {
-    setPage(1)
-  }, [query, platform, source, sentiment, aspect, onlyMisaligned])
+  }, [apiKey])
 
   useEffect(() => {
-    loadReviews()
+    void loadReviews()
   }, [loadReviews])
 
-  const platformOptions = [
-    ALL_PLATFORMS,
-    ...availablePlatforms.map((p) => p.name),
-  ]
+  const chips = activeFilterChips(filters)
+  const withCurrent = (options: string[], current: string, all: string) =>
+    options.includes(current) || current === all ? options : [...options, current]
+  const platformOptions = withCurrent([ALL_PLATFORMS, ...platformNames], filters.platform, ALL_PLATFORMS)
+  const aspectSelectOptions = withCurrent([ALL_ASPECTS, ...aspectOptions], filters.aspect, ALL_ASPECTS)
 
   return (
     <>
@@ -105,23 +114,28 @@ export default function ReviewExplorerPage() {
 
       <Panel
         title="Bộ lọc đánh giá"
-        subtitle="Dùng bộ lọc để thu hẹp kết quả"
+        subtitle="Bộ lọc nằm trên địa chỉ trang: sao chép liên kết để gửi đúng kết quả cho người khác"
         action={
-          isLiveApi ? (
-            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-600">
-              API máy chủ (Live)
-            </span>
-          ) : null
+          <button
+            type="button"
+            onClick={clearFilters}
+            disabled={chips.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <X className="h-3.5 w-3.5" /> Xóa bộ lọc
+          </button>
         }
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="flex flex-col gap-1.5 text-[10px] font-medium text-muted-foreground">
             Tìm kiếm
             <div className="relative">
               <Search className="absolute left-3 top-2.5 text-muted-foreground" size={14} />
               <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                value={queryText}
+                onChange={(event) => setQueryText(event.target.value)}
+                onBlur={() => queryText.trim() !== filters.q && updateFilters({ q: queryText.trim() })}
+                onKeyDown={(event) => event.key === "Enter" && updateFilters({ q: queryText.trim() })}
                 placeholder="Từ khóa trong nội dung..."
                 className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground outline-none focus:border-indigo-400"
               />
@@ -129,78 +143,169 @@ export default function ReviewExplorerPage() {
           </label>
           <SelectControl
             label="Nền tảng"
-            value={platform}
-            onChange={setPlatform}
-            options={platformOptions.length > 1 ? platformOptions : [ALL_PLATFORMS, "ELSA Speak", "Duolingo", "Vuihoc", "HOCMAI", "Monkey Junior", "Quizlet", "Khan Academy", "Busuu", "Memrise"]}
+            value={filters.platform}
+            onChange={(platform) => updateFilters({ platform })}
+            options={platformOptions}
           />
           <SelectControl
             label="Nguồn"
-            value={source}
-            onChange={setSource}
+            value={filters.source}
+            onChange={(source) => updateFilters({ source })}
             options={SOURCE_OPTIONS}
           />
           <SelectControl
-            label="Cảm xúc"
-            value={sentiment}
-            onChange={setSentiment}
-            options={[ALL_SENTIMENTS, "Tích cực", "Trung lập", "Tiêu cực"]}
+            label="Cảm xúc (M1)"
+            value={filters.sentiment}
+            onChange={(sentiment) => updateFilters({ sentiment })}
+            options={SENTIMENT_OPTIONS}
           />
           <SelectControl
-            label="Khía cạnh"
-            value={aspect}
-            onChange={setAspect}
-            options={[ALL_ASPECTS, ...aspects]}
+            label="Khía cạnh (M2)"
+            value={filters.aspect}
+            onChange={(aspect) => updateFilters({ aspect })}
+            options={aspectSelectOptions}
           />
+          <SelectControl
+            label="Số sao"
+            value={filters.rating}
+            onChange={(rating) => updateFilters({ rating })}
+            options={RATING_OPTIONS}
+          />
+          <SelectControl
+            label="Ngôn ngữ"
+            value={filters.lang}
+            onChange={(lang) => updateFilters({ lang })}
+            options={LANG_OPTIONS}
+          />
+          <label className="flex flex-col gap-1.5 text-[10px] font-medium text-muted-foreground">
+            Phiên bản ứng dụng
+            <input
+              key={filters.version}
+              defaultValue={filters.version}
+              onBlur={(event) => event.target.value.trim() !== filters.version && updateFilters({ version: event.target.value.trim() })}
+              onKeyDown={(event) => event.key === "Enter" && updateFilters({ version: event.currentTarget.value.trim() })}
+              placeholder="Ví dụ 4.2.1"
+              className={dateInputClass}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[10px] font-medium text-muted-foreground">
+            Từ ngày
+            <input
+              type="date"
+              value={filters.from}
+              max={filters.to || undefined}
+              onChange={(event) => updateFilters({ from: event.target.value })}
+              className={dateInputClass}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[10px] font-medium text-muted-foreground">
+            Đến ngày
+            <input
+              type="date"
+              value={filters.to}
+              min={filters.from || undefined}
+              onChange={(event) => updateFilters({ to: event.target.value })}
+              className={dateInputClass}
+            />
+          </label>
         </div>
+
         <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-xs text-muted-foreground">
           <input
             type="checkbox"
-            checked={onlyMisaligned}
-            onChange={(event) => setOnlyMisaligned(event.target.checked)}
+            checked={filters.misaligned}
+            onChange={(event) => updateFilters({ misaligned: event.target.checked })}
           />
           Chỉ hiện đánh giá lệch pha (số sao và nội dung mâu thuẫn)
         </label>
+
+        {chips.length > 0 && (
+          <ul className="mt-4 flex flex-wrap gap-2" aria-label="Bộ lọc đang bật">
+            {chips.map((chip) => (
+              <li key={chip.fields.join("-")}>
+                <button
+                  type="button"
+                  onClick={() => updateFilters(Object.fromEntries(chip.fields.map((f) => [f, EMPTY_FILTERS[f]])))}
+                  aria-label={`Bỏ bộ lọc ${chip.label}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-medium text-indigo-700 transition-colors hover:bg-indigo-500/20 dark:text-indigo-300"
+                >
+                  {chip.label}
+                  <X className="h-3 w-3" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
 
       <Panel
         title="Kết quả đánh giá"
         subtitle={
-          isLoading
-            ? "Đang tải dữ liệu từ máy chủ API..."
-            : `${total} đánh giá phù hợp với bộ lọc (trang ${page}/${totalPages})`
+          errorMessage
+            ? "Không tải được kết quả"
+            : isLoading
+              ? "Đang tải dữ liệu từ máy chủ API..."
+              : `${total} đánh giá phù hợp với bộ lọc (trang ${filters.page}/${totalPages})`
         }
         className="mt-4"
       >
-        {/* Trường hợp lỗi API (HA2.3: Báo lỗi rõ, không trắng trang) */}
         {errorMessage ? (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+          <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
             <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
               <AlertTriangle className="h-5 w-5" />
             </div>
-            <h3 className="text-sm font-semibold text-foreground">Không thể kết nối API máy chủ</h3>
-            <p className="mt-1 text-xs text-muted-foreground max-w-md mx-auto">{errorMessage}</p>
+            <h3 className="text-sm font-semibold text-foreground">Không thể tải danh sách đánh giá</h3>
+            <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">{errorMessage}</p>
             <button
-              onClick={loadReviews}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted cursor-pointer transition-colors"
+              type="button"
+              onClick={() => void loadReviews()}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Thử lại
             </button>
           </div>
         ) : isLoading ? (
-          <div className="py-16 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <span>Đang truy vấn dữ liệu từ API...</span>
+          <div className="space-y-4" role="status" aria-label="Đang tải đánh giá">
+            {Array.from({ length: PAGE_SIZE }, (_, i) => (
+              <div key={i} className="flex gap-4 border-t border-border pt-4 first:border-t-0 first:pt-0">
+                <Skeleton className="h-14 flex-1" />
+                <Skeleton className="h-14 w-28" />
+                <Skeleton className="h-14 w-20" />
+              </div>
+            ))}
+          </div>
+        ) : reviews.length === 0 ? (
+          <div className="py-12 text-center">
+            <div className="mx-auto mb-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <SearchX className="h-5 w-5" />
+            </div>
+            <h3 className="text-sm font-semibold text-foreground">Không có đánh giá khớp bộ lọc</h3>
+            <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
+              {chips.length > 0
+                ? "Thử bỏ bớt một vài bộ lọc (bấm vào chip phía trên) hoặc mở rộng khoảng ngày."
+                : "Kho dữ liệu chưa có đánh giá nào."}
+            </p>
+            {chips.length > 0 && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <X className="h-3.5 w-3.5" /> Xóa bộ lọc
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-xs">
+            <table className="w-full min-w-[900px] text-left text-xs">
               <thead>
                 <tr className="text-[10px] uppercase tracking-wider text-muted-foreground">
                   <th className="pb-3 font-medium">Đánh giá</th>
                   <th className="pb-3 font-medium">Nền tảng / Nguồn</th>
                   <th className="pb-3 font-medium">Số sao</th>
-                  <th className="pb-3 font-medium">Cảm xúc</th>
-                  <th className="pb-3 font-medium">Khía cạnh</th>
+                  <th className="pb-3 font-medium">Cảm xúc (M1)</th>
+                  <th className="pb-3 font-medium">Khía cạnh (M2)</th>
+                  <th className="pb-3 font-medium">Phiên bản</th>
                   <th className="pb-3 font-medium">Ngày đăng</th>
                   <th className="pb-3 font-medium">Cờ lệch pha</th>
                 </tr>
@@ -209,9 +314,7 @@ export default function ReviewExplorerPage() {
                 {reviews.map((row) => (
                   <tr key={row.review_key || row.review_id} className="border-t border-border align-top">
                     <td className="max-w-[360px] py-4 pr-4">
-                      <div className="mb-1 text-[10px] font-semibold text-indigo-600">
-                        {row.review_id}
-                      </div>
+                      <div className="mb-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">{row.review_id}</div>
                       <p className="leading-relaxed text-foreground/80">{row.text || "—"}</p>
                     </td>
                     <td className="py-4">
@@ -219,36 +322,41 @@ export default function ReviewExplorerPage() {
                       <div className="mt-1 text-[10px] text-muted-foreground">{row.source}</div>
                     </td>
                     <td className="py-4">
-                      <span className="font-semibold text-foreground">
-                        {row.rating ? `${row.rating} ★` : "—"}
-                      </span>
+                      <span className="font-semibold text-foreground">{row.rating ? `${row.rating} ★` : "—"}</span>
                     </td>
                     <td className="py-4">
                       {row.sentiment ? (
-                        <span
-                          className={`whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium ${sentimentTone(
-                            row.sentiment
-                          )}`}
-                        >
+                        <span className={`whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium ${sentimentTone(row.sentiment)}`}>
                           {row.sentiment}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <span className="text-muted-foreground" title="Chưa có nhãn M1 cho đánh giá này">
+                          Chưa gắn nhãn
+                        </span>
                       )}
                     </td>
                     <td className="py-4">
-                      <span className="whitespace-nowrap rounded-md border border-border px-2 py-1 text-[10px] text-foreground/80">
-                        {row.aspect || (row.aspects && row.aspects[0]) || "Chung"}
-                      </span>
+                      {row.aspects && row.aspects.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {row.aspects.map((a) => (
+                            <span key={a} className="whitespace-nowrap rounded-md border border-border px-2 py-1 text-[10px] text-foreground/80">
+                              {a}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground" title="Chưa có nhãn M2 cho đánh giá này">
+                          Chưa gắn nhãn
+                        </span>
+                      )}
                     </td>
-                    <td className="whitespace-nowrap py-4 text-muted-foreground">
-                      {row.created_at || "—"}
+                    <td className="whitespace-nowrap py-4 text-foreground/80">
+                      {row.app_version && row.app_version !== "khong_ro" ? row.app_version : <span className="text-muted-foreground">Không rõ</span>}
                     </td>
+                    <td className="whitespace-nowrap py-4 text-muted-foreground">{row.created_at || "—"}</td>
                     <td className="py-4">
                       {row.misaligned ? (
-                        <span
-                          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium ${toneClass.neutral}`}
-                        >
+                        <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium ${toneClass.neutral}`}>
                           <AlertTriangle size={11} />
                           Lệch pha
                         </span>
@@ -260,34 +368,30 @@ export default function ReviewExplorerPage() {
                 ))}
               </tbody>
             </table>
-            {reviews.length === 0 && (
-              <div className="py-12 text-center text-xs text-muted-foreground">
-                Không tìm thấy đánh giá nào phù hợp với bộ lọc hiện tại.
-              </div>
-            )}
           </div>
         )}
 
-        {/* Phân trang chuẩn */}
-        {!errorMessage && total > 0 && (
+        {!errorMessage && !isLoading && total > 0 && (
           <div className="mt-4 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
             <span>
-              Trang {page}/{totalPages} (Tổng cộng {total} đánh giá)
+              Trang {filters.page}/{totalPages} (Tổng cộng {total} đánh giá)
             </span>
             <div className="flex gap-2">
               <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1 || isLoading}
+                type="button"
+                onClick={() => updateFilters({ page: Math.max(1, filters.page - 1) })}
+                disabled={filters.page <= 1}
                 aria-label="Trang trước"
-                className="grid size-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40 cursor-pointer"
+                className="grid size-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40"
               >
                 <ChevronLeft size={15} />
               </button>
               <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages || isLoading}
+                type="button"
+                onClick={() => updateFilters({ page: Math.min(totalPages, filters.page + 1) })}
+                disabled={filters.page >= totalPages}
                 aria-label="Trang sau"
-                className="grid size-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40 cursor-pointer"
+                className="grid size-8 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-40"
               >
                 <ChevronRight size={15} />
               </button>
