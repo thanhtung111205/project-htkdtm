@@ -223,3 +223,99 @@ def test_get_single_review_not_found(db_conn, monkeypatch):
     res = client.get("/api/v1/reviews/999999999")
     assert res.status_code == 404
     assert "không tìm thấy" in res.json()["detail"].lower()
+
+
+# ============================================================================
+# Nhóm 3: bộ lọc ngôn ngữ, phiên bản và danh sách khía cạnh (D11, D17)
+# Mỗi con số của API được đối chiếu với một câu SQL độc lập trên cùng kho dữ liệu.
+# ============================================================================
+
+
+def _has_filter_view(conn: psycopg.Connection) -> bool:
+    with conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('dw.v_review_filter') IS NOT NULL")
+        return bool(cur.fetchone()[0])
+
+
+def test_aspects_list_missing_database_url_returns_503(monkeypatch):
+    """D17: /aspects/list khi thiếu DATABASE_URL trả 503, không trả danh sách bịa."""
+    monkeypatch.setattr(get_settings(), "database_url", "")
+    res = client.get("/api/v1/aspects/list")
+    assert res.status_code == 503
+
+
+def test_aspects_list_matches_sql(db_conn, monkeypatch):
+    """D17: danh sách khía cạnh API trùng danh sách DISTINCT trong dw.fact_review_aspect."""
+    monkeypatch.setattr(get_settings(), "database_url", _get_test_db_url())
+    with db_conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('dw.fact_review_aspect') IS NOT NULL")
+        if not cur.fetchone()[0]:
+            expected: list[str] = []
+        else:
+            cur.execute(
+                "SELECT DISTINCT da.aspect_name FROM dw.fact_review_aspect a "
+                "JOIN dw.dim_aspect da ON da.aspect_key = a.aspect_key ORDER BY 1"
+            )
+            expected = [r[0] for r in cur.fetchall()]
+    res = client.get("/api/v1/aspects/list")
+    assert res.status_code == 200
+    assert res.json()["aspects"] == expected
+
+
+def test_lang_filter_matches_sql(db_conn, monkeypatch):
+    """D17: ?lang=vi trả đúng số dòng của SQL độc lập và mọi dòng trả về có lang = vi."""
+    if not _has_filter_view(db_conn):
+        pytest.skip("Chưa có dw.v_review_filter (cần migration 0009)")
+    monkeypatch.setattr(get_settings(), "database_url", _get_test_db_url())
+    with db_conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM dw.v_review_filter WHERE lang = 'vi'")
+        expected = cur.fetchone()[0]
+    res = client.get("/api/v1/reviews?lang=vi&page_size=20")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["total"] == expected
+    assert all(item["lang"] == "vi" for item in data["items"])
+
+
+def test_version_filter_matches_sql(db_conn, monkeypatch):
+    """D11: ?platform=&version= trả đúng số đánh giá của (nền tảng, phiên bản) theo SQL độc lập."""
+    if not _has_filter_view(db_conn):
+        pytest.skip("Chưa có dw.v_review_filter (cần migration 0009)")
+    monkeypatch.setattr(get_settings(), "database_url", _get_test_db_url())
+    with db_conn.cursor() as cur:
+        cur.execute(
+            "SELECT platform_name, app_version, count(*) FROM dw.v_review_filter "
+            "WHERE app_version <> 'khong_ro' GROUP BY 1, 2 ORDER BY 3 DESC, 1, 2 LIMIT 1"
+        )
+        row = cur.fetchone()
+    if row is None:
+        pytest.skip("Kho chưa có đánh giá kèm phiên bản ứng dụng")
+    platform_name, app_version, expected = row
+    res = client.get("/api/v1/reviews", params={"platform": platform_name, "version": app_version, "page_size": 100})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["total"] == expected
+    assert data["items"], "phải có ít nhất một dòng để kiểm tra nhãn"
+    assert all(item["app_version"] == app_version and item["platform"] == platform_name for item in data["items"])
+
+
+def test_version_filter_unknown_version_returns_empty(db_conn, monkeypatch):
+    """D11: phiên bản không tồn tại trả danh sách rỗng, tổng 0, không lỗi 500."""
+    if not _has_filter_view(db_conn):
+        pytest.skip("Chưa có dw.v_review_filter (cần migration 0009)")
+    monkeypatch.setattr(get_settings(), "database_url", _get_test_db_url())
+    res = client.get("/api/v1/reviews?version=phien-ban-khong-ton-tai-9.9.9")
+    assert res.status_code == 200
+    assert res.json()["total"] == 0
+    assert res.json()["items"] == []
+
+
+def test_all_languages_label_means_no_filter(db_conn, monkeypatch):
+    """D17: 'Tất cả ngôn ngữ' (nhãn của ô chọn) không được coi là một ngôn ngữ cụ thể."""
+    monkeypatch.setattr(get_settings(), "database_url", _get_test_db_url())
+    with db_conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM dw.fact_review")
+        expected = cur.fetchone()[0]
+    res = client.get("/api/v1/reviews", params={"lang": "Tất cả ngôn ngữ"})
+    assert res.status_code == 200
+    assert res.json()["total"] == expected
