@@ -13,7 +13,7 @@
 | 5. Kho dữ liệu và OLAP | Ngọc Anh | Có ở `erd.md`, `olap.md` |
 | 6. Mô hình AI và thí nghiệm | Tùng (M1, E1), Thái Anh (M2), Ngọc Anh (M3, E4), Hoàng Anh (E3) | Một phần |
 | 7. Trả lời Q1–Q6 | Tùng | Q1–Q6 có số; Q2, Q3 đo ngày 04/12 trên kho đầy đủ (xem hạn chế M2 ở mục 6.2) |
-| 8. Khuyến nghị hành động | Tùng và Hưng (G15) | Đủ 6 khuyến nghị; chờ bảng khuyến nghị tự sinh (D10) |
+| 8. Khuyến nghị hành động | Tùng và Hưng (G15) | Xong: khuyến nghị tự sinh vào `dw.fact_recommendation` |
 | 9. Kiểm tra khả thi dữ liệu | Tùng | Xong |
 | 10. Hạn chế | Cả nhóm | Phần Tùng và M2 xong; chờ dashboard, website |
 | 11. Hướng dẫn sử dụng | Hoàng Anh | ⏳ |
@@ -36,8 +36,8 @@
 | F3 | ETL làm sạch, loại trùng, ẩn danh, ghi nhật ký chất lượng | ETL | ✅ |
 | F4 | Kho galaxy schema hỗ trợ OLAP | Kho | ✅ |
 | F5 | Cảm xúc 3 lớp (M1), theo khía cạnh (M2), dự báo (M3), phát hiện bất thường | AI | M1 ✅, M2 ✅ (45.316 đánh giá đã chấm ngày 04/12, tự chấm đánh giá mới trong vòng đêm), M3 ✅, bất thường ✅ |
-| F6 | 6 dashboard Superset nhúng website | BI | 6/6 nhúng bằng guest token, 5/6 có biểu đồ (32 biểu đồ, đều xem được bằng tài khoản khách); ⏳ dashboard 3 Khía cạnh (Hưng, 04/12) |
-| F7 | Cảnh báo và khuyến nghị tự sinh, email qua n8n | Cảnh báo | ✅ Cảnh báo N4 và khuyến nghị theo cảnh báo; ⏳ bảng khuyến nghị tự sinh từ M2, M3 (Hưng, 05/12) |
+| F6 | 6 dashboard Superset nhúng website | BI | ✅ 6/6 nhúng bằng guest token và đều có biểu đồ; dashboard 3 Khía cạnh kiểm bằng tài khoản người xem ngày 04/12 |
+| F7 | Cảnh báo và khuyến nghị tự sinh, email qua n8n | Cảnh báo | ✅ Cảnh báo N4 và quy tắc theo tháng; khuyến nghị tự sinh từ cảnh báo, M3, M2 (`dw.fact_recommendation`, API, ô ở Tổng quan); phản hồi đồng ý/không đồng ý cho nhãn AI |
 | F8 | Website đăng nhập, 2 vai trò, nút "Cập nhật dữ liệu" | Website | ✅ Đăng nhập JWT, 2 vai trò, nút cập nhật, theo dõi nền tảng; ⏳ đăng ký, quản lý nguồn và sự kiện (Hoàng Anh, 05/12) |
 | F9 | Chatbot hỏi đáp tiếng Việt trên số liệu kho | Chatbot | ✅ Tầng 2 LLM gọi công cụ (Gemini, Groq, OpenRouter gói miễn phí), lùi về tầng 1 khi lỗi; ⏳ chấm bộ 10 câu (05/12) |
 
@@ -287,6 +287,21 @@ Chi tiết: `docs/thi_nghiem_e2.md`. Chạy ngày 01/12/2026 trên 270 cặp s�
 
 ⏳ **CẦN BỔ SUNG (Hoàng Anh):** phần (a) độ đại diện của mẫu và phần (b) tương quan với Google Trends.
 
+### 6.6. Yếu tố tác động lên Sentiment Index và BHI
+
+Câu hỏi: khi tỷ lệ đánh giá chê một khía cạnh tăng 1 điểm phần trăm, chỉ số của nền tảng trong tháng đó đổi bao nhiêu điểm? Đơn vị quan sát là nền tảng × tháng có từ 30 đánh giá (316 dòng, 9 nền tảng). Hồi quy bình phương tối thiểu với hiệu ứng trong nền tảng (trừ trung bình của từng nền tảng), khoảng tin cậy 95% bằng bootstrap 1.000 lần, hạt cố định. Mã: `src/bi/analysis/yeu_to_tac_dong.py`, kết quả ở `dw.fact_driver_impact` (đo 04/12/2026).
+
+| Khía cạnh bị chê | Tác động lên SI (điểm) | Khoảng tin cậy 95% | Tác động lên BHI (điểm) | Khoảng tin cậy 95% |
+|---|---:|---|---:|---|
+| Academic (Học thuật) | −1,67 | −2,25 đến −1,16 | −0,81 | −1,07 đến −0,57 |
+| Technical (Kỹ thuật) | −1,60 | −1,80 đến −1,42 | −0,75 | −0,85 đến −0,66 |
+| Pricing (Giá) | −1,03 | −1,46 đến −0,53 | −0,55 | −0,72 đến −0,35 |
+| Customer Service (CSKH) | +0,11 | −0,59 đến +0,84 (chứa 0) | +0,03 | −0,30 đến +0,36 (chứa 0) |
+
+Mô hình giải thích khoảng 65% (SI) và 67% (BHI) biến thiên trong cùng nền tảng. Hệ số chuẩn hóa lớn nhất thuộc về Kỹ thuật (−0,63) vì tỷ lệ chê kỹ thuật dao động mạnh nhất giữa các tháng. CSKH được nhắc quá ít để thấy tác động.
+
+**Giới hạn:** đây là tương quan, **không phải nhân quả**. Sentiment Index (M1) và nhãn khía cạnh (M2) cùng đọc một văn bản, nên một phần tương quan là cơ học; M2 lại gán tiêu cực quá tay ở Kỹ thuật (mục 6.2). Kết quả dùng để **xếp ưu tiên** khuyến nghị, không dùng để dự đoán mức tăng chỉ số sau khi sửa lỗi.
+
 ---
 
 ## 7. Trả lời câu hỏi kinh doanh Q1–Q6
@@ -456,7 +471,24 @@ Tỷ lệ lệch pha theo nền tảng (từ 4 sao trở lên nhưng nhãn tiêu
 
 ## 8. Khuyến nghị hành động (G15)
 
-Sáu khuyến nghị theo mẫu "phát hiện, số liệu, ai làm, làm gì", rút từ mục 7 và cảnh báo:
+### 8.1. Khuyến nghị tự sinh
+
+`src/bi/recommend/generate_recommendations.py` chạy sau bước cảnh báo trong vòng đêm, ghi `dw.fact_recommendation` từ ba nguồn: cảnh báo chưa xử lý, dự báo M3 giảm từ 10 điểm, và khía cạnh đáng xử lý nhất của mỗi nền tảng (M2). Không dùng LLM; mọi số truy được ở cột `so_lieu`. Điểm ưu tiên = 100 × tác động × khẩn cấp × tin cậy (công thức ở `docs/kpi_bhi.md`). Website hiện ở trang Tổng quan, API `GET /api/v1/recommendations`.
+
+Kết quả ngày 04/12/2026:
+
+| Điểm | Nguồn | Phát hiện | Bộ phận |
+|---:|---|---|---|
+| 48,0 | Cảnh báo | Khan Academy: tỷ lệ tiêu cực khía cạnh Học thuật 55,0% trong tháng 10/2026, ngưỡng 50% | Product Manager |
+| 43,9 | Cảnh báo | Quizlet: tỷ trọng đánh giá trong nhóm giảm 10,5 điểm phần trăm trong tháng 10/2026, ngưỡng 10 | Marketing và Kinh doanh |
+| 12,5 | Dự báo M3 | ELSA Speak: Sentiment Index tháng 12/2026 dự báo 27,4, thấp hơn 12,6 điểm so với tháng 11 | Ban điều hành |
+| 9,8 | Khía cạnh | VUIHOC: Học thuật bị chê 8/23 lượt nhắc (34,8%) tháng 11/2026, tăng 8,2 điểm (mẫu nhỏ) | Product Manager |
+| 8,6 | Khía cạnh | DUOLINGO: Học thuật bị chê 170/918 lượt nhắc (18,5%) tháng 11/2026 | Product Manager |
+| 4,2 | Khía cạnh | ELSA Speak: Học thuật bị chê 6/38 lượt nhắc (15,8%) tháng 11/2026 (mẫu nhỏ) | Product Manager |
+
+### 8.2. Sáu khuyến nghị tổng hợp của nhóm
+
+Theo mẫu "phát hiện, số liệu, ai làm, làm gì", rút từ mục 7 và cảnh báo:
 
 1. **Quizlet:** SI giảm từ 51,7 xuống 23,0 trong năm, trong khi nội dung học ít bị chê (Học thuật 10,46% tiêu cực trên 1.405 lượt). Product Manager rà nhóm phàn nàn về Giá (70,33% trên 610 lượt) và đọc mẫu đánh giá Kỹ thuật (658 lượt nhắc) để tìm nguyên nhân.
 2. **Vuihoc và ELSA:** đặt cổng kiểm tra trước phát hành, vì nhiều bản cập nhật làm SI giảm hơn 35 điểm trong 30 ngày.
@@ -525,6 +557,8 @@ GROUP BY 1 ORDER BY 1;
 - **Dữ liệu DUOLINGO quý 3/2026 thiếu số sao**, nên không tính được BHI cho kỳ này (SI vẫn có). Cần rà lại nguồn của các đánh giá này.
 - **Cảnh báo còn ít.** Quy tắc kỳ hai tuần không báo kỳ nào trong 28 ngày gần đây; cảnh báo hiện có đến từ quy tắc theo tháng. Chưa có backtest cho thấy quy tắc bắt được biến động trong quá khứ (việc nâng cấp I3).
 - **M2 nhận ra khía cạnh khá tốt nhưng yếu ở sắc thái** của Kỹ thuật và CSKH (gán tiêu cực 86% và 89% số câu không tiêu cực trong tập đối chiếu), do dữ liệu huấn luyện từ nhãn LLM lệch hẳn về tiêu cực ở hai khía cạnh này. Chatbot chưa có công cụ hỏi theo khía cạnh.
+- **Khuyến nghị và yếu tố tác động** dựa trên nhãn M1, M2 nên mang sai số của hai mô hình; hệ số tác động là tương quan.
+- **Phản hồi 👍/👎 cho nhãn AI mới bắt đầu thu**, chưa đủ để đánh giá lại mô hình.
 
 ⏳ **CẦN BỔ SUNG (cả nhóm):** hạn chế của dashboard và website.
 
@@ -554,7 +588,7 @@ GROUP BY 1 ORDER BY 1;
 | macro-F1 ABSA (trung bình 4 khía cạnh) | 0,60 | 0,65 | 0,70 | **0,802** (hiện diện khía cạnh, trên 1.144 dòng tập vàng) | Mở rộng, xem ghi chú |
 | Dự báo so với baseline (MAE) | Báo cáo trung thực | Tốt hơn baseline | Tốt hơn có ý nghĩa | SI: M3 **13,65** so với trung bình trượt 3 kỳ 13,84; chênh lệch nhỏ trên 116 điểm kiểm định | Tối thiểu |
 | Pipeline tự chạy liên tục | 3 ngày | 7 ngày | 14 ngày | **7 ngày liên tiếp** (25/11 đến 01/12), mỗi ngày có ít nhất một vòng thành công | Mục tiêu |
-| Dashboard nhúng vào website | 4 | 6 | 6 kèm phân quyền chi tiết | **5** có biểu đồ (6 đã nhúng; dashboard 3 Khía cạnh chưa có biểu đồ) | Tối thiểu; lên Mục tiêu sau D4 |
+| Dashboard nhúng vào website | 4 | 6 | 6 kèm phân quyền chi tiết | **6** dashboard đều có biểu đồ, nhúng bằng guest token | Mục tiêu |
 | Chatbot trả lời đúng bộ 10 câu mẫu | 6/10 | 8/10 | 10/10 | ⏳ chấm ngày 05/12 | Chưa đo |
 
 **Ghi chú:**
