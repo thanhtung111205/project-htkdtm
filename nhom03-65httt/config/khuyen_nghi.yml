@@ -1,0 +1,12 @@
+# Khuyến nghị tự sinh (D10), src/bi/recommend/generate_recommendations.py. Mọi ngưỡng là lựa chọn của nhóm.
+min_reviews: 30            # tháng có ít đánh giá hơn thì không sinh khuyến nghị khía cạnh
+min_mentions: 20           # khía cạnh được nhắc ít hơn thì bỏ qua
+forecast_min_drop: 10      # M3 dự báo Sentiment Index giảm từ 10 điểm so với tháng đã kết thúc gần nhất
+complaint_share_full: 0.30 # 30% đánh giá trong tháng chê một khía cạnh thì điểm quy mô đạt tối đa
+# Độ tin cậy của nhãn tiêu cực theo khía cạnh: tỷ lệ câu người gán KHÔNG tiêu cực mà M2 cũng không gán tiêu cực
+# (đo ngày 04/12/2026, báo cáo mục 6.2).
+do_tin_cay_khia_canh:
+  Academic: 0.89
+  Pricing: 0.62
+  Technical: 0.14
+  Customer Service: 0.11
