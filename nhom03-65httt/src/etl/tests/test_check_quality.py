@@ -18,6 +18,7 @@ from check_quality import run_checks  # noqa: E402
 from common import connect  # noqa: E402
 
 SRC = "qa_src"
+SIX_TYPES = {"trung_khoa", "thieu_van_ban", "sao_ngoai_mien", "ngay_ngoai_mien", "mo_coi_khoa_ngoai", "trung_noi_dung"}
 
 
 @pytest.fixture()
@@ -120,7 +121,8 @@ def test_each_error_is_logged_with_right_type_and_count(conn):
         cur.execute(
             "SELECT check_type, sum(rows_failed) FROM dw.data_quality_log WHERE run_id = 'test-run-1' GROUP BY check_type"
         )
-        logged = dict(cur.fetchall())
+        # chỉ so sáu loại gốc: DB đã áp migration 0012 còn ghi thêm bốn loại mới (xem test_quality_extra.py)
+        logged = {k: v for k, v in cur.fetchall() if k in SIX_TYPES}
         assert _one(cur, "SELECT count(*) FROM dw.data_quality_log WHERE run_id = 'test-run-1' AND source_name = %s", (SRC,)) == len(results)
     assert logged == {
         "trung_khoa": 1, "thieu_van_ban": 3, "sao_ngoai_mien": 1,
@@ -162,5 +164,6 @@ def test_rerun_adds_new_batch_and_dry_run_writes_nothing(conn):
 
 def test_run_on_real_data_without_error(conn):
     results = run_checks(conn, dry_run=True)
-    assert len(results) == 9
+    assert len(results) >= 9   # 9 kiểm tra gốc; thêm các dòng của bốn loại mới nếu DB đã áp migration 0012
+    assert {r["check_type"] for r in results} >= SIX_TYPES
     assert all(r["rows_failed"] <= r["rows_checked"] for r in results)
