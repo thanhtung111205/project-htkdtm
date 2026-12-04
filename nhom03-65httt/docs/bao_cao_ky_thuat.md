@@ -197,7 +197,83 @@ Tóm tắt (đề cương mục 6):
 - **Load:** nạp dimension trước, fact sau; upsert để chạy lại không sinh trùng.
 - **Chất lượng:** `dw.data_quality_log` và `dw.etl_run_log`; báo rõ khi một nguồn trả về 0 bản ghi (ví dụ App Store của HOCMAI, xem mục 9).
 
-⏳ **CẦN BỔ SUNG (Ngọc Anh, 10/12):** bảng quy tắc làm sạch chi tiết và số dòng vào/ra từng bước.
+### 4.1. Bảng quy tắc làm sạch
+
+Số liệu đo trên kho cục bộ ngày 04/12/2026 (`dw.fact_review` có 30.209 đánh giá). Mỗi quy tắc nằm ở mã nguồn ghi trong cột "Nơi thực hiện".
+
+| # | Quy tắc | Nơi thực hiện | Kết quả trên kho |
+|---|---|---|---|
+| 1 | Bỏ dòng thiếu khóa `(source, review_id)` | `load_raw.py` | 0 dòng thiếu khóa trong `raw.review_raw` |
+| 2 | Loại trùng theo `(source, review_id)`: giữ dòng đầu trong tệp, dòng đã có trong kho thì bỏ qua (nạp lại không sinh dòng mới) | `load_raw.py` | 30.214 khóa khác nhau trên 30.214 dòng thô: 0 dòng thừa |
+| 3 | Bỏ thẻ HTML, chuẩn hóa Unicode NFC, bỏ ký tự vô hình, gộp khoảng trắng, che email và số điện thoại | `cleaning.clean_text` | 5 đánh giá không còn nội dung bị loại (đúng bằng 5 dòng thô không có văn bản) |
+| 4 | Số sao chỉ nhận 1 đến 5, ngoài miền hoặc rỗng thành rỗng | `cleaning.parse_rating` | 27.697 đánh giá có sao; 2.512 không có sao (đúng bằng số bình luận YouTube) |
+| 5 | Đọc thời điểm ISO 8601 (thiếu múi giờ coi là UTC), đổi sang GMT+7 và `time_key` dạng yyyymmdd | `cleaning.parse_timestamp` (`load_raw.py`), `load_dw.py` | Ngày đăng từ 23/10/2011 đến 27/11/2026 |
+| 6 | Gán ngôn ngữ `lang_guess`: `vi` nếu có từ 2 ký tự tiếng Việt có dấu, còn lại `other`; `load_clean` chuyển sang `clean` | collector (`google_play_collector.py`, `app_store_collector.py`), `load_clean.py` | 20.656 tiếng Việt (68,4%), 9.553 khác (31,6%) |
+| 7 | Băm nội dung (`text_hash`) để đếm trùng nội dung; **không xóa** | `cleaning.text_hash`, `check_quality.py` | 6.692 dòng thừa trùng nội dung trong cùng nền tảng (22,2%) |
+| 8 | Băm định danh tác giả (SHA-256, 12 ký tự đầu), không lưu tên thật | collector | `raw.review_raw.author_hash`; không có cột tên tác giả trong `clean` và `dw` |
+| 9 | Làm sạch nâng cao: gắn cờ chất lượng, không xóa dòng | `text_quality.py`, `load_clean.enrich_quality` | Xem bảng dưới |
+
+**Cờ chất lượng và trùng gần giống (quy tắc 9).** Bước này chưa chạy trên kho cục bộ (cột `quality_flag` rỗng ở cả 30.209 dòng), nên số dưới đây được tính bằng chính hàm `enrich_quality` của repo trong **một giao dịch rồi hoàn tác**, không ghi vào kho:
+
+| Cờ | Số đánh giá | Tỷ lệ |
+|---|---|---|
+| `ok` | 25.491 | 84,38% |
+| `qua_ngan` (dưới 2 từ có nghĩa) | 4.380 | 14,50% |
+| `chi_emoji` | 313 | 1,04% |
+| `ky_tu_lap` | 25 | 0,08% |
+| Tổng | 30.209 | 100% |
+
+Có 43 đánh giá gần trùng (simhash, khoảng cách Hamming từ 3 trở xuống, từ 6 từ trở lên). Tổng bốn cờ bằng `count(*)` của `clean.review_text`.
+
+> Số "42.425 đánh giá" ở đoạn tóm tắt phía trên là kết quả đo ngày 01/12/2026 trên một bản dữ liệu khác, không tái tạo được từ kho cục bộ hiện có 30.209 đánh giá. Số trong bảng này mới là số tái tạo được từ mã trong repo.
+
+### 4.2. Số dòng vào và ra từng bước
+
+Kho đầy đủ (đo bằng các câu SQL ghi bên dưới):
+
+| Bước | Dòng vào | Dòng ra | Bị loại | Lý do bị loại |
+|---|---|---|---|---|
+| Thu thập → `raw.review_raw` | các tệp CSV thu thập | 30.214 | | |
+| `raw` → `clean.review_text` | 30.214 | 30.209 | 5 | Không còn nội dung sau khi làm sạch |
+| `clean` → `dw.fact_review` | 30.209 | 30.209 | 0 | Mọi dòng có ngày đăng, nền tảng và nguồn hợp lệ |
+
+Theo nguồn:
+
+| Nguồn | `raw` | `clean` | `dw.fact_review` |
+|---|---|---|---|
+| google_play | 23.810 | 23.807 | 23.807 |
+| app_store_vn | 3.891 | 3.890 | 3.890 |
+| youtube | 2.513 | 2.512 | 2.512 |
+| Cộng | 30.214 | 30.209 | 30.209 |
+
+```sql
+SELECT count(*) FROM raw.review_raw;                                                       -- 30.214
+SELECT count(*) FROM (SELECT 1 FROM raw.review_raw GROUP BY source, review_id) d;           -- 30.214 khóa khác nhau
+SELECT count(*) FROM raw.review_raw WHERE text IS NULL OR btrim(text) = '';                 -- 5 dòng thô không có văn bản
+SELECT count(*) FROM clean.review_text;                                                    -- 30.209
+SELECT count(*) FROM clean.review_text c LEFT JOIN dw.fact_review f USING (review_key)
+ WHERE f.review_key IS NULL;                                                               -- 0 dòng clean không vào fact
+SELECT count(*) FROM dw.fact_review;                                                       -- 30.209
+```
+
+**Nhật ký các vòng tự động** (`dw.etl_run_log`, các vòng từ 25/11 đến 28/11/2026, chỉ tính vòng `success`; vòng `dry_run` không ghi). Đây là các vòng nạp tăng dần nên số dòng khác với bảng kho đầy đủ ở trên:
+
+| Bước | Số vòng | Dòng đọc | Dòng nạp | Dòng bỏ |
+|---|---|---|---|---|
+| collect | 12 | 97 | | 0 |
+| raw | 12 | 27.006 | 1.576 | |
+| clean | 12 | | 1.576 | 60 |
+| dw | 12 | 349.555 | 1.576 | |
+| platform_period | 6 | 176.930 | 4.966 | |
+| score | 8 | 30.209 | 30.209 | 0 |
+
+```sql
+SELECT step, count(*) AS so_vong, sum(rows_read) AS doc, sum(rows_inserted) AS nap, sum(rows_dropped) AS bo
+FROM dw.etl_run_log WHERE status = 'success' AND step IN ('collect','raw','clean','dw','platform_period','score')
+GROUP BY step ORDER BY min(started_at);
+```
+
+Cột "Dòng bỏ" của bước `clean` (60) là số cộng dồn qua 12 vòng; mỗi vòng đọc lại cùng cửa sổ thời gian nên một dòng rỗng bị đếm lại ở các vòng sau. Số dòng bị loại thật trong kho là 5.
 
 ---
 
@@ -205,7 +281,13 @@ Tóm tắt (đề cương mục 6):
 
 Xem `docs/erd.md` (galaxy schema, grain từng bảng fact) và `docs/olap.md` (roll-up, drill-down, slice, dice, pivot).
 
-⏳ **CẦN BỔ SUNG (Ngọc Anh, 10/12):** ảnh sơ đồ galaxy schema để đưa vào slide.
+Kho hiện có **8 bảng fact và 8 dimension** trong schema `dw` (thêm `fact_review_sentiment`, `fact_recommendation` và `dim_hour` so với `docs/erd.md`). Sơ đồ dưới vẽ từ khóa ngoại thật của kho và số dòng đếm ngày 04/12/2026:
+
+![Sơ đồ galaxy schema](images/galaxy_schema.svg)
+
+Dùng chung dimension giữa các fact là điểm tạo nên galaxy schema: `dim_platform` và `dim_time` được nhiều bảng fact cùng dùng, `dim_model` dùng cho nhãn M1, M2 và dự báo M3, `dim_aspect` cho khía cạnh M2 và cảnh báo. Ba bảng fact hiện **0 dòng**: `fact_review_aspect` (chờ mô hình M2 nạp), `fact_alert` (chưa kỳ nào vượt ngưỡng) và `fact_recommendation` (bảng mới của migration 0010, chờ bộ sinh khuyến nghị); `dim_app_version` cũng 0 dòng (xem `docs/olap.md`).
+
+Dựng lại hình sau khi kho đổi: `python src/bi/report/build_report_figures.py` (chỉ đọc kho, ghi `docs/images/*.svg`).
 
 ---
 
@@ -390,9 +472,35 @@ So sánh SI trong **30 ngày trước và 30 ngày sau** mỗi sự kiện. Ch�
 - Dự báo cho thấy ELSA Speak tiếp tục cải thiện và Vuihoc đi ngang.
 - Khoảng tin cậy còn **rất rộng** (khoảng ±37 điểm SI), vì chuỗi dữ liệu tháng ngắn. Dự báo nên dùng để **định hướng**, không dùng để ra quyết định một mình.
 
-⏳ **CẦN BỔ SUNG (Ngọc Anh):**
-- Quizlet chưa có dự báo tháng 12, cần giải thích lý do.
-- Thêm biểu đồ dự báo kèm giá trị thực tế.
+**Vì sao Quizlet chưa có dự báo tháng 12/2026.** Hai câu SQL sau cho thấy nguyên nhân nằm ở chuỗi dữ liệu, không phải lỗi mô hình:
+
+```sql
+-- 1) Dự báo "tương lai" (chưa có giá trị thực) của từng nền tảng: Quizlet chỉ có tháng 11, ELSA Speak và VUIHOC có tháng 12
+SELECT p.platform_name, max(t.full_date) AS thang_du_bao_cuoi
+FROM dw.fact_forecast f JOIN dw.dim_platform p USING (platform_key) JOIN dw.dim_time t USING (time_key)
+WHERE f.actual_value IS NULL GROUP BY 1 ORDER BY 1;
+-- 2) Số đánh giá các tháng gần đây của Quizlet
+SELECT t.full_date, f.new_review_count FROM dw.fact_platform_period f
+JOIN dw.dim_platform p USING (platform_key) JOIN dw.dim_time t USING (time_key)
+WHERE p.platform_name = 'Quizlet' AND t.full_date >= '2026-08-01' ORDER BY 1;
+```
+
+- M3 chỉ dùng tháng có **từ 30 đánh giá** (`MIN_REVIEWS = 30`) và dự báo cho tháng **liền sau tháng cuối của chuỗi**.
+- Quizlet: tháng 8, 9, 10/2026 có 65, 80, 54 đánh giá; **tháng 11/2026 có đúng 30** (bằng ngưỡng). Dòng dự báo chưa có giá trị thực duy nhất của Quizlet là **tháng 11/2026**. Từ đó suy ra: lúc sinh dự báo, chuỗi của Quizlet còn dừng ở tháng 10 vì tháng 11 chưa đủ 30 đánh giá (đây là suy luận từ dữ liệu, bảng `fact_forecast` không có cột thời điểm ghi). ELSA Speak (66 đánh giá tháng 11) và VUIHOC (62) đã đủ nên dự báo của họ rơi vào tháng 12.
+- Hiện tháng 11 của Quizlet đã đủ ngưỡng nhưng dòng dự báo tháng 11 vẫn chưa có giá trị thực vì dự báo chưa được ghi lại sau đó. Chuỗi Quizlet có 27 tháng đủ điều kiện (cần tối thiểu 24), nên khi dự báo được ghi lại M3 sẽ sinh dự báo tháng 12 cho Quizlet.
+- Các nền tảng khác không có dự báo tháng 12 vì lý do khác: **DUOLINGO** (2 tháng đủ điều kiện) và **Khan Academy** (12 tháng) có chuỗi ngắn hơn 24 tháng nên không được dự báo; **Busuu** (tháng cuối đủ điều kiện 10/2026), **MONKEY** (06/2026) và **HOCMAI** (07/2022) có dữ liệu dừng sớm nên dòng dự báo của họ rơi vào tháng ngay sau tháng dữ liệu cuối (11/2026, 07/2026, 08/2022). **Memrise** có dòng dự báo cuối là 11/2024 trong khi chuỗi đủ điều kiện hiện kéo dài đến 11/2025, nghĩa là dự báo của Memrise cũng chưa được ghi lại sau khi có thêm dữ liệu.
+
+**Biểu đồ dự báo và giá trị thực** (Sentiment Index, `dw.fact_forecast`):
+
+![Dự báo M3 và giá trị thực](images/m3_forecast_vs_actual.svg)
+
+| Nền tảng | Tháng dự báo | SI dự báo [khoảng tin cậy 95%] | Tỷ lệ tiêu cực dự báo |
+|---|---|---|---|
+| ELSA Speak | 12/2026 | 27,4 [−10,2; 65,0] | 31,7% [13,2%; 50,3%] |
+| VUIHOC | 12/2026 | 12,9 [−24,7; 50,5] | 38,9% [20,3%; 57,4%] |
+| Quizlet | 11/2026 | 15,3 [−22,2; 52,9] | 36,7% [18,1%; 55,2%] |
+
+Đọc biểu đồ: đường liền (giá trị thực) phần lớn nằm trong vùng khoảng tin cậy nhưng bám đường dự báo không sát, phù hợp với kết luận ở mục 6.3 rằng M3 chỉ ngang baseline. Dựng lại hình: `python src/bi/report/build_report_figures.py`.
 
 ### Q6. Số sao và nội dung bình luận có lệch nhau không?
 
