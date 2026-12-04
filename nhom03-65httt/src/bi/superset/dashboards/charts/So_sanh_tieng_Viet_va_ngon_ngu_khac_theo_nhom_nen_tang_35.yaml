@@ -1,0 +1,50 @@
+slice_name: "So s\xE1nh ti\u1EBFng Vi\u1EC7t v\xE0 ng\xF4n ng\u1EEF kh\xE1c theo nh\xF3\
+  m n\u1EC1n t\u1EA3ng"
+description: "S\u1ED1 \u0111\xE1nh gi\xE1, sao trung b\xECnh, t\u1EF7 l\u1EC7 ti\xEA\
+  u c\u1EF1c theo nh\xF3m n\u1EC1n t\u1EA3ng v\xE0 ng\xF4n ng\u1EEF (vi ho\u1EB7c\
+  \ other). Ch\u1ECBu b\u1ED9 l\u1ECDc Phi\xEAn b\u1EA3n v\xE0 Ng\xF4n ng\u1EEF (D12)."
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 10__table
+  viz_type: table
+  query_mode: aggregate
+  groupby:
+  - platform_group
+  - lang
+  metrics:
+  - so_danh_gia
+  - sao_tb
+  - ty_le_tieu_cuc
+  all_columns: []
+  percent_metrics: []
+  adhoc_filters: []
+  order_by_cols: []
+  row_limit: 1000
+  server_page_length: 10
+  order_desc: true
+  table_timestamp_format: smart_date
+  allow_render_html: true
+  show_cell_bars: true
+  color_pn: true
+  comparison_color_scheme: Green
+  comparison_type: values
+  extra_form_data: {}
+query_context: '{"datasource": {"id": 10, "type": "table"}, "force": false, "queries":
+  [{"filters": [], "extras": {"having": "", "where": ""}, "applied_time_extras": {},
+  "columns": ["platform_group", "lang"], "metrics": ["so_danh_gia", "sao_tb", "ty_le_tieu_cuc"],
+  "orderby": [["so_danh_gia", false]], "annotation_layers": [], "row_limit": 1000,
+  "series_limit": 0, "order_desc": true, "url_params": {}, "custom_params": {}, "custom_form_data":
+  {}, "post_processing": [], "time_offsets": []}], "form_data": {"datasource": "10__table",
+  "viz_type": "table", "query_mode": "aggregate", "groupby": ["platform_group", "lang"],
+  "metrics": ["so_danh_gia", "sao_tb", "ty_le_tieu_cuc"], "all_columns": [], "percent_metrics":
+  [], "adhoc_filters": [], "order_by_cols": [], "row_limit": 1000, "server_page_length":
+  10, "order_desc": true, "table_timestamp_format": "smart_date", "allow_render_html":
+  true, "show_cell_bars": true, "color_pn": true, "comparison_color_scheme": "Green",
+  "comparison_type": "values", "extra_form_data": {}, "force": false, "result_format":
+  "json", "result_type": "full"}, "result_format": "json", "result_type": "full"}'
+cache_timeout: null
+uuid: 87f4b6ee-ac73-439a-8f27-4ea69ccf7697
+version: 1.0.0
+dataset_uuid: dde09b58-2cdf-4498-9022-196d4365b8bc
