@@ -22,7 +22,12 @@ params:
   - sao_tb
   - ty_le_tieu_cuc
   metricsLayout: COLUMNS
-  adhoc_filters: []
+  adhoc_filters:
+  - clause: WHERE
+    subject: full_date
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
   row_limit: 10000
   order_desc: true
   aggregateFunction: Sum
@@ -37,20 +42,26 @@ params:
   rowOrder: value_z_to_a
   colOrder: key_a_to_z
   extra_form_data: {}
+  slice_id: 33
+  temporal_columns_lookup:
+    full_date: true
 query_context: '{"datasource": {"id": 10, "type": "table"}, "force": false, "queries":
-  [{"filters": [], "extras": {"having": "", "where": ""}, "applied_time_extras": {},
-  "columns": ["platform_group", "platform_name", "app_version"], "metrics": ["so_danh_gia",
-  "sao_tb", "ty_le_tieu_cuc"], "orderby": [["so_danh_gia", false]], "annotation_layers":
-  [], "row_limit": 10000, "series_limit": 0, "order_desc": true, "url_params": {},
-  "custom_params": {}, "custom_form_data": {}}], "form_data": {"datasource": "10__table",
-  "viz_type": "pivot_table_v2", "groupbyColumns": [], "groupbyRows": ["platform_group",
+  [{"filters": [{"col": "full_date", "op": "TEMPORAL_RANGE", "val": "No filter"}],
+  "extras": {"having": "", "where": ""}, "applied_time_extras": {}, "columns": ["platform_group",
   "platform_name", "app_version"], "metrics": ["so_danh_gia", "sao_tb", "ty_le_tieu_cuc"],
-  "metricsLayout": "COLUMNS", "adhoc_filters": [], "row_limit": 10000, "order_desc":
-  true, "aggregateFunction": "Sum", "rowTotals": false, "rowSubTotals": false, "colTotals":
+  "orderby": [["so_danh_gia", false]], "annotation_layers": [], "row_limit": 10000,
+  "series_limit": 0, "order_desc": true, "url_params": {}, "custom_params": {}, "custom_form_data":
+  {}}], "form_data": {"datasource": "10__table", "viz_type": "pivot_table_v2", "groupbyColumns":
+  [], "groupbyRows": ["platform_group", "platform_name", "app_version"], "metrics":
+  ["so_danh_gia", "sao_tb", "ty_le_tieu_cuc"], "metricsLayout": "COLUMNS", "adhoc_filters":
+  [{"clause": "WHERE", "subject": "full_date", "operator": "TEMPORAL_RANGE", "comparator":
+  "No filter", "expressionType": "SIMPLE"}], "row_limit": 10000, "order_desc": true,
+  "aggregateFunction": "Sum", "rowTotals": false, "rowSubTotals": false, "colTotals":
   false, "colSubTotals": false, "transposePivot": false, "combineMetric": false, "valueFormat":
   "SMART_NUMBER", "date_format": "smart_date", "rowOrder": "value_z_to_a", "colOrder":
   "key_a_to_z", "extra_form_data": {}, "force": false, "result_format": "json", "result_type":
-  "full"}, "result_format": "json", "result_type": "full"}'
+  "full", "slice_id": 33, "temporal_columns_lookup": {"full_date": true}}, "result_format":
+  "json", "result_type": "full"}'
 cache_timeout: null
 uuid: bbfc9b57-dca9-4903-b154-ed95b9bb7183
 version: 1.0.0
