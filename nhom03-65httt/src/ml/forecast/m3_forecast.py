@@ -20,7 +20,7 @@ import json
 import math
 import sys
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -74,6 +74,32 @@ def load_panel(conn) -> dict[str, list[dict]]:
                                                "negative_rate": float(neg), "avg_rating": float(rating),
                                                "sentiment_index": float(si)})
     return panel
+
+
+def current_month(now: datetime | None = None) -> date:
+    """Ngày đầu của tháng đang chạy theo giờ Việt Nam."""
+    local = (now or datetime.now(timezone.utc)).astimezone(timezone(timedelta(hours=7)))
+    return date(local.year, local.month, 1)
+
+
+def closed_months(panel: dict[str, list[dict]], before: date) -> dict[str, list[dict]]:
+    """Bỏ các tháng chưa kết thúc (từ `before` trở đi): tháng đang chạy mới có một phần dữ liệu, đưa vào thì
+    dự báo bị lệch và giá trị thực tế của tháng đó bị ghi sai."""
+    trimmed = {name: [m for m in series if m["month"] < before] for name, series in panel.items()}
+    return {name: series for name, series in trimmed.items() if series}
+
+
+def forecast_exists(conn, month: date) -> bool:
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT EXISTS (SELECT 1 FROM dw.fact_forecast f JOIN dw.dim_time t USING (time_key)
+                           JOIN dw.dim_model m USING (model_key)
+                           WHERE m.model_name = ANY(%s) AND t.full_date = %s)
+            """,
+            (list(TARGETS.values()), month),
+        )
+        return bool(cur.fetchone()[0])
 
 
 def load_events(conn) -> list[tuple[str | None, date, date]]:
@@ -237,6 +263,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="M3 dự báo, thí nghiệm E4 và ghi fact_forecast")
     parser.add_argument("command", choices=["evaluate", "write"])
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--if-due", action="store_true",
+                        help="Chỉ ghi khi tháng đang chạy chưa có dự báo, tức là vừa có một tháng mới kết thúc (D25).")
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -244,7 +272,13 @@ def main(argv=None) -> int:
     from common import connect
 
     with connect() as conn:
+        month = current_month()
+        if args.command == "write" and args.if_due and forecast_exists(conn, month):
+            print(f"M3: bỏ qua, đã có dự báo tháng {month:%m/%Y}")
+            return 0
         panel, events = load_panel(conn), load_events(conn)
+        if args.command == "write":
+            panel = closed_months(panel, month)
         long_panel = {k: v for k, v in panel.items() if len(v) >= MIN_SERIES_ROWS}
         if args.command == "evaluate":
             res = evaluate(build_rows(long_panel, events))

@@ -29,7 +29,7 @@ COPY config ./config
 # Mã phát hiện bất thường (N4) cho bước cảnh báo T7; detect_anomaly.py tìm nó ở src/backend.
 COPY src/backend/app/__init__.py ./src/backend/app/__init__.py
 COPY src/backend/app/services/__init__.py src/backend/app/services/anomaly.py src/backend/app/services/aspects_baseline.py ./src/backend/app/services/
-# Mã chấm M1 và M2.
+# Mã chấm M1, M2, dự báo M3 và từ khóa tiêu cực.
 COPY src/ml ./src/ml
 # Yếu tố tác động (I5) và bộ sinh khuyến nghị (D10).
 COPY src/bi/analysis ./src/bi/analysis
