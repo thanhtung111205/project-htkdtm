@@ -18,9 +18,12 @@ from fastapi import APIRouter, HTTPException, Query, status
 import psycopg
 
 from app.core.config import get_settings
-from app.schemas.reviews import ReviewItemOut, ReviewsListOut
+from app.schemas.reviews import AspectListOut, ReviewItemOut, ReviewsListOut
 
 router = APIRouter(prefix="/api/v1", tags=["Đánh giá"])
+
+# Giá trị "không lọc" của ô chọn ngôn ngữ; ngôn ngữ trong dw.v_review_filter chỉ là vi hoặc other
+ALL_LANG_LABELS = {"tất cả ngôn ngữ", "all"}
 
 
 def _escape_like(s: str) -> str:
@@ -114,6 +117,8 @@ def _query_database(
     rating: Optional[int],
     misaligned_only: bool,
     source: Optional[str],
+    lang: Optional[str],
+    version: Optional[str],
     page: int,
     page_size: int,
 ) -> tuple[int, list[ReviewItemOut]]:
@@ -126,6 +131,8 @@ def _query_database(
             # B4: Kiểm tra bảng cảm xúc mô hình M1 dw.fact_review_sentiment có tồn tại không
             cur.execute("SELECT to_regclass('dw.fact_review_sentiment') IS NOT NULL")
             has_sentiment_table: bool = bool(cur.fetchone()[0])
+            cur.execute("SELECT to_regclass('dw.v_review_filter') IS NOT NULL")
+            has_filter_view: bool = bool(cur.fetchone()[0])
 
             # Nếu người dùng muốn lọc cảm xúc hoặc lệch pha nhưng chưa có bảng nhãn mô hình
             if not has_sentiment_table:
@@ -163,6 +170,28 @@ def _query_database(
                 norm_src = _normalize_source(source)
                 conditions.append("(LOWER(s.source_name) = %s OR LOWER(s.source_name) = LOWER(%s))")
                 params.extend([norm_src, source.strip()])
+
+            # D17: lọc ngôn ngữ và phiên bản ứng dụng qua view dw.v_review_filter (migration 0009)
+            wants_lang = bool(lang and lang.strip() and lang.strip().lower() not in ALL_LANG_LABELS)
+            wants_version = bool(version and version.strip())
+            if wants_lang or wants_version:
+                if not has_filter_view:
+                    raise HTTPException(
+                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                        detail="Chưa có view lọc ngôn ngữ và phiên bản (cần migration 0009)",
+                    )
+                view_conditions: list[str] = []
+                if wants_lang:
+                    view_conditions.append("vf.lang = %s")
+                    params.append(lang.strip().lower())
+                if wants_version:
+                    view_conditions.append("vf.app_version = %s")
+                    params.append(version.strip())
+                conditions.append(
+                    "r.review_key IN (SELECT vf.review_key FROM dw.v_review_filter vf WHERE "
+                    + " AND ".join(view_conditions)
+                    + ")"
+                )
 
             # B3: Thoát ký tự % và _ trong từ khóa tìm kiếm, chỉ tìm trong nội dung text
             if keyword and keyword.strip():
@@ -261,6 +290,15 @@ def _query_database(
             cur.execute(data_sql, data_params)
             rows = cur.fetchall()
 
+            # D17: phiên bản và ngôn ngữ của các dòng trong trang này (tối đa 100 dòng) lấy từ view lọc
+            extra: dict[int, tuple[str, str]] = {}
+            if has_filter_view and rows:
+                cur.execute(
+                    "SELECT review_key, app_version, lang FROM dw.v_review_filter WHERE review_key = ANY(%s)",
+                    ([row[0] for row in rows],),
+                )
+                extra = {k: (v, lg) for k, v, lg in cur.fetchall()}
+
             items: list[ReviewItemOut] = []
             for row in rows:
                 r_key, r_id, p_name, s_name, r_rating, dt_str, txt, s_label, s_score, asp_names = row
@@ -269,6 +307,7 @@ def _query_database(
 
                 aspects_list = [a.strip() for a in asp_names.split(",")] if asp_names else []
                 primary_aspect = aspects_list[0] if aspects_list else None
+                app_version, lang_code = extra.get(r_key, (None, None))
 
                 items.append(
                     ReviewItemOut(
@@ -284,6 +323,8 @@ def _query_database(
                         aspect=primary_aspect,
                         aspects=aspects_list,
                         misaligned=misaligned,
+                        app_version=app_version,
+                        lang=lang_code,
                     )
                 )
 
@@ -305,6 +346,8 @@ def list_reviews(
     rating: Optional[int] = Query(None, ge=1, le=5, description="Số sao đánh giá (1-5)"),
     misaligned_only: bool = Query(False, description="Chỉ lấy đánh giá có hiện tượng lệch pha"),
     source: Optional[str] = Query(None, description="Nguồn thu thập"),
+    lang: Optional[str] = Query(None, max_length=20, description="Ngôn ngữ đánh giá: vi hoặc other"),
+    version: Optional[str] = Query(None, max_length=100, description="Phiên bản ứng dụng khớp chính xác (ví dụ 4.2.1)"),
     page: int = Query(1, ge=1, description="Số trang hiển thị"),
     page_size: int = Query(20, ge=1, le=100, description="Số lượng bản ghi trên một trang"),
 ) -> ReviewsListOut:
@@ -328,6 +371,8 @@ def list_reviews(
             rating,
             misaligned_only,
             source,
+            lang,
+            version,
             page,
             page_size,
         )
@@ -349,6 +394,39 @@ def list_reviews(
         total_pages=total_pages,
         items=items,
     )
+
+
+@router.get(
+    "/aspects/list",
+    response_model=AspectListOut,
+    summary="Danh sách khía cạnh có dữ liệu cho ô lọc của Review Explorer",
+)
+def list_aspects() -> AspectListOut:
+    """Các aspect_name khác nhau trong dw.fact_review_aspect. Chưa có bảng hoặc chưa có dòng thì trả danh sách rỗng
+    (giao diện dùng danh sách mặc định); mất kết nối trả 503."""
+    settings = get_settings()
+    if not settings.database_url:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Chưa cấu hình cơ sở dữ liệu",
+        )
+    try:
+        with psycopg.connect(settings.database_url, connect_timeout=3) as conn:
+            conn.read_only = True
+            with conn.cursor() as cur:
+                cur.execute("SELECT to_regclass('dw.fact_review_aspect') IS NOT NULL")
+                if not cur.fetchone()[0]:
+                    return AspectListOut(aspects=[])
+                cur.execute(
+                    "SELECT DISTINCT da.aspect_name FROM dw.fact_review_aspect a "
+                    "JOIN dw.dim_aspect da ON da.aspect_key = a.aspect_key ORDER BY da.aspect_name"
+                )
+                return AspectListOut(aspects=[row[0] for row in cur.fetchall()])
+    except psycopg.OperationalError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Không kết nối được cơ sở dữ liệu",
+        ) from None
 
 
 @router.get(
