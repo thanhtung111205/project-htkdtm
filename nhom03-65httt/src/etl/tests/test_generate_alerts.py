@@ -115,7 +115,10 @@ def _insert_alert(cur, action=None) -> int:
     return cur.fetchone()[0]
 
 
-def test_fill_recommendations_fills_empty_and_keeps_existing(conn):
+def test_fill_recommendations_fills_empty_and_keeps_existing(conn, monkeypatch):
+    # Kho có nhãn M2 thì khía cạnh chiếm ưu thế quyết định bộ phận phụ trách; ca này kiểm việc điền cột nên bỏ yếu tố đó.
+    real = g.gather_evidence
+    monkeypatch.setattr(g, "gather_evidence", lambda c, alert: {**real(c, alert), "dominant": None})
     with conn.cursor() as cur:
         empty, kept = _insert_alert(cur), _insert_alert(cur, "Hành động do người nhập")
     g.fill_recommendations(conn, RULES)
