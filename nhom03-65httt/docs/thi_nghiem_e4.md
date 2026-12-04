@@ -4,6 +4,8 @@ Mọi số dưới đây là số đo thật từ `python src/ml/forecast/m3_for
 trên dữ liệu 28.633 đánh giá trong `dw.fact_platform_period` (cảm xúc tạm tính theo số sao, xem [kpi_bhi.md](kpi_bhi.md)).
 Kết quả thô lưu ở `models/e4_results.json` (ngoài Git).
 
+> **Chạy lại ngày 04/12/2026** sau khi kho được mở rộng, dùng nhãn M1 và đã lọc bình luận YouTube lạc đề: 129 điểm kiểm định; Sentiment Index C2 MAE 13,58 / RMSE 18,18 / đúng chiều 63,6%; trung bình trượt 3 kỳ 13,87 / 18,72 / 63,6%; C1 27,03; C3 27,40; C4 13,68. Tỷ lệ tiêu cực C2 MAE 0,0667 so với trung bình trượt 0,0674. Kết luận không đổi: M3 chỉ nhỉnh hơn baseline rất ít. Các bảng dưới đây giữ số của lần chạy 27/11.
+
 ## 1. Thiết lập
 
 - **Mục tiêu**: Sentiment Index (thang -100 đến 100) và tỷ lệ tiêu cực `negative_rate` (0 đến 1) của từng nền tảng cho tháng kế tiếp. Dự báo một bước.

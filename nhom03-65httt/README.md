@@ -82,19 +82,19 @@ Thu thập → làm sạch → nạp kho → chấm cảm xúc (M1) và khía c�
 
 Số đo trên kho ngày **04/12/2026**. Kho tăng thêm sau mỗi vòng chạy.
 
-**45.316 đánh giá** (26.628 tiếng Việt), từ tháng 10/2011 đến 03/12/2026.
+**41.956 đánh giá** (24.271 tiếng Việt), từ tháng 10/2011 đến 03/12/2026. Bình luận YouTube thuộc video lạc đề đã được lọc bỏ ([báo cáo mục 4.4](docs/bao_cao_ky_thuat.md)).
 
 | Nền tảng | Google Play | App Store | YouTube | Tổng | Tiếng Việt |
 |---|---:|---:|---:|---:|---:|
-| DUOLINGO | 3.823 | 814 | 8.511 | **13.148** | 6.921 |
-| Busuu | 2.085 | 505 | 2.452 | **5.042** | 1.998 |
-| ELSA Speak | 3.050 | 513 | 1.432 | **4.995** | 3.500 |
-| Memrise | 3.005 | 500 | 1.174 | **4.679** | 2.581 |
-| Quizlet | 3.014 | 505 | 1.156 | **4.675** | 2.734 |
-| VUIHOC | 3.043 | 431 | 532 | **4.006** | 3.062 |
+| DUOLINGO | 3.823 | 814 | 7.706 | **12.343** | 6.600 |
+| Quizlet | 3.014 | 505 | 1.046 | **4.565** | 2.684 |
+| Busuu | 2.085 | 505 | 1.806 | **4.396** | 1.452 |
+| Memrise | 3.005 | 500 | 615 | **4.120** | 2.119 |
+| ELSA Speak | 3.050 | 513 | 438 | **4.001** | 2.691 |
+| VUIHOC | 3.043 | 431 | 342 | **3.816** | 2.928 |
 | MONKEY | 3.007 | 501 | 2 | **3.510** | 2.447 |
-| HOCMAI | 2.453 | 169 | 552 | **3.174** | 2.599 |
-| Khan Academy | 876 | 176 | 1.035 | **2.087** | 786 |
+| HOCMAI | 2.453 | 169 | 534 | **3.156** | 2.581 |
+| Khan Academy | 876 | 176 | 997 | **2.049** | 769 |
 
 **Dữ liệu bổ trợ**
 
@@ -117,11 +117,11 @@ Nguồn thu thập: Google Play, App Store, YouTube Data API, báo chí RSS, Goo
 |---|---|---|---|
 | **M1** PhoBERT | Cảm xúc 3 lớp | macro-F1 **0,677** trên nhãn người | TF-IDF: 0,659; LLM zero-shot: 0,751 |
 | **M2** PhoBERT ABSA | Nhận diện 4 khía cạnh và cảm xúc | macro-F1 nhận diện **0,802** | Từ khóa: 0,503 |
-| **M3** Hồi quy Ridge | Dự báo Sentiment Index tháng tới | MAE **13,65** | Trung bình trượt 3 kỳ: 13,84 |
+| **M3** Hồi quy Ridge | Dự báo Sentiment Index tháng tới | MAE **13,58** | Trung bình trượt 3 kỳ: 13,87 |
 | Bất thường | Tỷ lệ tiêu cực tăng đột biến | Quy tắc thống kê | |
 | Yếu tố tác động | Khía cạnh nào kéo chỉ số xuống | Hồi quy có khoảng tin cậy bootstrap | |
 
-Kết quả phân tích khía cạnh: 26.038 lượt khía cạnh trên 23.369 đánh giá.
+Kết quả phân tích khía cạnh: 24.242 lượt khía cạnh trên 21.679 đánh giá.
 
 ## Giao diện
 
