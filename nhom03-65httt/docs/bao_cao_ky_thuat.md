@@ -35,7 +35,7 @@
 | F2 | Nhập CSV/Excel dự phòng | Thu thập | ✅ `src/etl/import_manual.py`, xem `docs/nhap_du_lieu_du_phong.md` |
 | F3 | ETL làm sạch, loại trùng, ẩn danh, ghi nhật ký chất lượng | ETL | ✅ |
 | F4 | Kho galaxy schema hỗ trợ OLAP | Kho | ✅ |
-| F5 | Cảm xúc 3 lớp (M1), theo khía cạnh (M2), dự báo (M3), phát hiện bất thường | AI | M1 ✅, M2 ✅ (45.316 đánh giá đã chấm ngày 04/12, tự chấm đánh giá mới trong vòng đêm), M3 ✅, bất thường ✅ |
+| F5 | Cảm xúc 3 lớp (M1), theo khía cạnh (M2), dự báo (M3), phát hiện bất thường | AI | M1 ✅, M2 ✅ (41.956 đánh giá đã chấm, đo ngày 04/12, tự chấm đánh giá mới trong vòng đêm), M3 ✅, bất thường ✅ |
 | F6 | 6 dashboard Superset nhúng website | BI | ✅ 6/6 nhúng bằng guest token và đều có biểu đồ; dashboard 3 Khía cạnh kiểm bằng tài khoản người xem ngày 04/12 |
 | F7 | Cảnh báo và khuyến nghị tự sinh, email qua n8n | Cảnh báo | ✅ Cảnh báo N4 và quy tắc theo tháng; khuyến nghị tự sinh từ cảnh báo, M3, M2 (`dw.fact_recommendation`, API, ô ở Tổng quan); phản hồi đồng ý/không đồng ý cho nhãn AI |
 | F8 | Website đăng nhập, 2 vai trò, nút "Cập nhật dữ liệu" | Website | ✅ Đăng nhập JWT, đăng ký, 2 vai trò, nút cập nhật, quản lý nguồn, sự kiện, người dùng, theo dõi nền tảng |
@@ -216,11 +216,11 @@ Tóm tắt (đề cương mục 6):
 
 | Bước | Số dòng | Ghi chú |
 |---|---:|---|
-| `raw.review_raw` | 45.321 | Dữ liệu thô sau loại trùng khóa |
-| `clean.review_text` | 45.316 | Loại 5 dòng không có văn bản |
-| `dw.fact_review` | 45.316 | Mỗi đánh giá một dòng |
+| `raw.review_raw` | 41.961 | Dữ liệu thô sau loại trùng khóa và sau khi bỏ bình luận YouTube lạc đề (mục 4.4) |
+| `clean.review_text` | 41.956 | Loại 5 dòng không có văn bản |
+| `dw.fact_review` | 41.956 | Mỗi đánh giá một dòng |
 
-Cờ chất lượng trong `clean`: `ok` 39.394; `qua_ngan` 5.202; `chi_emoji` 679; `ky_tu_lap` 41. Trùng gần giống: 129 đánh giá. Tiếng Việt: 26.628.
+Cờ chất lượng trong `clean`: `ok` 36.334; `qua_ngan` 5.035; `chi_emoji` 548; `ky_tu_lap` 39. Trùng gần giống: 111 đánh giá. Tiếng Việt: 24.271.
 
 ```sql
 SELECT coalesce(quality_flag, 'chua'), count(*) FROM clean.review_text GROUP BY 1 ORDER BY 2 DESC;
@@ -228,7 +228,29 @@ SELECT coalesce(quality_flag, 'chua'), count(*) FROM clean.review_text GROUP BY 
 
 ### 4.3. Kiểm tra chất lượng sau mỗi vòng
 
-`dw.data_quality_log` có 10 loại kiểm tra: trùng khóa, thiếu văn bản, số sao ngoài miền, ngày ngoài miền, mồ côi khóa ngoại, trùng nội dung, tỷ lệ tiếng Việt theo nguồn, thiếu trường, nguồn trả 0 dòng, lệch phân bố sao. Đợt kiểm ngày 04/12: không có dòng trùng khóa, mồ côi, ngoài miền hay thiếu trường; 7.841 dòng trùng nội dung trong cùng nền tảng (chủ yếu câu ngắn như "hay", "tốt").
+`dw.data_quality_log` có 10 loại kiểm tra: trùng khóa, thiếu văn bản, số sao ngoài miền, ngày ngoài miền, mồ côi khóa ngoại, trùng nội dung, tỷ lệ tiếng Việt theo nguồn, thiếu trường, nguồn trả 0 dòng, lệch phân bố sao. Đợt kiểm ngày 04/12: không có dòng trùng khóa, mồ côi, ngoài miền hay thiếu trường; 7.540 dòng trùng nội dung trong cùng nền tảng (chủ yếu câu ngắn như "hay", "tốt").
+
+### 4.4. Lọc video YouTube lạc đề (04/12/2026)
+
+Rà soát ngày 04/12 phát hiện bộ thu YouTube nhận bình luận của **mọi** video mà truy vấn tìm kiếm trả về. Ví dụ bình luận của một video phim bị tính cho Khan Academy. Danh sách video cần loại trong `config/platforms.yml` cũng chưa được mã nào đọc.
+
+- **Quy tắc mới** (`video_decision` trong `youtube_collector.py`): chỉ nhận video có **tiêu đề hoặc tên kênh** nêu tên nền tảng (`youtube_match`); `youtube_exclude_video_ids` luôn bị loại, `youtube_include_video_ids` luôn được nhận. Không xét mô tả video vì mô tả hay chèn quảng cáo ứng dụng.
+- **Dọn dữ liệu đã nạp** (`src/etl/maintenance/loc_youtube.py`): hỏi lại YouTube Data API để biết video của từng bình luận, rồi áp cùng quy tắc. Đã sao lưu toàn bộ cơ sở dữ liệu và tệp thô trước khi xóa. 6 bình luận API không còn trả về được giữ lại vì không kết luận được.
+
+| Nền tảng | Bình luận YouTube trước | Bỏ | Còn lại |
+|---|---:|---:|---:|
+| ELSA Speak | 1.433 | 994 | 439 |
+| DUOLINGO | 8.511 | 805 (video trong danh sách loại) | 7.706 |
+| Busuu | 2.452 | 646 | 1.806 |
+| Memrise | 1.174 | 559 | 615 |
+| VUIHOC | 532 | 190 | 342 |
+| Quizlet | 1.156 | 110 | 1.046 |
+| Khan Academy | 1.035 | 38 | 997 |
+| HOCMAI | 552 | 18 | 534 |
+| MONKEY | 2 | 0 | 2 |
+| **Tổng** | **16.847** | **3.360 (19,9%)** | **13.487** |
+
+Sau khi xóa đã tính lại chỉ số nền tảng theo tháng, dự báo M3, từ khóa tiêu cực, cảnh báo, yếu tố tác động và khuyến nghị. Các số ở mục 4, 6.2, 6.3, 6.6, 7 (Q1 đến Q5) và 8 là số sau khi lọc. Số ở các mục có ghi ngày đo trước 04/12 giữ nguyên. Bảng số Q1, Q4 của bản trước còn được đo trên kho nhỏ hơn, nên chênh lệch với bản này không chỉ do bước lọc.
 
 ---
 
@@ -316,21 +338,21 @@ Nguồn: `data/ml/m2_phobert_human_gold.json` (`human_gold_presence`), đánh gi
 
 Độ đúng chung của Kỹ thuật và CSKH cao chỉ vì phần lớn lượt nhắc hai khía cạnh này vốn là phàn nàn. M2 gần như không nhận ra câu **không** tiêu cực về Kỹ thuật và CSKH, nên tỷ lệ tiêu cực của hai khía cạnh này bị đẩy cao. **Chỉ cột Học thuật đủ tin cậy để so sánh giữa các nền tảng**; cột Giá cần đọc thận trọng.
 
-Chấm toàn kho ngày 04/12/2026: **45.316/45.316** đánh giá có văn bản đã chấm; M2 sinh **26.038** lượt khía cạnh trên **23.369** đánh giá (độ phủ **51,57%**). SQL kiểm tra: **0** khóa đánh giá mồ côi, **0** dòng nhãn hoặc điểm sai miền.
+Đo trên kho ngày 04/12/2026 sau khi lọc YouTube: **41.956/41.956** đánh giá có văn bản đã chấm; M2 sinh **24.242** lượt khía cạnh trên **21.679** đánh giá (độ phủ **51,67%**). SQL kiểm tra khi chấm toàn kho: **0** khóa đánh giá mồ côi, **0** dòng nhãn hoặc điểm sai miền.
 
 ### 6.3. M3 – Dự báo và E4 (Ngọc Anh)
 
-Chi tiết ở `docs/thi_nghiem_e4.md`. Đánh giá walk-forward trên 116 điểm:
+Chi tiết ở `docs/thi_nghiem_e4.md`. Đánh giá walk-forward chạy lại ngày 04/12/2026 sau khi lọc YouTube, trên 129 điểm:
 
 | Sentiment Index | MAE | RMSE | Đúng chiều |
 |---|---|---|---|
-| C1 không có đặc trưng cảm xúc | 29,27 | 34,95 | 59,5% |
-| **C2 có đặc trưng cảm xúc** | **13,65** | 17,79 | 68,1% |
-| Baseline trung bình trượt 3 kỳ | 13,84 | **17,70** | **70,7%** |
+| C1 không có đặc trưng cảm xúc | 27,03 | 32,64 | 64,3% |
+| **C2 có đặc trưng cảm xúc** | **13,58** | **18,18** | 63,6% |
+| Baseline trung bình trượt 3 kỳ | 13,87 | 18,72 | 63,6% |
 
 - Đặc trưng cảm xúc giảm sai số còn khoảng một nửa (C1 → C2), tức đặc trưng cảm xúc **có giá trị** trong dự báo.
-- Tuy vậy, M3 **chỉ ngang** baseline trung bình trượt (MAE tốt hơn 0,19, nhưng RMSE và tỷ lệ đúng chiều kém hơn). Báo cáo trung thực theo đề cương mục 8.2.
-- Đặc trưng sự kiện chưa thêm được thông tin (C3 trùng C1).
+- Tuy vậy, M3 **chỉ nhỉnh hơn rất ít** so với baseline trung bình trượt (MAE tốt hơn 0,29, RMSE tốt hơn 0,54, đúng chiều bằng nhau). Chưa đủ để nói là tốt hơn có ý nghĩa. Báo cáo trung thực theo đề cương mục 8.2.
+- Đặc trưng sự kiện chưa thêm được thông tin (C3 27,40 và C4 13,68, không tốt hơn C1 và C2).
 
 ### 6.4. E2 – Điểm sao so với cảm xúc văn bản
 
@@ -358,16 +380,16 @@ Chi tiết ở `docs/thi_nghiem_e3.md` (đo ngày 28/11/2026 trên 30.209 đánh
 
 ### 6.6. Yếu tố tác động lên Sentiment Index và BHI
 
-Câu hỏi: khi tỷ lệ đánh giá chê một khía cạnh tăng 1 điểm phần trăm, chỉ số của nền tảng trong tháng đó đổi bao nhiêu điểm? Đơn vị quan sát là nền tảng × tháng có từ 30 đánh giá (316 dòng, 9 nền tảng). Hồi quy bình phương tối thiểu với hiệu ứng trong nền tảng (trừ trung bình của từng nền tảng), khoảng tin cậy 95% bằng bootstrap 1.000 lần, hạt cố định. Mã: `src/bi/analysis/yeu_to_tac_dong.py`, kết quả ở `dw.fact_driver_impact` (đo 04/12/2026).
+Câu hỏi: khi tỷ lệ đánh giá chê một khía cạnh tăng 1 điểm phần trăm, chỉ số của nền tảng trong tháng đó đổi bao nhiêu điểm? Đơn vị quan sát là nền tảng × tháng có từ 30 đánh giá (296 dòng, 9 nền tảng). Hồi quy bình phương tối thiểu với hiệu ứng trong nền tảng (trừ trung bình của từng nền tảng), khoảng tin cậy 95% bằng bootstrap 1.000 lần, hạt cố định. Mã: `src/bi/analysis/yeu_to_tac_dong.py`, kết quả ở `dw.fact_driver_impact` (đo 04/12/2026).
 
 | Khía cạnh bị chê | Tác động lên SI (điểm) | Khoảng tin cậy 95% | Tác động lên BHI (điểm) | Khoảng tin cậy 95% |
 |---|---:|---|---:|---|
-| Academic (Học thuật) | −1,67 | −2,25 đến −1,16 | −0,81 | −1,07 đến −0,57 |
-| Technical (Kỹ thuật) | −1,60 | −1,80 đến −1,42 | −0,75 | −0,85 đến −0,66 |
-| Pricing (Giá) | −1,03 | −1,46 đến −0,53 | −0,55 | −0,72 đến −0,35 |
-| Customer Service (CSKH) | +0,11 | −0,59 đến +0,84 (chứa 0) | +0,03 | −0,30 đến +0,36 (chứa 0) |
+| Academic (Học thuật) | −1,64 | −2,13 đến −1,13 | −0,80 | −1,04 đến −0,56 |
+| Technical (Kỹ thuật) | −1,57 | −1,72 đến −1,41 | −0,74 | −0,82 đến −0,66 |
+| Pricing (Giá) | −1,18 | −1,57 đến −0,70 | −0,61 | −0,78 đến −0,42 |
+| Customer Service (CSKH) | +0,29 | −0,37 đến +0,96 (chứa 0) | +0,11 | −0,19 đến +0,45 (chứa 0) |
 
-Mô hình giải thích khoảng 65% (SI) và 67% (BHI) biến thiên trong cùng nền tảng. Hệ số chuẩn hóa lớn nhất thuộc về Kỹ thuật (−0,63) vì tỷ lệ chê kỹ thuật dao động mạnh nhất giữa các tháng. CSKH được nhắc quá ít để thấy tác động.
+Mô hình giải thích khoảng 67% (SI) và 69% (BHI) biến thiên trong cùng nền tảng. Hệ số chuẩn hóa lớn nhất thuộc về Kỹ thuật (−0,63) vì tỷ lệ chê kỹ thuật dao động mạnh nhất giữa các tháng. CSKH được nhắc quá ít để thấy tác động.
 
 **Giới hạn:** đây là tương quan, **không phải nhân quả**. Sentiment Index (M1) và nhãn khía cạnh (M2) cùng đọc một văn bản, nên một phần tương quan là cơ học; M2 lại gán tiêu cực quá tay ở Kỹ thuật (mục 6.2). Kết quả dùng để **xếp ưu tiên** khuyến nghị, không dùng để dự đoán mức tăng chỉ số sau khi sửa lỗi.
 
@@ -387,42 +409,42 @@ Quy ước:
 
 | Nền tảng | Nhóm | Số đánh giá | SI | BHI | Sao TB | % tiêu cực |
 |---|---|---|---|---|---|---|
-| Busuu | Quốc tế | 356 | **48,6** | 78,9 | 4,43 | 17,4 |
-| Quizlet | Quốc tế | 858 | 31,5 | 68,3 | 3,89 | 29,5 |
-| Duolingo | Quốc tế | 2.267 | 25,9 | 64,5 | 3,73 | 29,7 |
-| Memrise | Quốc tế | 180 (mẫu nhỏ) | 22,8 | 65,6 | 3,87 | 26,1 |
-| Vuihoc | Trong nước | 1.084 | **8,4** | 56,2 | 3,37 | 41,5 |
+| Busuu | Quốc tế | 475 | **41,1** | 77,1 | 4,47 | 13,7 |
+| Memrise | Quốc tế | 117 (mẫu nhỏ) | 36,8 | 68,6 | 3,76 | 20,5 |
+| Quizlet | Quốc tế | 889 | 31,2 | 68,2 | 3,89 | 28,9 |
+| Vuihoc | Trong nước | 1.095 | **8,7** | 56,2 | 3,36 | 41,3 |
+| Duolingo | Quốc tế | 5.922 | 5,5 | 72,6 | 4,20 | 30,0 |
 | Monkey Junior | Trong nước | 180 (mẫu nhỏ) | −6,1 | 48,7 | 3,06 | 50,0 |
-| ELSA Speak | Trong nước | 1.140 | −7,6 | 49,8 | 3,21 | 49,2 |
-| Khan Academy | Quốc tế | 328 | −29,3 | 36,0 | 2,48 | 59,1 |
-| HOCMAI | Trong nước | 118 (mẫu nhỏ) | **−61,9** | 17,4 | 1,60 | 70,3 |
+| ELSA Speak | Trong nước | 1.160 | −8,1 | 49,7 | 3,21 | 49,1 |
+| Khan Academy | Quốc tế | 547 | −8,8 | 43,3 | 2,59 | 40,8 |
+| HOCMAI | Trong nước | 136 (mẫu nhỏ) | **−50,7** | 21,1 | 1,63 | 63,2 |
 
 **Xu hướng SI theo nửa năm** của 3 nền tảng chính cho dự báo:
 
 | Nền tảng | 11/24–04/25 | 05/25–10/25 | 11/25–04/26 | 05/26–10/26 |
 |---|---|---|---|---|
-| ELSA Speak | −7,0 | −28,8 | −29,2 | **+6,9** |
-| Quizlet | 45,7 | 51,7 | 40,6 | **23,0** |
-| Vuihoc | 7,0 | −4,4 | 15,5 | 3,1 |
+| ELSA Speak | −5,8 | −27,0 | −28,9 | **+5,9** |
+| Quizlet | 44,5 | 51,3 | 40,3 | **22,6** |
+| Vuihoc | 7,1 | −4,0 | 16,5 | 2,7 |
 
 **Trả lời:**
-- Nhóm quốc tế được đánh giá tốt hơn rõ rệt. **Busuu** có SI cao nhất, nhưng mẫu chỉ 356 đánh giá. Trong các nền tảng có trên 800 đánh giá, **Quizlet** dẫn đầu (SI 31,5).
-- Trong nước, **Vuihoc** tốt nhất (SI 8,4) và **HOCMAI** kém nhất (SI −61,9, mẫu nhỏ).
-- **ELSA Speak** đang phục hồi: SI từ khoảng −29 lên +6,9 trong nửa năm gần nhất.
-- **Quizlet** đi xuống liên tục: SI từ 51,7 xuống 23,0. Đây là tín hiệu cần theo dõi.
+- Ba nền tảng có SI cao nhất đều thuộc nhóm quốc tế. **Busuu** đứng đầu (SI 41,1) nhưng mẫu chỉ 475 đánh giá; trong các nền tảng có trên 800 đánh giá, **Quizlet** dẫn đầu (SI 31,2). Không phải mọi nền tảng quốc tế đều hơn: Duolingo (5,5) và Khan Academy (−8,8) thấp hơn Vuihoc.
+- Trong nước, **Vuihoc** tốt nhất (SI 8,7) và **HOCMAI** kém nhất (SI −50,7, mẫu nhỏ).
+- **ELSA Speak** đã phục hồi: SI từ khoảng −29 lên +5,9 trong nửa năm gần nhất.
+- **Quizlet** đi xuống: SI từ 51,3 xuống 22,6. Đây là tín hiệu cần theo dõi.
 
 ### Q2. Khía cạnh nào gây phản hồi tiêu cực nhiều nhất?
 
-Đầu ra M2 trên kho đầy đủ (04/12/2026):
+Đầu ra M2 trên toàn kho (04/12/2026, sau khi lọc YouTube):
 
 | Khía cạnh | Lượt nhắc | Lượt dự đoán tiêu cực | Tỷ lệ |
 |---|---:|---:|---:|
-| Customer Service (CSKH) | 763 | 737 | 96,59% |
-| Technical (Kỹ thuật) | 7.150 | 6.504 | 90,97% |
-| Pricing (Giá) | 3.793 | 2.620 | 69,07% |
-| Academic (Học thuật) | 14.332 | 2.275 | 15,87% |
+| Customer Service (CSKH) | 738 | 716 | 97,02% |
+| Technical (Kỹ thuật) | 6.764 | 6.225 | 92,03% |
+| Pricing (Giá) | 3.587 | 2.509 | 69,95% |
+| Academic (Học thuật) | 13.153 | 2.064 | 15,69% |
 
-**Trả lời:** xét **số lượt** phàn nàn, Kỹ thuật đứng đầu (6.504 lượt dự đoán tiêu cực), tiếp theo là Giá (2.620). Học thuật được nhắc nhiều nhất nhưng chủ yếu không tiêu cực. **Không xếp hạng theo tỷ lệ** giữa CSKH, Kỹ thuật và các khía cạnh còn lại, vì M2 gán tiêu cực phần lớn các câu không tiêu cực của CSKH và Kỹ thuật (mục 6.2); số lượt của Kỹ thuật vì vậy cũng cao hơn thực tế. Các tỷ lệ không chứng minh quan hệ nhân quả.
+**Trả lời:** xét **số lượt** phàn nàn, Kỹ thuật đứng đầu (6.225 lượt dự đoán tiêu cực), tiếp theo là Giá (2.509). Học thuật được nhắc nhiều nhất nhưng chủ yếu không tiêu cực. **Không xếp hạng theo tỷ lệ** giữa CSKH, Kỹ thuật và các khía cạnh còn lại, vì M2 gán tiêu cực phần lớn các câu không tiêu cực của CSKH và Kỹ thuật (mục 6.2); số lượt của Kỹ thuật vì vậy cũng cao hơn thực tế. Các tỷ lệ không chứng minh quan hệ nhân quả.
 
 ### Q3. Mỗi nền tảng mạnh và yếu ở khía cạnh nào so với đối thủ?
 
@@ -430,40 +452,40 @@ Tỷ lệ dự đoán tiêu cực theo nền tảng × khía cạnh, trong ngo�
 
 | Nền tảng | Academic | Pricing | Technical | Customer Service |
 |---|---:|---:|---:|---:|
-| Memrise | 9,15% (1.618) | 54,33% (289) | 83,73% (424) | 92,31% (26) |
-| Busuu | 7,59% (1.885) | 57,40% (554) | 86,24% (378) | 95,74% (47) |
-| Quizlet | 10,46% (1.405) | 70,33% (610) | 82,52% (658) | 94,12% (51) |
+| Busuu | 6,18% (1.684) | 53,73% (456) | 87,88% (264) | 96,97% (33) |
+| Memrise | 8,68% (1.406) | 58,87% (248) | 87,22% (360) | 100,00% (20) |
+| Quizlet | 10,52% (1.369) | 70,72% (601) | 83,02% (642) | 94,12% (51) |
 | MONKEY | 16,29% (847) | 90,24% (328) | 95,79% (712) | 100,00% (88) |
-| DUOLINGO | 18,69% (4.221) | 65,46% (637) | 90,41% (1.553) | 98,33% (60) |
-| Khan Academy | 19,08% (912) | 38,82% (85) | 94,16% (291) | 90,91% (11) |
-| ELSA Speak | 20,11% (1.462) | 83,24% (704) | 94,42% (1.112) | 97,69% (130) |
-| HOCMAI | 20,12% (850) | 56,15% (260) | 91,83% (1.016) | 96,77% (62) |
-| VUIHOC | 23,94% (1.132) | 73,01% (326) | 93,14% (1.006) | 95,83% (288) |
+| DUOLINGO | 18,03% (4.066) | 65,66% (629) | 90,24% (1.485) | 98,33% (60) |
+| Khan Academy | 19,23% (905) | 38,10% (84) | 94,06% (286) | 100,00% (10) |
+| HOCMAI | 20,24% (840) | 56,37% (259) | 91,91% (1.014) | 96,77% (62) |
+| ELSA Speak | 22,99% (931) | 85,59% (666) | 96,19% (1.051) | 97,62% (126) |
+| VUIHOC | 23,98% (1.105) | 74,68% (316) | 96,00% (950) | 95,83% (288) |
 
-**Trả lời, theo cột Học thuật (đủ tin cậy):** Busuu (7,59%), Memrise (9,15%) và Quizlet (10,46%) được chê về nội dung học ít nhất; VUIHOC (23,94%), HOCMAI (20,12%) và ELSA Speak (20,11%) bị chê nhiều nhất. **Giá (đọc thận trọng):** MONKEY (90,24%) và ELSA Speak (83,24%) có tỷ lệ phàn nàn cao nhất, Khan Academy thấp nhất (38,82%, chỉ 85 lượt). Cột Kỹ thuật và CSKH chỉ để tham khảo, **không dùng để xếp hạng**. Đây là đầu ra mô hình trên mẫu thu thập được, không phải đánh giá chất lượng tổng thể của ứng dụng.
+**Trả lời, theo cột Học thuật (đủ tin cậy):** Busuu (6,18%), Memrise (8,68%) và Quizlet (10,52%) được chê về nội dung học ít nhất; VUIHOC (23,98%), ELSA Speak (22,99%) và HOCMAI (20,24%) bị chê nhiều nhất. **Giá (đọc thận trọng):** MONKEY (90,24%) và ELSA Speak (85,59%) có tỷ lệ phàn nàn cao nhất, Khan Academy thấp nhất (38,10%, chỉ 84 lượt). Cột Kỹ thuật và CSKH chỉ để tham khảo, **không dùng để xếp hạng**. Đây là đầu ra mô hình trên mẫu thu thập được, không phải đánh giá chất lượng tổng thể của ứng dụng.
 
 ### Q4. Cảm xúc thay đổi thế nào sau cập nhật, khuyến mãi, mùa thi?
 
-So sánh SI trong **30 ngày trước và 30 ngày sau** mỗi sự kiện. Chỉ tính sự kiện có ít nhất 20 đánh giá ở mỗi bên.
+So sánh SI trong **30 ngày trước và 30 ngày từ ngày diễn ra** mỗi sự kiện (sự kiện chung tính trên mọi nền tảng). Chỉ tính sự kiện có ít nhất 20 đánh giá ở mỗi bên. Đo ngày 04/12/2026.
 
 | Loại sự kiện | Số sự kiện đủ dữ liệu | Thay đổi SI trung bình | Ghi chú |
 |---|---|---|---|
-| Bản cập nhật | 264 | +0,4 | 64 bản làm SI giảm từ 10 điểm trở lên; 76 bản làm SI tăng từ 10 điểm trở lên |
-| Khuyến mãi | 30 | +0,2 | Số đánh giá giảm trung bình 12 bản |
-| Mùa thi | 2 | +4,0 | Số đánh giá tăng mạnh (trung bình +139 bản); chỉ có 2 sự kiện nên chưa kết luận được |
+| Bản cập nhật | 275 | +1,0 | 68 bản làm SI giảm từ 10 điểm trở lên; 81 bản làm SI tăng từ 10 điểm trở lên |
+| Khuyến mãi | 31 | −0,7 | Số đánh giá tăng trung bình 23 bản |
+| Mùa thi | 2 | −0,8 | Số đánh giá tăng mạnh (trung bình +309 bản); chỉ có 2 sự kiện nên chưa kết luận được |
 
 5 bản cập nhật có SI giảm mạnh nhất từ 2024 đến nay:
 
 | Nền tảng | Ngày | SI trước → sau | Thay đổi |
 |---|---|---|---|
-| Vuihoc | 14/06/2024 | 38,4 → −17,8 | −56,2 |
-| ELSA Speak | 02/10/2025 | 17,0 → −38,6 | −55,6 |
-| Khan Academy | 12/04/2025 | 21,7 → −18,2 | −39,9 |
-| Vuihoc | 01/06/2024 | 37,1 → −0,8 | −37,9 |
-| Vuihoc | 04/03/2024 | 43,9 → 7,2 | −36,7 |
+| Khan Academy | 27/08/2024 | 66,7 → 4,3 | −62,3 |
+| Vuihoc | 14/06/2024 | 39,5 → −18,8 | −58,3 |
+| ELSA Speak | 02/10/2025 | 16,3 → −38,2 | −54,6 |
+| Vuihoc | 04/03/2024 | 47,7 → 7,2 | −40,5 |
+| Vuihoc | 01/06/2024 | 37,4 → 0,0 | −37,4 |
 
 **Trả lời:**
-- Tính trung bình thì bản cập nhật **không** làm thay đổi cảm xúc (+0,4), nhưng ảnh hưởng **rất khác nhau giữa các bản**: khoảng 1/4 số bản làm SI giảm từ 10 điểm trở lên.
+- Tính trung bình thì bản cập nhật **không** làm thay đổi cảm xúc (+1,0), nhưng ảnh hưởng **rất khác nhau giữa các bản**: khoảng 1/4 số bản làm SI giảm từ 10 điểm trở lên.
 - Vì vậy cảnh báo phải theo dõi **từng bản phát hành**, không theo trung bình.
 - Cụm 3 bản của Vuihoc giai đoạn 03–06/2024 cho thấy chất lượng phát hành của Vuihoc trong giai đoạn đó có vấn đề.
 - Khuyến mãi gần như không làm thay đổi cảm xúc.
@@ -476,16 +498,18 @@ So sánh SI trong **30 ngày trước và 30 ngày sau** mỗi sự kiện. Ch�
 
 | Nền tảng | SI dự báo | Tỷ lệ tiêu cực dự báo |
 |---|---|---|
-| ELSA Speak | 27,4 [−10,2; 65,0] | 32% [13%; 50%] |
-| Vuihoc | 12,9 [−24,7; 50,5] | 39% [20%; 57%] |
+| Busuu | 48,7 [12,8; 84,6] | 14% [0%; 32%] |
+| Quizlet | 16,7 [−19,3; 52,6] | 36% [18%; 54%] |
+| ELSA Speak | 29,1 [−6,8; 65,0] | 30% [13%; 48%] |
+| Vuihoc | 12,4 [−23,5; 48,3] | 39% [22%; 57%] |
 
-**Can thiệp:** cảnh báo được sinh khi tỷ lệ tiêu cực vượt ngưỡng trung bình 8 kỳ gần nhất cộng 2 độ lệch chuẩn (quy tắc N4), hoặc khi dự báo giảm quá mức cho phép. Mỗi cảnh báo được ghi vào `dw.fact_alert` kèm khuyến nghị và bộ phận phụ trách, rồi gửi email qua n8n. Ngoài quy tắc N4 còn ba quy tắc theo tháng (tỷ lệ tiêu cực theo khía cạnh, dự báo giảm, mất tỷ trọng trong nhóm). Ngày 04/12/2026 có 2 cảnh báo đang mở (mục 8.1); quy tắc N4 chưa báo kỳ nào trong 28 ngày gần đây.
+**Can thiệp:** cảnh báo được sinh khi tỷ lệ tiêu cực vượt ngưỡng trung bình 8 kỳ gần nhất cộng 2 độ lệch chuẩn (quy tắc N4), hoặc khi dự báo giảm quá mức cho phép. Mỗi cảnh báo được ghi vào `dw.fact_alert` kèm khuyến nghị và bộ phận phụ trách, rồi gửi email qua n8n. Ngoài quy tắc N4 còn ba quy tắc theo tháng (tỷ lệ tiêu cực theo khía cạnh, dự báo giảm, mất tỷ trọng trong nhóm). Ngày 04/12/2026 có 3 cảnh báo đang mở (mục 8.1); quy tắc N4 chưa báo kỳ nào trong 28 ngày gần đây.
 
 **Trả lời:**
-- Dự báo cho thấy ELSA Speak tiếp tục cải thiện và Vuihoc đi ngang.
+- M3 dự báo ELSA Speak giảm so với tháng 11 (48,8 xuống 29,1) và Busuu cũng giảm (62,5 xuống 48,7); tháng 11 của hai nền tảng cao bất thường so với chuỗi nên một phần là dự báo quay về mức quen thuộc. Quizlet (16,7) và Vuihoc (12,4) thấp hơn mức tháng 11 thực tế.
 - Khoảng tin cậy còn **rất rộng** (khoảng ±37 điểm SI), vì chuỗi dữ liệu tháng ngắn. Dự báo nên dùng để **định hướng**, không dùng để ra quyết định một mình.
 
-**Phạm vi dự báo.** M3 chỉ dự báo nền tảng có từ 24 tháng đủ 30 đánh giá; DUOLINGO và Khan Academy trước đây không đủ. Quizlet chưa có dự báo tháng 12 vì tại lần chạy M3 gần nhất tháng 11 của Quizlet chưa đủ 30 đánh giá, nên tháng được dự báo là tháng 11 (SI 15,3). Một số nền tảng khác có chuỗi dừng sớm hơn (HOCMAI, Memrise) nên dự báo mới nhất là của tháng cũ. Chạy `python src/ml/forecast/m3_forecast.py write` để dự báo lại từ các tháng đã kết thúc; vòng đêm tự chạy khi sang tháng mới.
+**Phạm vi dự báo.** M3 chỉ dự báo nền tảng có từ 24 tháng đủ 30 đánh giá; DUOLINGO và Khan Academy chưa đủ. Một số nền tảng khác có chuỗi dừng sớm hơn (HOCMAI, Memrise, MONKEY) nên dự báo mới nhất là của tháng cũ. Chạy `python src/ml/forecast/m3_forecast.py write` để dự báo lại từ các tháng đã kết thúc; vòng đêm tự chạy khi sang tháng mới.
 
 Biểu đồ dự báo kèm giá trị thực tế ở trang Xu hướng:
 
@@ -550,23 +574,24 @@ Kết quả ngày 04/12/2026:
 
 | Điểm | Nguồn | Phát hiện | Bộ phận |
 |---:|---|---|---|
+| 65,3 | Cảnh báo | ELSA Speak: M3 dự báo Sentiment Index tháng 12/2026 giảm 19,7 điểm, ngưỡng 15 | Marketing và Kinh doanh |
+| 52,3 | Cảnh báo | Quizlet: tỷ trọng đánh giá trong nhóm giảm 11,5 điểm phần trăm trong tháng 10/2026, ngưỡng 10 | Đội kỹ thuật |
 | 48,0 | Cảnh báo | Khan Academy: tỷ lệ tiêu cực khía cạnh Học thuật 55,0% trong tháng 10/2026, ngưỡng 50% | Product Manager |
-| 43,9 | Cảnh báo | Quizlet: tỷ trọng đánh giá trong nhóm giảm 10,5 điểm phần trăm trong tháng 10/2026, ngưỡng 10 | Marketing và Kinh doanh |
-| 12,5 | Dự báo M3 | ELSA Speak: Sentiment Index tháng 12/2026 dự báo 27,4, thấp hơn 12,6 điểm so với tháng 11 | Ban điều hành |
-| 9,8 | Khía cạnh | VUIHOC: Học thuật bị chê 8/23 lượt nhắc (34,8%) tháng 11/2026, tăng 8,2 điểm (mẫu nhỏ) | Product Manager |
-| 8,6 | Khía cạnh | DUOLINGO: Học thuật bị chê 170/918 lượt nhắc (18,5%) tháng 11/2026 | Product Manager |
-| 4,2 | Khía cạnh | ELSA Speak: Học thuật bị chê 6/38 lượt nhắc (15,8%) tháng 11/2026 (mẫu nhỏ) | Product Manager |
+| 21,1 | Dự báo M3 | ELSA Speak: Sentiment Index tháng 12/2026 dự báo 29,1, thấp hơn 19,7 điểm so với tháng 11 | Ban điều hành |
+| 14,8 | Dự báo M3 | Busuu: Sentiment Index tháng 12/2026 dự báo 48,7, thấp hơn 13,8 điểm so với tháng 11 | Ban điều hành |
+| 10,7 | Khía cạnh | VUIHOC: Học thuật bị chê 8/22 lượt nhắc (36,4%) tháng 11/2026, tăng 9,8 điểm (mẫu nhỏ) | Product Manager |
+| 9,5 | Khía cạnh | DUOLINGO: Học thuật bị chê 169/914 lượt nhắc (18,5%) tháng 11/2026 | Product Manager |
 
 ### 8.2. Sáu khuyến nghị tổng hợp của nhóm
 
 Theo mẫu "phát hiện, số liệu, ai làm, làm gì", rút từ mục 7 và cảnh báo:
 
-1. **Quizlet:** SI giảm từ 51,7 xuống 23,0 trong năm, trong khi nội dung học ít bị chê (Học thuật 10,46% tiêu cực trên 1.405 lượt). Product Manager rà nhóm phàn nàn về Giá (70,33% trên 610 lượt) và đọc mẫu đánh giá Kỹ thuật (658 lượt nhắc) để tìm nguyên nhân.
+1. **Quizlet:** SI giảm từ 51,3 xuống 22,6 trong năm, trong khi nội dung học ít bị chê (Học thuật 10,52% tiêu cực trên 1.369 lượt). Product Manager rà nhóm phàn nàn về Giá (70,72% trên 601 lượt) và đọc mẫu đánh giá Kỹ thuật (642 lượt nhắc) để tìm nguyên nhân.
 2. **Vuihoc và ELSA:** đặt cổng kiểm tra trước phát hành, vì nhiều bản cập nhật làm SI giảm hơn 35 điểm trong 30 ngày.
 3. **Đọc các đánh giá sao cao nhưng nội dung tiêu cực:** 1.569 đánh giá này dễ bị bỏ sót nếu chỉ theo dõi số sao.
-4. **HOCMAI:** SI −61,9 và ứng dụng iOS đã ngừng phát hành (mục 9), cần đánh giá lại kênh di động.
-5. **Khan Academy, nội dung học:** tháng 10/2026 có 22/40 lượt nhắc Học thuật bị dự đoán tiêu cực (55%), so với mức chung 19,08% của nền tảng. Bộ phận học liệu đọc các đánh giá tháng 10 để xác định bài hoặc tính năng bị phàn nàn (mẫu nhỏ, cần đọc trực tiếp trước khi kết luận).
-6. **Quizlet, mất tỷ trọng:** tỷ trọng đánh giá trong nhóm tháng 10/2026 giảm 10,5 điểm phần trăm so với trung bình 3 tháng trước (ngưỡng 10). Marketing và Kinh doanh so sánh khuyến mãi, tính năng mới của đối thủ cùng nhóm và cân nhắc chiến dịch kích hoạt lại người học.
+4. **HOCMAI:** SI −50,7 và ứng dụng iOS đã ngừng phát hành (mục 9), cần đánh giá lại kênh di động.
+5. **Khan Academy, nội dung học:** tháng 10/2026 có 22/40 lượt nhắc Học thuật bị dự đoán tiêu cực (55%), so với mức chung 19,23% của nền tảng. Bộ phận học liệu đọc các đánh giá tháng 10 để xác định bài hoặc tính năng bị phàn nàn (mẫu nhỏ, cần đọc trực tiếp trước khi kết luận).
+6. **Quizlet, mất tỷ trọng:** tỷ trọng đánh giá trong nhóm tháng 10/2026 giảm 11,5 điểm phần trăm so với trung bình 3 tháng trước (ngưỡng 10). Marketing và Kinh doanh so sánh khuyến mãi, tính năng mới của đối thủ cùng nhóm và cân nhắc chiến dịch kích hoạt lại người học.
 
 ---
 
@@ -618,7 +643,9 @@ GROUP BY 1 ORDER BY 1;
 
 - Đánh giá công khai chỉ phản ánh một phần học viên. Mọi kết luận là kết luận **trên mẫu thu thập được**.
 - M1 yếu ở lớp trung tính (F1 0,366) và kém LLM zero-shot.
-- M3 mới ngang baseline trung bình trượt; khoảng tin cậy rộng.
+- M3 mới nhỉnh hơn baseline trung bình trượt rất ít; khoảng tin cậy rộng.
+- **Dữ liệu YouTube vẫn còn nhiễu.** Bộ lọc theo tiêu đề và tên kênh (mục 4.4) bỏ được video lạc đề nhưng không phân biệt được bình luận nói về sản phẩm với bình luận nói về nội dung video: video giải trí có nhắc tên ứng dụng, hay video bài giảng trên kênh chính thức (ví dụ video khoa học của HOCMAI), vẫn được tính. Ngược lại, video có bàn về nền tảng nhưng tiêu đề không nêu tên (video tổng hợp nhiều ứng dụng) bị bỏ. Khi so sánh chất lượng sản phẩm nên đối chiếu thêm số liệu chỉ từ kho ứng dụng.
+- Tập huấn luyện nhãn LLM của M1 có 16 dòng lấy từ video lạc đề; mô hình không huấn luyện lại sau khi lọc.
 - Ngày cập nhật ứng dụng được suy từ đánh giá, chưa đối chiếu với ngày phát hành chính thức.
 - Duolingo nhiều đánh giá mỗi ngày nên dữ liệu chỉ phủ vài tuần gần nhất mỗi lần thu.
 - Báo chí quá thưa để kết luận về "lệch pha báo chí và người học".
@@ -684,7 +711,7 @@ Chép mô hình vào `models/` (xem `models/README.md`). Website ở http://loca
 
 ## 12. Đối chiếu chỉ tiêu định lượng (đề cương mục 13)
 
-Đo trên kho thật ngày 01/12/2026. Câu SQL kiểm tra ở cuối mục. Cột "Mức đạt" so với ba mức của đề cương: tối thiểu, mục tiêu, mở rộng.
+Đo trên kho thật ngày 01/12/2026, trước khi lọc YouTube (mục 4.4), trừ dòng ghi ngày khác. Câu SQL kiểm tra ở cuối mục. Cột "Mức đạt" so với ba mức của đề cương: tối thiểu, mục tiêu, mở rộng.
 
 | Chỉ tiêu | Tối thiểu | Mục tiêu | Mở rộng | Đạt được | Mức đạt |
 |---|---|---|---|---|---|
@@ -698,7 +725,7 @@ Chép mô hình vào `models/` (xem `models/README.md`). Website ở http://loca
 | Độ khớp LLM với nhãn người (kappa) | 0,50 | 0,60 | 0,70 | **0,702** | Mở rộng |
 | macro-F1 sentiment (trên nhãn người) | 0,70 | 0,75 | 0,80 | M1 PhoBERT **0,677**; TF-IDF 0,659; LLM zero-shot 0,751 | **Chưa đạt** với M1 |
 | macro-F1 ABSA (trung bình 4 khía cạnh) | 0,60 | 0,65 | 0,70 | **0,802** (hiện diện khía cạnh, trên 1.144 dòng tập vàng) | Mở rộng, xem ghi chú |
-| Dự báo so với baseline (MAE) | Báo cáo trung thực | Tốt hơn baseline | Tốt hơn có ý nghĩa | SI: M3 **13,65** so với trung bình trượt 3 kỳ 13,84; chênh lệch nhỏ trên 116 điểm kiểm định | Tối thiểu |
+| Dự báo so với baseline (MAE) | Báo cáo trung thực | Tốt hơn baseline | Tốt hơn có ý nghĩa | SI: M3 **13,58** so với trung bình trượt 3 kỳ 13,87; chênh lệch nhỏ trên 129 điểm kiểm định (04/12) | Tối thiểu |
 | Pipeline tự chạy liên tục | 3 ngày | 7 ngày | 14 ngày | **8 ngày liên tiếp** (25/11 đến 02/12); đứt ngày 03/12 do máy tắt, chạy lại từ 04/12 | Mục tiêu |
 | Dashboard nhúng vào website | 4 | 6 | 6 kèm phân quyền chi tiết | **6** dashboard đều có biểu đồ, nhúng bằng guest token | Mục tiêu |
 | Chatbot trả lời đúng bộ 10 câu mẫu | 6/10 | 8/10 | 10/10 | **10/10** ở cả tầng 1 và tầng 2 (04/12, xem ghi chú) | Mở rộng |

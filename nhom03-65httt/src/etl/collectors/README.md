@@ -57,3 +57,16 @@ CSV có cùng thứ tự cột ở cả hai nguồn, dùng UTF-8 có BOM:
 | `crawled_at` | Thời điểm collector chạy theo ISO 8601. |
 
 Dữ liệu đánh giá là đầu ra cục bộ: **không commit CSV hoặc dữ liệu đánh giá thật lên Git**.
+
+## Bộ lọc video YouTube
+
+Tìm kiếm của YouTube trả cả video lạc đề. Bộ thu chỉ lấy bình luận của video có tiêu đề hoặc tên kênh khớp `youtube_match` của nền tảng (`config/platforms.yml`); `youtube_exclude_video_ids` luôn bị loại, `youtube_include_video_ids` luôn được nhận. Video bị bỏ được ghi lý do trong `youtube_videos_log.csv`.
+
+Dọn bình luận đã nạp từ trước (sao lưu cơ sở dữ liệu trước khi thêm `--apply`):
+
+```bash
+python src/etl/maintenance/loc_youtube.py            # chỉ xét, ghi data/backup/loc_youtube/quyet_dinh.csv
+python src/etl/maintenance/loc_youtube.py --apply    # xóa khỏi kho và tệp CSV đã thu
+```
+
+Sau khi xóa phải tính lại `fact_platform_period` (xóa bảng rồi dựng lại), dự báo M3, từ khóa tiêu cực, cảnh báo và khuyến nghị.

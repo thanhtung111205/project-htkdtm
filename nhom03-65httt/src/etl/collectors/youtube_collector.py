@@ -11,14 +11,21 @@ Ví dụ (từ thư mục gốc kho):
 
 Kết quả: <out>/youtube_<nen_tang>.csv với 12 cột chuẩn (source = youtube, không có số sao), và
 <out>/youtube_videos_log.csv ghi video đã quét.
+
+Tìm kiếm của YouTube trả cả video lạc đề (phim, trò chơi, mẹo điện thoại). Chỉ quét bình luận của video có TIÊU ĐỀ hoặc
+TÊN KÊNH khớp `youtube_match` của nền tảng trong config/platforms.yml; `youtube_exclude_video_ids` luôn bị loại,
+`youtube_include_video_ids` luôn được nhận. Mô tả video không được xét vì hay chèn quảng cáo của ứng dụng.
 """
 
 from __future__ import annotations
 
 import argparse
+import html
 import json
+import re
 import sys
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +66,20 @@ def api_get(endpoint: str, params: dict[str, Any], key: str) -> dict[str, Any]:
     return json.loads(raw.decode("utf-8"))
 
 
+def video_decision(platform: dict[str, Any], video_id: str, title: str, channel: str) -> str:
+    """Trả về "nhan" nếu bình luận của video được tính cho nền tảng; ngược lại là lý do bỏ."""
+    if video_id in (platform.get("youtube_exclude_video_ids") or []):
+        return "bo_trong_danh_sach_loai"
+    if video_id in (platform.get("youtube_include_video_ids") or []):
+        return "nhan"
+    pattern = platform.get("youtube_match") or re.escape(str(platform["id"]).lower())
+    text = unicodedata.normalize("NFC", html.unescape(f"{title} | {channel}")).lower()
+    blocked = platform.get("youtube_not_match")
+    if blocked and re.search(blocked, text):
+        return "bo_lac_de"
+    return "nhan" if re.search(pattern, text) else "bo_khong_nhac_ten"
+
+
 def find_videos(queries: list[str], platform_id: str, per_query: int, key: str, quota: Quota,
                 sleep: float) -> list[dict[str, str]]:
     videos: dict[str, dict[str, str]] = {}
@@ -72,8 +93,9 @@ def find_videos(queries: list[str], platform_id: str, per_query: int, key: str, 
         for item in result.get("items", []):
             video_id = (item.get("id") or {}).get("videoId")
             if video_id and video_id not in videos:
+                snippet = item.get("snippet") or {}
                 videos[video_id] = {"platform": platform_id, "video_id": video_id,
-                                    "title": (item.get("snippet") or {}).get("title", "")}
+                                    "title": snippet.get("title", ""), "channel": snippet.get("channelTitle", "")}
         print(f"[tìm] '{query}': {len(result.get('items', []))} video (hạn mức đã dùng {quota.used})")
         time.sleep(sleep)
     return list(videos.values())
@@ -167,6 +189,11 @@ def main(argv: list[str] | None = None) -> int:
             rows: list[dict[str, Any]] = []
             seen: set[str] = set()
             for video in videos:
+                decision = video_decision(platform, video["video_id"], video["title"], video["channel"])
+                if decision != "nhan":
+                    video_log.append({**video, "comments": 0, "status": decision})
+                    print(f"  video {video['video_id']}: bỏ qua ({decision})")
+                    continue
                 comments, status = comments_of(video["video_id"], platform["id"], key, quota, args.sleep,
                                                args.max_per_video)
                 new = [c for c in comments if c["review_id"] not in seen]
@@ -185,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Lỗi: {exc}", file=sys.stderr)
         return 1
     if video_log:
-        write_csv(args.out / "youtube_videos_log.csv", ["platform", "video_id", "title", "comments", "status"], video_log)
+        write_csv(args.out / "youtube_videos_log.csv", ["platform", "video_id", "title", "channel", "comments", "status"], video_log)
     print(f"Tổng {total} bình luận; hạn mức ước tính đã dùng {quota.used}/{args.quota_budget}")
     return 0
 
