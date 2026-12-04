@@ -12,12 +12,12 @@
 | 4. ETL | Ngọc Anh (chi tiết), Tùng (tóm tắt) | Khung |
 | 5. Kho dữ liệu và OLAP | Ngọc Anh | Có ở `erd.md`, `olap.md` |
 | 6. Mô hình AI và thí nghiệm | Tùng (M1, E1), Thái Anh (M2), Ngọc Anh (M3, E4), Hoàng Anh (E3) | Một phần |
-| 7. Trả lời Q1–Q6 | Tùng | Q1–Q6 có số; Q2, Q3 lấy từ SQL M2 (xem ghi chú phạm vi dữ liệu ở mục 6.2) |
-| 8. Khuyến nghị hành động | Tùng và Hưng (G15) | Khung |
+| 7. Trả lời Q1–Q6 | Tùng | Q1–Q6 có số; Q2, Q3 đo ngày 04/12 trên kho đầy đủ (xem hạn chế M2 ở mục 6.2) |
+| 8. Khuyến nghị hành động | Tùng và Hưng (G15) | Đủ 6 khuyến nghị; chờ bảng khuyến nghị tự sinh (D10) |
 | 9. Kiểm tra khả thi dữ liệu | Tùng | Xong |
-| 10. Hạn chế | Cả nhóm | Phần Tùng xong; M2 đã chạy trên kho khôi phục (xem giới hạn ở mục 6.2); chờ dashboard, website |
+| 10. Hạn chế | Cả nhóm | Phần Tùng và M2 xong; chờ dashboard, website |
 | 11. Hướng dẫn sử dụng | Hoàng Anh | ⏳ |
-| 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12; cập nhật D2 ngày 03/12 trên kho khôi phục; chờ D4, D8 |
+| 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12; cập nhật M2 ngày 04/12; chờ D4, D8 |
 
 ---
 
@@ -35,7 +35,7 @@
 | F2 | Nhập CSV/Excel dự phòng | Thu thập | ✅ `src/etl/import_manual.py`, xem `docs/nhap_du_lieu_du_phong.md` |
 | F3 | ETL làm sạch, loại trùng, ẩn danh, ghi nhật ký chất lượng | ETL | ✅ |
 | F4 | Kho galaxy schema hỗ trợ OLAP | Kho | ✅ |
-| F5 | Cảm xúc 3 lớp (M1), theo khía cạnh (M2), dự báo (M3), phát hiện bất thường | AI | M1 ✅ (42.425 đánh giá đã chấm), M3 ✅, bất thường ✅; M2 ✅ trên 34.108 đánh giá hiện có trong kho khôi phục (Thái Anh, 03/12; xem giới hạn dữ liệu ở mục 6.2) |
+| F5 | Cảm xúc 3 lớp (M1), theo khía cạnh (M2), dự báo (M3), phát hiện bất thường | AI | M1 ✅, M2 ✅ (45.316 đánh giá đã chấm ngày 04/12, tự chấm đánh giá mới trong vòng đêm), M3 ✅, bất thường ✅ |
 | F6 | 6 dashboard Superset nhúng website | BI | 6/6 nhúng bằng guest token, 5/6 có biểu đồ (32 biểu đồ, đều xem được bằng tài khoản khách); ⏳ dashboard 3 Khía cạnh (Hưng, 04/12) |
 | F7 | Cảnh báo và khuyến nghị tự sinh, email qua n8n | Cảnh báo | ✅ Cảnh báo N4 và khuyến nghị theo cảnh báo; ⏳ bảng khuyến nghị tự sinh từ M2, M3 (Hưng, 05/12) |
 | F8 | Website đăng nhập, 2 vai trò, nút "Cập nhật dữ liệu" | Website | ✅ Đăng nhập JWT, 2 vai trò, nút cập nhật, theo dõi nền tảng; ⏳ đăng ký, quản lý nguồn và sự kiện (Hoàng Anh, 05/12) |
@@ -238,18 +238,20 @@ M2 PhoBERT đạt **macro-F1 0,8022** về nhận diện hiện diện khía c�
 
 Nguồn: `data/ml/m2_phobert_human_gold.json` (`human_gold_presence`), đánh giá trên 1.144 đánh giá có nhãn người đồng thuận. M2 vượt baseline ở cả bốn khía cạnh.
 
-Độ đúng phân loại cảm xúc so với nhãn người (khác với F1 nhận diện hiện diện khía cạnh ở trên):
+Đo lại ngày 04/12/2026 trên checkpoint đang chạy (`models/m2_absa`, huấn luyện 28/11): macro-F1 hiện diện **0,8025**, khớp với số trên.
 
-| Khía cạnh | Độ đúng cảm xúc | Lỗi đáng chú ý |
-|---|---:|---|
-| Học thuật | 86% | — |
-| Giá | 90% | — |
-| Kỹ thuật | 91% | Sai 27/35 câu mà nhãn người là không tiêu cực |
-| CSKH | 83% | Gán tiêu cực cho cả 8/8 câu mà nhãn người là không tiêu cực |
+**Độ đúng cảm xúc theo khía cạnh** so với nhãn người (khác với F1 nhận diện hiện diện ở trên). Chỉ tính các cặp người gán đồng thuận và M2 cũng nhận ra khía cạnh đó:
 
-Kết quả đối chiếu cho thấy M2 chưa phân biệt được sắc thái cảm xúc CSKH; vì vậy không dùng đầu ra CSKH để kết luận khía cạnh hoặc nền tảng nào tiêu cực nhất.
+| Khía cạnh | Số cặp | Độ đúng cảm xúc | Câu người gán không tiêu cực nhưng M2 gán tiêu cực |
+|---|---:|---:|---:|
+| Academic (Học thuật) | 261 | 85,8% | 21/199 (11%) |
+| Pricing (Giá) | 156 | 89,1% | 11/29 (38%) |
+| Technical (Kỹ thuật) | 408 | 90,4% | 30/35 (86%) |
+| Customer Service (CSKH) | 48 | 83,3% | 8/9 (89%) |
 
-Trên kho khôi phục hiện đang chạy, SQL ngày 03/12/2026 đếm **34.108 dòng** đánh giá có văn bản đã chấm; M2 sinh **20.111** lượt khía cạnh trên **17.725** đánh giá (**51,97%** độ phủ). Kiểm tra SQL ghi nhận **0** khóa đánh giá mồ côi và **0** dòng nhãn/điểm sai miền. Kho đầy đủ có **43.119 dòng**; các số liệu Q2–Q3 dưới đây hiện chỉ phản ánh 34.108 dòng trên kho khôi phục và sẽ được cập nhật sau khi chạy lại trên kho đầy đủ.
+Độ đúng chung của Kỹ thuật và CSKH cao chỉ vì phần lớn lượt nhắc hai khía cạnh này vốn là phàn nàn. M2 gần như không nhận ra câu **không** tiêu cực về Kỹ thuật và CSKH, nên tỷ lệ tiêu cực của hai khía cạnh này bị đẩy cao. **Chỉ cột Học thuật đủ tin cậy để so sánh giữa các nền tảng**; cột Giá cần đọc thận trọng.
+
+Chấm toàn kho ngày 04/12/2026: **45.316/45.316** đánh giá có văn bản đã chấm; M2 sinh **26.038** lượt khía cạnh trên **23.369** đánh giá (độ phủ **51,57%**). SQL kiểm tra: **0** khóa đánh giá mồ côi, **0** dòng nhãn hoặc điểm sai miền.
 
 ### 6.3. M3 – Dự báo và E4 (Ngọc Anh)
 
@@ -327,25 +329,34 @@ Quy ước:
 
 ### Q2. Khía cạnh nào gây phản hồi tiêu cực nhiều nhất?
 
-Trên kho khôi phục, đầu ra M2 ghi nhận các tỷ lệ tiêu cực: Customer Service **97,38% (705/724)**, Technical **94,32% (5.942/6.300)**, Pricing **75,69% (2.263/2.990)** và Academic **17,27% (1.744/10.097)**. Đây là nhãn dự đoán của M2. Do đối chiếu nhãn người cho thấy mô hình gán tiêu cực cả 8/8 câu CSKH không tiêu cực, chưa thể kết luận khía cạnh nào gây nhiều phản hồi tiêu cực nhất; hiện tại mô hình không phân biệt được sắc thái CSKH. Các tỷ lệ này cũng không chứng minh quan hệ nhân quả.
+Đầu ra M2 trên kho đầy đủ (04/12/2026):
+
+| Khía cạnh | Lượt nhắc | Lượt dự đoán tiêu cực | Tỷ lệ |
+|---|---:|---:|---:|
+| Customer Service (CSKH) | 763 | 737 | 96,59% |
+| Technical (Kỹ thuật) | 7.150 | 6.504 | 90,97% |
+| Pricing (Giá) | 3.793 | 2.620 | 69,07% |
+| Academic (Học thuật) | 14.332 | 2.275 | 15,87% |
+
+**Trả lời:** xét **số lượt** phàn nàn, Kỹ thuật đứng đầu (6.504 lượt dự đoán tiêu cực), tiếp theo là Giá (2.620). Học thuật được nhắc nhiều nhất nhưng chủ yếu không tiêu cực. **Không xếp hạng theo tỷ lệ** giữa CSKH, Kỹ thuật và các khía cạnh còn lại, vì M2 gán tiêu cực phần lớn các câu không tiêu cực của CSKH và Kỹ thuật (mục 6.2); số lượt của Kỹ thuật vì vậy cũng cao hơn thực tế. Các tỷ lệ không chứng minh quan hệ nhân quả.
 
 ### Q3. Mỗi nền tảng mạnh và yếu ở khía cạnh nào so với đối thủ?
 
-Bảng dưới đây là đầu ra M2 về tỷ lệ dự đoán tiêu cực theo nền tảng × khía cạnh (số trong ngoặc là lượt nhắc; SQL ở Phụ lục A). Màu: 🟩 dưới 20%; 🟨 20–39,99%; 🟧 40–59,99%; 🟥 từ 60% trở lên. M2 gán tiêu cực cả 8/8 câu CSKH không tiêu cực trong tập đối chiếu nhãn người, nên các ô CSKH chỉ phản ánh dự đoán hiện tại và không dùng để kết luận CSKH tiêu cực nhất hay nền tảng nào yếu nhất về CSKH.
+Tỷ lệ dự đoán tiêu cực theo nền tảng × khía cạnh, trong ngoặc là số lượt nhắc (SQL ở Phụ lục A):
 
-| Nền tảng | Academic | Customer Service | Pricing | Technical |
+| Nền tảng | Academic | Pricing | Technical | Customer Service |
 |---|---:|---:|---:|---:|
-| Busuu | 🟩 7,91% (834) | 🟥 100,00% (27) | 🟧 59,52% (336) | 🟥 89,30% (243) |
-| DUOLINGO | 🟩 16,96% (3.201) | 🟥 97,01% (67) | 🟥 79,03% (434) | 🟥 95,40% (1.304) |
-| ELSA Speak | 🟨 23,83% (873) | 🟥 98,39% (124) | 🟥 88,03% (635) | 🟥 96,43% (1.036) |
-| HOCMAI | 🟩 19,91% (683) | 🟥 96,77% (62) | 🟧 56,97% (251) | 🟥 92,40% (961) |
-| Khan Academy | 🟨 31,52% (441) | 🟥 100,00% (9) | 🟨 36,36% (44) | 🟥 94,84% (252) |
-| MONKEY | 🟩 16,29% (847) | 🟥 100,00% (87) | 🟥 90,21% (327) | 🟥 95,77% (710) |
-| Memrise | 🟩 10,45% (1.139) | 🟥 100,00% (20) | 🟥 60,37% (217) | 🟥 89,02% (337) |
-| Quizlet | 🟩 12,97% (1.010) | 🟥 97,78% (45) | 🟥 77,11% (463) | 🟥 90,98% (521) |
-| VUIHOC | 🟨 24,70% (1.069) | 🟥 95,76% (283) | 🟥 77,39% (283) | 🟥 96,26% (936) |
+| Memrise | 9,15% (1.618) | 54,33% (289) | 83,73% (424) | 92,31% (26) |
+| Busuu | 7,59% (1.885) | 57,40% (554) | 86,24% (378) | 95,74% (47) |
+| Quizlet | 10,46% (1.405) | 70,33% (610) | 82,52% (658) | 94,12% (51) |
+| MONKEY | 16,29% (847) | 90,24% (328) | 95,79% (712) | 100,00% (88) |
+| DUOLINGO | 18,69% (4.221) | 65,46% (637) | 90,41% (1.553) | 98,33% (60) |
+| Khan Academy | 19,08% (912) | 38,82% (85) | 94,16% (291) | 90,91% (11) |
+| ELSA Speak | 20,11% (1.462) | 83,24% (704) | 94,42% (1.112) | 97,69% (130) |
+| HOCMAI | 20,12% (850) | 56,15% (260) | 91,83% (1.016) | 96,77% (62) |
+| VUIHOC | 23,94% (1.132) | 73,01% (326) | 93,14% (1.006) | 95,83% (288) |
 
-Ngoài CSKH, Academic có tỷ lệ dự đoán tiêu cực thấp nhất ở cả 9 nền tảng (**7,91–31,52%**) và Technical cao nhất. Mô hình hiện chưa phân biệt được sắc thái CSKH; lượt nhắc CSKH theo nền tảng chỉ từ **9 đến 283**, nên cỡ mẫu nhỏ càng hạn chế việc diễn giải. Đây là đầu ra M2 trên kho khôi phục, không phải đánh giá chất lượng tổng thể của ứng dụng; số liệu sẽ được cập nhật sau khi chạy lại kho đầy đủ.
+**Trả lời, theo cột Học thuật (đủ tin cậy):** Busuu (7,59%), Memrise (9,15%) và Quizlet (10,46%) được chê về nội dung học ít nhất; VUIHOC (23,94%), HOCMAI (20,12%) và ELSA Speak (20,11%) bị chê nhiều nhất. **Giá (đọc thận trọng):** MONKEY (90,24%) và ELSA Speak (83,24%) có tỷ lệ phàn nàn cao nhất, Khan Academy thấp nhất (38,82%, chỉ 85 lượt). Cột Kỹ thuật và CSKH chỉ để tham khảo, **không dùng để xếp hạng**. Đây là đầu ra mô hình trên mẫu thu thập được, không phải đánh giá chất lượng tổng thể của ứng dụng.
 
 ### Q4. Cảm xúc thay đổi thế nào sau cập nhật, khuyến mãi, mùa thi?
 
@@ -445,14 +456,14 @@ Tỷ lệ lệch pha theo nền tảng (từ 4 sao trở lên nhưng nhãn tiêu
 
 ## 8. Khuyến nghị hành động (G15)
 
-⏳ **CẦN BỔ SUNG (Tùng và Hưng, 10/12):** 6 khuyến nghị theo mẫu "insight, số liệu dẫn chứng, ai làm, làm gì". Ứng viên rút từ mục 7:
+Sáu khuyến nghị theo mẫu "phát hiện, số liệu, ai làm, làm gì", rút từ mục 7 và cảnh báo:
 
-1. **Quizlet:** SI giảm từ 51,7 xuống 23,0 trong năm; M2 ghi nhận tỷ lệ tiêu cực 97,78% ở Customer Service (45 lượt), 90,98% ở Technical (521) và 77,11% ở Pricing (463). Cần rà soát nội dung các nhóm này.
+1. **Quizlet:** SI giảm từ 51,7 xuống 23,0 trong năm, trong khi nội dung học ít bị chê (Học thuật 10,46% tiêu cực trên 1.405 lượt). Product Manager rà nhóm phàn nàn về Giá (70,33% trên 610 lượt) và đọc mẫu đánh giá Kỹ thuật (658 lượt nhắc) để tìm nguyên nhân.
 2. **Vuihoc và ELSA:** đặt cổng kiểm tra trước phát hành, vì nhiều bản cập nhật làm SI giảm hơn 35 điểm trong 30 ngày.
 3. **Đọc các đánh giá sao cao nhưng nội dung tiêu cực:** 1.569 đánh giá này dễ bị bỏ sót nếu chỉ theo dõi số sao.
 4. **HOCMAI:** SI −61,9 và ứng dụng iOS đã ngừng phát hành (mục 9), cần đánh giá lại kênh di động.
-5. ⏳ Tùng và Hưng hoàn thiện khuyến nghị theo khía cạnh dựa trên kết quả M2 ở mục 7.
-6. ⏳ Khuyến nghị theo cảnh báo mất tỷ trọng (chờ G25).
+5. **Khan Academy, nội dung học:** tháng 10/2026 có 22/40 lượt nhắc Học thuật bị dự đoán tiêu cực (55%), so với mức chung 19,08% của nền tảng. Bộ phận học liệu đọc các đánh giá tháng 10 để xác định bài hoặc tính năng bị phàn nàn (mẫu nhỏ, cần đọc trực tiếp trước khi kết luận).
+6. **Quizlet, mất tỷ trọng:** tỷ trọng đánh giá trong nhóm tháng 10/2026 giảm 10,5 điểm phần trăm so với trung bình 3 tháng trước (ngưỡng 10). Marketing và Kinh doanh so sánh khuyến mãi, tính năng mới của đối thủ cùng nhóm và cân nhắc chiến dịch kích hoạt lại người học.
 
 ---
 
@@ -512,9 +523,10 @@ GROUP BY 1 ORDER BY 1;
 - **E2 không chứng minh quan hệ nhân quả.** Phần lớn sự kiện là ngày sale chung áp cho mọi nền tảng. Chỉ có 2 cặp cập nhật ứng dụng, và ngày rollout chưa xác minh.
 - **Chatbot tầng 2 phụ thuộc gói LLM miễn phí.** Khi chạy thử, Gemini nhiều lần quá tải (503) và Groq hết hạn mức (429) sau vài câu. Lúc đó chatbot trả lời bằng tầng 1, đúng số liệu nhưng kém linh hoạt. Bộ kiểm tra số chặn câu trả lời có số không truy được về kết quả công cụ, nhưng không bắt được câu so sánh sai bằng lời (không có con số).
 - **Dữ liệu DUOLINGO quý 3/2026 thiếu số sao**, nên không tính được BHI cho kỳ này (SI vẫn có). Cần rà lại nguồn của các đánh giá này.
-- **Cảnh báo N4 hiện chưa sinh cảnh báo nào** (`fact_alert` = 0 ngày 01/12): các kỳ hai tuần gần nhất không vượt ngưỡng. Chưa có backtest cho thấy quy tắc bắt được biến động trong quá khứ (việc nâng cấp I3).
+- **Cảnh báo còn ít.** Quy tắc kỳ hai tuần không báo kỳ nào trong 28 ngày gần đây; cảnh báo hiện có đến từ quy tắc theo tháng. Chưa có backtest cho thấy quy tắc bắt được biến động trong quá khứ (việc nâng cấp I3).
+- **M2 nhận ra khía cạnh khá tốt nhưng yếu ở sắc thái** của Kỹ thuật và CSKH (gán tiêu cực 86% và 89% số câu không tiêu cực trong tập đối chiếu), do dữ liệu huấn luyện từ nhãn LLM lệch hẳn về tiêu cực ở hai khía cạnh này. Chatbot chưa có công cụ hỏi theo khía cạnh.
 
-⏳ **CẦN BỔ SUNG (cả nhóm):** hạn chế của M2, dashboard và website.
+⏳ **CẦN BỔ SUNG (cả nhóm):** hạn chế của dashboard và website.
 
 ---
 
