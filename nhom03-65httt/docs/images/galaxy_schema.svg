@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1398 520" width="1398" height="520" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1398" height="520" fill="#ffffff"/>
+<text x="699.0" y="30" text-anchor="middle" font-size="18" font-weight="600" fill="#1f2937">Galaxy schema EduVision BI: 8 bảng fact, 8 dimension</text>
+<text x="699.0" y="52" text-anchor="middle" font-size="12" fill="#6b7280">Đường nối là khóa ngoại trong schema dw; số dòng đếm ngày 04/12/2026</text>
+<path d="M97,100 L97,78 L957,78 L957,100" fill="none" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="3 3"/>
+<path d="M441,100 L441,78 L957,78 L957,100" fill="none" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="3 3"/>
+<line x1="60" y1="340" x2="269" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="97" y1="340" x2="957" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="134" y1="340" x2="1301" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="232" y1="340" x2="785" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="269" y1="340" x2="957" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="306" y1="340" x2="1301" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="404" y1="340" x2="957" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="441" y1="340" x2="1129" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="478" y1="340" x2="1301" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="588" y1="340" x2="957" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="638" y1="340" x2="1301" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="760" y1="340" x2="957" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="810" y1="340" x2="1301" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="912" y1="340" x2="613" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="942" y1="340" x2="957" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="972" y1="340" x2="1129" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="1002" y1="340" x2="1301" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="1079" y1="340" x2="269" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="1104" y1="340" x2="785" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="1129" y1="340" x2="957" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<line x1="1154" y1="340" x2="1301" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<path d="M1129,394 L1129,472 L957,472 L957,394" fill="none" stroke="#d97706" stroke-width="1.4" stroke-dasharray="5 4"/>
+<line x1="1276" y1="340" x2="785" y2="154" stroke="#2563eb" stroke-width="1" opacity="0.55"/>
+<path d="M1301,394 L1301,442 L957,442 L957,394" fill="none" stroke="#d97706" stroke-width="1.4" stroke-dasharray="5 4"/>
+<rect x="22" y="100" width="150" height="54" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="97" y="123" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">dim_app_version</text>
+<text x="97" y="141" text-anchor="middle" font-size="11" fill="#6b7280">0 dòng</text>
+<rect x="194" y="100" width="150" height="54" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="269" y="123" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">dim_aspect</text>
+<text x="269" y="141" text-anchor="middle" font-size="11" fill="#6b7280">5 dòng</text>
+<rect x="366" y="100" width="150" height="54" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="441" y="123" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">dim_event</text>
+<text x="441" y="141" text-anchor="middle" font-size="11" fill="#6b7280">320 dòng</text>
+<rect x="538" y="100" width="150" height="54" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="613" y="123" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">dim_hour</text>
+<text x="613" y="141" text-anchor="middle" font-size="11" fill="#6b7280">24 dòng</text>
+<rect x="710" y="100" width="150" height="54" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="785" y="123" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">dim_model</text>
+<text x="785" y="141" text-anchor="middle" font-size="11" fill="#6b7280">10 dòng</text>
+<rect x="882" y="100" width="150" height="54" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="957" y="123" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">dim_platform</text>
+<text x="957" y="141" text-anchor="middle" font-size="11" fill="#6b7280">9 dòng</text>
+<rect x="1054" y="100" width="150" height="54" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="1129" y="123" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">dim_source</text>
+<text x="1129" y="141" text-anchor="middle" font-size="11" fill="#6b7280">4 dòng</text>
+<rect x="1226" y="100" width="150" height="54" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+<text x="1301" y="123" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">dim_time</text>
+<text x="1301" y="141" text-anchor="middle" font-size="11" fill="#6b7280">6.209 dòng</text>
+<rect x="22" y="340" width="150" height="54" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="97" y="363" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">fact_alert</text>
+<text x="97" y="381" text-anchor="middle" font-size="11" fill="#6b7280">0 dòng</text>
+<rect x="194" y="340" width="150" height="54" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="269" y="363" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">fact_forecast</text>
+<text x="269" y="381" text-anchor="middle" font-size="11" fill="#6b7280">250 dòng</text>
+<rect x="366" y="340" width="150" height="54" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="441" y="363" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">fact_news_sentiment</text>
+<text x="441" y="381" text-anchor="middle" font-size="11" fill="#6b7280">122 dòng</text>
+<rect x="538" y="340" width="150" height="54" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="613" y="363" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">fact_platform_period</text>
+<text x="613" y="381" text-anchor="middle" font-size="11" fill="#6b7280">829 dòng</text>
+<rect x="710" y="340" width="150" height="54" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="785" y="363" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">fact_recommendation</text>
+<text x="785" y="381" text-anchor="middle" font-size="11" fill="#6b7280">0 dòng</text>
+<rect x="882" y="340" width="150" height="54" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="957" y="363" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">fact_review</text>
+<text x="957" y="381" text-anchor="middle" font-size="11" fill="#6b7280">30.209 dòng</text>
+<rect x="1054" y="340" width="150" height="54" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="1129" y="363" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">fact_review_aspect</text>
+<text x="1129" y="381" text-anchor="middle" font-size="11" fill="#6b7280">0 dòng</text>
+<rect x="1226" y="340" width="150" height="54" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+<text x="1301" y="363" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1f2937">fact_review_sentiment</text>
+<text x="1301" y="381" text-anchor="middle" font-size="11" fill="#6b7280">30.209 dòng</text>
+<text x="22" y="86" font-size="12" font-weight="600" fill="#2563eb">DIMENSION</text>
+<text x="22" y="326" font-size="12" font-weight="600" fill="#d97706">FACT</text>
+<text x="22" y="490" font-size="11" fill="#6b7280">Nét đứt cam: fact trỏ về fact_review (nhãn cảm xúc M1, khía cạnh M2). Nét đứt xanh phía trên: dimension trỏ về dim_platform.</text>
+</svg>
