@@ -263,6 +263,33 @@ def run_aspect_scoring(steps: list[dict]) -> int:
     return 1
 
 
+def run_m3_forecast(args: argparse.Namespace, steps: list[dict]) -> int:
+    """Làm mới dự báo M3 cho tháng đang chạy (D25). Chỉ ghi khi tháng này chưa có dự báo trong dw.fact_forecast, và chỉ huấn
+    luyện trên các tháng đã kết thúc (xem m3_forecast.write_current_month). Thiếu numpy thì bỏ qua. Lỗi ghi vào nhật ký, không
+    dừng vòng chạy. Trả về số bước lỗi."""
+    if importlib.util.find_spec("numpy") is None:
+        print("  bỏ qua dự báo M3: chưa có thư viện numpy trên máy này")
+        return 0
+    started = datetime.now(timezone.utc)
+    try:
+        sys.path.insert(0, str(ETL_DIR.parent / "ml" / "forecast"))
+        from m3_forecast import write_current_month  # nạp muộn: lỗi nạp mô-đun chỉ làm bước này lỗi
+
+        with connect(args.env_file) as conn:
+            result = write_current_month(conn)
+            conn.commit()
+        _step(steps, "score", "success", started, input_name="M3_forecast", rows_inserted=result["rows"])
+        if result["status"] == "skipped":
+            print(f"  dự báo M3: tháng {result['month']:%Y-%m} đã có dự báo, không ghi lại")
+        else:
+            print(f"  dự báo M3: ghi {result['rows']} dòng cho tháng {result['month']:%Y-%m}")
+        return 0
+    except Exception as exc:  # noqa: BLE001 - ghi lỗi vào nhật ký, không dừng vòng
+        _step(steps, "score", "failed", started, input_name="M3_forecast", error=f"{type(exc).__name__}: {exc}")
+        print("  dự báo M3: LỖI", exc, file=sys.stderr)
+        return 1
+
+
 def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
     """Chấm M1 cho đánh giá mới, dựng lại fact_platform_period, rồi sinh cảnh báo và khuyến nghị. Trả về số bước lỗi."""
     failures = 0
@@ -300,6 +327,7 @@ def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
         _step(steps, "platform_period", "failed", started, error=f"{type(exc).__name__}: {exc}")
         print("  tổng hợp nền tảng x tháng: LỖI", exc, file=sys.stderr)
 
+    failures += run_m3_forecast(args, steps)  # sau khi fact_platform_period đã dựng lại: dự báo dùng đúng dữ liệu mới
     failures += run_app_version(args, steps)
 
     started = datetime.now(timezone.utc)
