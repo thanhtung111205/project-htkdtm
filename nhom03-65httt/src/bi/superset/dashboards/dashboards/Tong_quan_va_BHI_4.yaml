@@ -183,8 +183,7 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded:
-      - 34
+      excluded: []
     type: NATIVE_FILTER
     description: ''
     chartsInScope:
@@ -214,8 +213,7 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded:
-      - 34
+      excluded: []
     type: NATIVE_FILTER
     description: ''
     chartsInScope:
@@ -245,8 +243,7 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded:
-      - 34
+      excluded: []
     type: NATIVE_FILTER
     description: ''
     chartsInScope:
