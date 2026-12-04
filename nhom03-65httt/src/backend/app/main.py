@@ -13,6 +13,7 @@ from app.api import (
     aspects,
     auth,
     chat,
+    feedback,
     follows,
     forecast,
     health,
@@ -21,6 +22,7 @@ from app.api import (
     news,
     platforms,
     predict,
+    recommendations,
     refresh,
     reviews,
     sentiment,
@@ -56,6 +58,8 @@ def create_app() -> FastAPI:
     app.include_router(interest.router)
     app.include_router(sentiment.router)
     app.include_router(chat.router)
+    app.include_router(feedback.router)
+    app.include_router(recommendations.router)
     app.include_router(kpi.router)
     app.include_router(alerts.router)
     app.include_router(refresh.router)
