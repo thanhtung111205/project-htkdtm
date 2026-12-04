@@ -32,9 +32,9 @@ kiểm thử: `python -m pytest src/bi/tests/test_olap.py -q` (cần CSDL có d�
 ## 3. Giới hạn hiện tại
 
 - Cảm xúc ở truy vấn `pivot` quy đổi từ số sao (4 đến 5 tích cực, 3 trung tính, 1 đến 2 tiêu cực), theo [kpi_bhi.md](kpi_bhi.md). Khi nhãn M1 trong `dw.fact_review_sentiment` đầy đủ, có thể thay bằng `sentiment_label` của `dw.v_review_enriched`.
-- `is_mismatch` (truy vấn `mismatch`) chỉ có giá trị sau khi M1 chấm nhãn và chạy `dw.refresh_fact_review_sentiment`; hiện mọi dòng rỗng nên `mismatch_rate` rỗng. `category` cần nạp bằng `load_platform_attributes.py`.
+- `is_mismatch` (truy vấn `mismatch`) chỉ có giá trị cho đánh giá có số sao và đã có nhãn M1: hiện 27.697 trên 30.209 dòng của `dw.fact_review` (số dòng có `rating`), phần còn lại rỗng nên không vào `mismatch_rate`. `category` đã nạp cho cả 9 nền tảng (`load_platform_attributes.py`).
 - Pivot theo khía cạnh và drill-down xuống khía cạnh chưa chạy được trên dữ liệu thật vì `dw.fact_review_aspect` còn trống (chờ M2). Không có truy vấn mẫu nào giả lập dữ liệu này.
-- `dw.fact_review` không có khóa phiên bản (thuộc việc N5, đang hỏi Tùng). Vì vậy phiên bản lấy từ `raw.review_raw.app_version` qua `dw.v_review_filter`; đánh giá không có phiên bản nằm ở `app_version = 'khong_ro'` (khoảng một phần tư số đánh giá).
+- `dw.fact_review` không có khóa phiên bản (thuộc việc N5, đang hỏi Tùng). Vì vậy phiên bản lấy từ `raw.review_raw.app_version` qua `dw.v_review_filter`; đánh giá không có phiên bản nằm ở `app_version = 'khong_ro'`: 7.660 trên 30.209 đánh giá (25,36%), đo trên kho ngày 2026-12-04. `dw.dim_app_version` hiện có 0 dòng và `dw.fact_review_aspect` có 0 dòng.
 - Tệp không chứa dữ liệu thật; chỉ có truy vấn và mô tả.
 
 ## 4. Drill-down tất cả nền tảng → từng nền tảng → phiên bản ứng dụng → đánh giá gốc (D11)
@@ -51,5 +51,17 @@ Ghi chú khi dùng:
 
 - **Bảng pivot không có dòng tổng của nhóm và nền tảng.** Superset tính tổng phụ bằng phép cộng các ô con, mà sao trung bình và tỷ lệ không cộng được nên sẽ sai; mọi số trong bảng là số của đúng (nhóm, nền tảng, phiên bản) ở dòng đó. Tổng theo nhóm và nền tảng xem ở truy vấn `drill_version` (mức `grouping_level` 3 và 1) hoặc biểu đồ theo nền tảng.
 - **Từ dòng pivot sang Review Explorer chưa bấm thẳng được**: Superset không tạo liên kết từ ô pivot ra website, nên sao chép tên nền tảng và phiên bản rồi ghép vào địa chỉ như trên.
-- **Kiểm chứng**: tổng số đánh giá của bảng (30.209 đánh giá, 1.898 dòng nền tảng x phiên bản) bằng `count(*)` của `dw.fact_review` và số dòng của `drill_version`; một dòng mẫu (DUOLINGO 6.103.6: 844 đánh giá, 4,4479 sao, 15,88% tiêu cực) khớp câu SQL đếm thẳng từ `raw.review_raw`. Test: `python -m pytest src/bi/tests/test_olap.py -q`.
+- **Kiểm chứng** (kho ngày 2026-12-04): tổng số đánh giá của bảng là 30.209, bằng `count(*)` của `dw.fact_review`. Bảng có 1.898 dòng nền tảng x phiên bản: 1.889 dòng có phiên bản và 9 dòng `khong_ro` (một dòng mỗi nền tảng, trong 9 nền tảng). Truy vấn `drill_version` ra 1.910 dòng = 1.898 (phiên bản) + 9 (tổng nền tảng) + 2 (tổng nhóm) + 1 (tổng toàn bộ); một dòng mẫu (DUOLINGO 6.103.6: 844 đánh giá, 4,4479 sao, 15,88% tiêu cực) khớp câu SQL đếm thẳng từ `raw.review_raw`. Test: `python -m pytest src/bi/tests/test_olap.py -q`.
 - **Cảm xúc** là nhãn M1 (`sentiment_label`), khác cách quy đổi từ số sao ở các truy vấn `pivot` phía trên (xem mục 3).
+
+### Bộ lọc dùng chung Ngôn ngữ, Phiên bản và biểu đồ chịu bộ lọc (D12)
+
+Hai bộ lọc này nhắm vào dataset `v_review_filter` (cột `lang`, `app_version`), nên chỉ áp cho biểu đồ dùng dataset đó:
+
+| Dashboard | Biểu đồ chịu bộ lọc Ngôn ngữ, Phiên bản | Biểu đồ KHÔNG chịu |
+|---|---|---|
+| Tổng quan và BHI | "Đánh giá theo nền tảng (lọc ngôn ngữ, phiên bản)" | 4 thẻ số liệu dùng `v_platform_month` (đã gộp theo tháng, không có ngôn ngữ và phiên bản) |
+| So sánh nền tảng | "Đánh giá theo nền tảng (lọc ngôn ngữ, phiên bản)" và "So sánh tiếng Việt và ngôn ngữ khác theo nhóm nền tảng" | 3 biểu đồ dùng `v_platform_month` |
+| Sự kiện và Biến động | Không có hai bộ lọc này | Bảng pivot 33 chịu Thời gian, Nhóm nền tảng, Nền tảng (cùng tên cột) nhưng không lọc được theo ngôn ngữ, phiên bản |
+
+Bộ lọc Thời gian, Nhóm nền tảng, Nền tảng áp lên cả biểu đồ dùng `v_review_filter`: Superset áp theo tên cột, còn thời gian dùng cột thời gian chính của từng dataset (`month_start` hoặc `full_date`). Kiểm chứng: chọn DUOLINGO và tiếng Việt cho 3.430 đánh giá ở cả biểu đồ 33, 34, 35, bằng `count(*)` của `dw.v_review_filter` với `platform_name = 'DUOLINGO' AND lang = 'vi'`.
