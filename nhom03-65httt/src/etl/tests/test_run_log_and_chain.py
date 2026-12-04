@@ -110,9 +110,10 @@ def test_post_steps_skip_scoring_without_model_and_build_platform_period(conn, m
     steps: list[dict] = []
     failures = run_pipeline.run_post_steps(argparse.Namespace(env_file=None), steps)
     assert failures == 0
-    # bước alert đầu là phân tích phiên bản (N5a), chạy trước bước sinh cảnh báo và khuyến nghị
+    # M3 làm mới ngay sau khi dựng lại platform_period (D25); bước alert đầu là phân tích phiên bản (N5a),
+    # chạy trước bước sinh cảnh báo và khuyến nghị
     assert [(s["step"], s.get("input_name")) for s in steps] == [
-        ("platform_period", None), ("alert", "app_version"), ("alert", None)]
+        ("platform_period", None), ("score", "M3_forecast"), ("alert", "app_version"), ("alert", None)]
     assert all(s["status"] == "success" for s in steps)
 
 
