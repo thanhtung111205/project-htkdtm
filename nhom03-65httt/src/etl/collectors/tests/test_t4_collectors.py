@@ -275,7 +275,7 @@ def test_youtube_main_requires_key_and_never_prints_it(tmp_path, monkeypatch, ca
     def fake_api(endpoint, params, key):
         assert key == secret
         if endpoint == "search":
-            return {"items": [{"id": {"videoId": "v1"}, "snippet": {"title": "Review"}}]}
+            return {"items": [{"id": {"videoId": "v1"}, "snippet": {"title": "ELSA Speak review"}}]}
         return {"items": [_comment_item("c1", "Rất tốt nhé")]}
 
     monkeypatch.setattr(youtube, "api_get", fake_api)

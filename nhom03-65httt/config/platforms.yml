@@ -35,6 +35,8 @@ platforms:
     wiki_articles: ["vi:ELSA Speak"]
     news: {keywords: ['"ELSA Speak"', '"ứng dụng ELSA"', '"ELSA Corp"'], title_match: '\belsa\b'}
     youtube_queries: ["ELSA Speak review", "ELSA Speak có tốt không", "học phát âm với ELSA Speak"]
+    youtube_match: '\belsa\b|elsaspeak'
+    youtube_not_match: 'frozen|băng giá|công chúa'
 
   - id: VUIHOC
     platform_group: trong_nuoc
@@ -45,6 +47,7 @@ platforms:
     wiki_articles: []                    # chưa có bài Wikipedia
     news: {keywords: ['"VUIHOC"', '"Vuihoc.vn"'], title_match: 'vuihoc|vui học'}
     youtube_queries: ["Vuihoc review", "Vuihoc có tốt không", "Vuihoc hướng dẫn sử dụng"]
+    youtube_match: 'vuihoc|vui ?học\.vn'
 
   - id: HOCMAI
     platform_group: trong_nuoc
@@ -55,6 +58,7 @@ platforms:
     wiki_articles: []                    # chưa có bài Wikipedia
     news: {keywords: ['"HOCMAI"', '"Hocmai.vn"'], title_match: 'hocmai'}
     youtube_queries: ["Hocmai review", "Hocmai có tốt không", "học online Hocmai"]
+    youtube_match: 'hocmai|\bhoc mai\b|học mãi\.vn'
 
   - id: MONKEY
     platform_group: trong_nuoc
@@ -77,6 +81,8 @@ platforms:
     wiki_articles: ["en:Duolingo", "vi:Duolingo"]
     news: {keywords: ['"Duolingo"', '"ứng dụng Duolingo"'], title_match: 'duolingo'}
     youtube_queries: ["Duolingo review", "Duolingo có tốt không", "học tiếng Anh với Duolingo"]
+    youtube_match: 'duolingo'
+    youtube_include_video_ids: [buFA15uR_K8]   # nói về Duolingo nhưng tiêu đề, tên kênh không nêu tên
     youtube_exclude_video_ids: [eFQYtg69K2o, Ajt8-Q-NE20]   # video giải trí/meme, không phải đánh giá sản phẩm
 
   - id: Khan Academy
@@ -88,6 +94,7 @@ platforms:
     wiki_articles: ["en:Khan Academy", "vi:Khan Academy"]
     news: {keywords: ['"Khan Academy"'], title_match: 'khan academy'}
     youtube_queries: ["Khan Academy review", "Khan Academy có tốt không", "Khan Academy hướng dẫn sử dụng"]
+    youtube_match: 'khan ?academy'
 
   - id: Quizlet
     platform_group: quoc_te
@@ -98,6 +105,7 @@ platforms:
     wiki_articles: ["en:Quizlet"]
     news: {keywords: ['"Quizlet"'], title_match: 'quizlet'}
     youtube_queries: ["Quizlet review", "Quizlet có tốt không", "cách dùng Quizlet"]
+    youtube_match: 'quizlet'
 
   - id: Memrise
     platform_group: quoc_te
@@ -108,6 +116,7 @@ platforms:
     wiki_articles: ["en:Memrise"]
     news: {keywords: ['"Memrise"'], title_match: 'memrise'}
     youtube_queries: ["Memrise review", "Memrise có tốt không", "Memrise hướng dẫn sử dụng"]
+    youtube_match: 'memrise'
 
   - id: Busuu
     platform_group: quoc_te
@@ -118,6 +127,7 @@ platforms:
     wiki_articles: ["en:Busuu"]
     news: {keywords: ['"Busuu"'], title_match: 'busuu'}
     youtube_queries: ["Busuu review", "Busuu có tốt không", "Busuu hướng dẫn sử dụng"]
+    youtube_match: 'busuu'
 
 # Ứng viên đã thăm dò nhưng KHÔNG đưa vào (dưới 100 đánh giá tiếng Việt trong mẫu), ghi lại để khỏi thử lại:
 rejected:
