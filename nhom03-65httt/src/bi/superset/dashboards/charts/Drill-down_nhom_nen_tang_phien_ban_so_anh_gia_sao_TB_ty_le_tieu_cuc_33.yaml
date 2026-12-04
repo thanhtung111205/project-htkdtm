@@ -1,0 +1,57 @@
+slice_name: "Drill-down nh\xF3m \u2192 n\u1EC1n t\u1EA3ng \u2192 phi\xEAn b\u1EA3\
+  n (s\u1ED1 \u0111\xE1nh gi\xE1, sao TB, t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c)"
+description: "M\u1ED7i d\xF2ng l\xE0 m\u1ED9t phi\xEAn b\u1EA3n \u1EE9ng d\u1EE5ng,\
+  \ x\u1EBFp theo nh\xF3m n\u1EC1n t\u1EA3ng r\u1ED3i n\u1EC1n t\u1EA3ng (D11). S\u1ED1\
+  \ li\u1EC7u \u1EDF m\u1EE9c phi\xEAn b\u1EA3n, kh\xF4ng c\xF3 t\u1ED5ng ph\u1EE5\
+  \ v\xEC sao trung b\xECnh v\xE0 t\u1EF7 l\u1EC7 kh\xF4ng c\u1ED9ng \u0111\u01B0\u1EE3\
+  c. Phi\xEAn b\u1EA3n khong_ro l\xE0 \u0111\xE1nh gi\xE1 n\u1EC1n t\u1EA3ng kh\xF4\
+  ng cung c\u1EA5p phi\xEAn b\u1EA3n."
+certified_by: null
+certification_details: null
+viz_type: pivot_table_v2
+params:
+  datasource: 10__table
+  viz_type: pivot_table_v2
+  groupbyColumns: []
+  groupbyRows:
+  - platform_group
+  - platform_name
+  - app_version
+  metrics:
+  - so_danh_gia
+  - sao_tb
+  - ty_le_tieu_cuc
+  metricsLayout: COLUMNS
+  adhoc_filters: []
+  row_limit: 10000
+  order_desc: true
+  aggregateFunction: Sum
+  rowTotals: false
+  rowSubTotals: false
+  colTotals: false
+  colSubTotals: false
+  transposePivot: false
+  combineMetric: false
+  valueFormat: SMART_NUMBER
+  date_format: smart_date
+  rowOrder: value_z_to_a
+  colOrder: key_a_to_z
+  extra_form_data: {}
+query_context: '{"datasource": {"id": 10, "type": "table"}, "force": false, "queries":
+  [{"filters": [], "extras": {"having": "", "where": ""}, "applied_time_extras": {},
+  "columns": ["platform_group", "platform_name", "app_version"], "metrics": ["so_danh_gia",
+  "sao_tb", "ty_le_tieu_cuc"], "orderby": [["so_danh_gia", false]], "annotation_layers":
+  [], "row_limit": 10000, "series_limit": 0, "order_desc": true, "url_params": {},
+  "custom_params": {}, "custom_form_data": {}}], "form_data": {"datasource": "10__table",
+  "viz_type": "pivot_table_v2", "groupbyColumns": [], "groupbyRows": ["platform_group",
+  "platform_name", "app_version"], "metrics": ["so_danh_gia", "sao_tb", "ty_le_tieu_cuc"],
+  "metricsLayout": "COLUMNS", "adhoc_filters": [], "row_limit": 10000, "order_desc":
+  true, "aggregateFunction": "Sum", "rowTotals": false, "rowSubTotals": false, "colTotals":
+  false, "colSubTotals": false, "transposePivot": false, "combineMetric": false, "valueFormat":
+  "SMART_NUMBER", "date_format": "smart_date", "rowOrder": "value_z_to_a", "colOrder":
+  "key_a_to_z", "extra_form_data": {}, "force": false, "result_format": "json", "result_type":
+  "full"}, "result_format": "json", "result_type": "full"}'
+cache_timeout: null
+uuid: bbfc9b57-dca9-4903-b154-ed95b9bb7183
+version: 1.0.0
+dataset_uuid: dde09b58-2cdf-4498-9022-196d4365b8bc
