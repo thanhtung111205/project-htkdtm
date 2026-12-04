@@ -18,6 +18,7 @@ position:
     - ROW-dash-2
     - ROW-d12-34
     - ROW-d12-35
+    - ROW-dash-13
     id: GRID_ID
     parents:
     - ROOT_ID
@@ -131,6 +132,30 @@ position:
     - GRID_ID
     - ROW-d12-35
     type: CHART
+  ROW-dash-13:
+    children:
+    - CHART-dash-13
+    id: ROW-dash-13
+    meta:
+      background: BACKGROUND_WHITE
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-dash-13:
+    children: []
+    id: CHART-dash-13
+    meta:
+      chartId: 36
+      uuid: 47f126bc-00e8-4771-926e-17f289803cc4
+      height: 60
+      sliceName: "T\u1EEB kh\u00F3a ti\u00EAu c\u1EF1c ph\u1ED5 bi\u1EBFn"
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-dash-13
+    type: CHART
 metadata:
   chart_configuration: {}
   global_chart_configuration:
@@ -142,6 +167,7 @@ metadata:
     - 10
     - 11
     - 12
+    - 36
   map_label_colors: {}
   timed_refresh_immune_slices: []
   expanded_slices: {}
@@ -161,6 +187,9 @@ metadata:
     - column:
         name: month_start
       datasetUuid: 189ca924-1f44-4f1c-9534-b56410faba45
+    - column:
+        name: month_start
+      datasetUuid: e20f1c64-822c-4df8-94c4-1394fd42f70a
     defaultDataMask:
       extraFormData: {}
       filterState: {}
@@ -178,6 +207,7 @@ metadata:
     - 10
     - 11
     - 12
+    - 36
     tabsInScope: []
   - id: NATIVE_FILTER-GROUP-1
     controlValues:
@@ -192,6 +222,9 @@ metadata:
     - column:
         name: platform_group
       datasetUuid: 189ca924-1f44-4f1c-9534-b56410faba45
+    - column:
+        name: platform_group
+      datasetUuid: e20f1c64-822c-4df8-94c4-1394fd42f70a
     defaultDataMask:
       extraFormData: {}
       filterState: {}
@@ -209,6 +242,7 @@ metadata:
     - 10
     - 11
     - 12
+    - 36
     tabsInScope: []
   - id: NATIVE_FILTER-PLATFORM-1
     controlValues:
@@ -223,6 +257,9 @@ metadata:
     - column:
         name: platform_name
       datasetUuid: 189ca924-1f44-4f1c-9534-b56410faba45
+    - column:
+        name: platform_name
+      datasetUuid: e20f1c64-822c-4df8-94c4-1394fd42f70a
     defaultDataMask:
       extraFormData: {}
       filterState: {}
@@ -240,6 +277,7 @@ metadata:
     - 10
     - 11
     - 12
+    - 36
     tabsInScope: []
   - id: NATIVE_FILTER-LANG-D12
     name: "Ng\xF4n ng\u1EEF"
