@@ -375,14 +375,16 @@ def run_quality(args: argparse.Namespace, run_id: str, summary: dict) -> int:
     """
     try:
         sys.path.insert(0, str(ETL_DIR / "quality"))
-        from check_quality import run_checks  # nạp muộn: lỗi ở bước này không chặn các bước trước
+        from check_quality import INFO_CHECK_TYPES, run_checks  # nạp muộn: lỗi ở bước này không chặn các bước trước
         from duplicate_rate import run as duplicate_by_period  # N5b: trùng nội dung theo nền tảng x tháng (dashboard 6)
 
         with connect(args.env_file) as conn:
-            results = run_checks(conn, run_id=run_id)
+            results = run_checks(conn, run_id=run_id, csv_rows=summary.get("csv_rows"))
             periods = duplicate_by_period(conn, run_id=run_id)
             conn.commit()
-        failed = {r["check_type"]: r["rows_failed"] for r in results if r["rows_failed"]}
+        # ty_le_tieng_viet là phép đo (rows_failed là số đánh giá tiếng Việt), không tính là lỗi của vòng
+        failed = {r["check_type"]: r["rows_failed"] for r in results
+                  if r["rows_failed"] and r["check_type"] not in INFO_CHECK_TYPES}
         summary["quality"] = {"checks": len(results), "failed_rows": failed, "duplicate_periods": len(periods)}
         print(f"  kiểm tra chất lượng: {len(results)} kiểm tra, có lỗi ở {len(failed)} loại; "
               f"trùng nội dung theo kỳ: {len(periods)} dòng nền tảng x tháng")
