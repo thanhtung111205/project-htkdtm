@@ -1,0 +1,41 @@
+slice_name: Từ khóa tiêu cực phổ biến
+description: >-
+  Từ đơn xuất hiện trong đánh giá tiếng Việt bị M1 gán tiêu cực. Mỗi từ được đếm tối đa
+  một lần trên mỗi đánh giá; mỗi hàng chỉ giữ từ có ít nhất 5 đánh giá theo tháng và nền tảng.
+certified_by: null
+certification_details: null
+viz_type: treemap_v2
+params:
+  datasource: 10__table
+  viz_type: treemap_v2
+  slice_id: 33
+  groupby:
+    - keyword
+  metrics:
+    - aggregate: SUM
+      column:
+        column_name: review_count
+      expressionType: SIMPLE
+      label: SUM(review_count)
+  row_limit: 100
+  show_labels: true
+  show_upper_labels: true
+  label_type: key_value
+  number_format: SMART_NUMBER
+  color_scheme: supersetColors
+  adhoc_filters:
+    - clause: WHERE
+      subject: month_start
+      operator: TEMPORAL_RANGE
+      comparator: No filter
+      expressionType: SIMPLE
+  dashboards:
+    - 2
+query_context: >-
+  {"datasource":{"id":10,"type":"table"},"force":false,"queries":[{"filters":[{"col":"month_start","op":"TEMPORAL_RANGE","val":"No filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["keyword"],"metrics":[{"aggregate":"SUM","column":{"column_name":"review_count"},"expressionType":"SIMPLE","label":"SUM(review_count)"}],"orderby":[[{"aggregate":"SUM","column":{"column_name":"review_count"},"expressionType":"SIMPLE","label":"SUM(review_count)"},false]],"annotation_layers":[],"row_limit":100,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[]}],"form_data":{"datasource":"10__table","viz_type":"treemap_v2","slice_id":33,"groupby":["keyword"],"metrics":[{"aggregate":"SUM","column":{"column_name":"review_count"},"expressionType":"SIMPLE","label":"SUM(review_count)"}],"row_limit":100,"show_labels":true,"show_upper_labels":true,"label_type":"key_value","number_format":"SMART_NUMBER","color_scheme":"supersetColors","adhoc_filters":[{"clause":"WHERE","subject":"month_start","operator":"TEMPORAL_RANGE","comparator":"No filter","expressionType":"SIMPLE"}],"dashboards":[2],"force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}
+cache_timeout: null
+uuid: 47f126bc-00e8-4771-926e-17f289803cc4
+version: 1.0.0
+dataset_uuid: e20f1c64-822c-4df8-94c4-1394fd42f70a
+table_name: v_negative_keyword
+main_dttm_col: month_start
