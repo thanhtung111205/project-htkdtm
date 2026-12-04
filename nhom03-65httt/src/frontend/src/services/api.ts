@@ -121,6 +121,10 @@ export interface ReviewItem {
   aspect: string | null
   aspects: string[]
   misaligned: boolean
+  /** Phiên bản ứng dụng lúc viết đánh giá; "khong_ro" nếu nền tảng không cung cấp (có từ API D11) */
+  app_version?: string | null
+  /** Ngôn ngữ đánh giá: "vi" hoặc "other" */
+  lang?: string | null
 }
 
 export interface ReviewsResponse {
@@ -141,6 +145,8 @@ export interface ReviewFilterParams {
   rating?: number
   misaligned_only?: boolean
   source?: string
+  lang?: string
+  version?: string
   page?: number
   page_size?: number
 }
@@ -200,6 +206,12 @@ export async function fetchReviews(params: ReviewFilterParams = {}): Promise<Rev
   if (params.misaligned_only) {
     query.set("misaligned_only", "true")
   }
+  if (params.lang) {
+    query.set("lang", params.lang)
+  }
+  if (params.version?.trim()) {
+    query.set("version", params.version.trim())
+  }
   if (params.start_date) {
     query.set("start_date", params.start_date)
   }
@@ -216,6 +228,14 @@ export async function fetchReviews(params: ReviewFilterParams = {}): Promise<Rev
   const queryString = query.toString()
   const endpoint = `/reviews${queryString ? `?${queryString}` : ""}`
   return fetchApi<ReviewsResponse>(endpoint)
+}
+
+/**
+ * Danh sách khía cạnh đã có dữ liệu: GET /api/v1/aspects/list (rỗng khi mô hình M2 chưa nạp dữ liệu)
+ */
+export async function fetchAspectList(): Promise<string[]> {
+  const res = await fetchApi<{ aspects: string[] }>("/aspects/list")
+  return res.aspects
 }
 
 /**
