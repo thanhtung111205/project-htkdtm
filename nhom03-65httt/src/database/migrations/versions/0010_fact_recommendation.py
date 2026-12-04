@@ -1,7 +1,7 @@
 """Bảng khuyến nghị tự sinh dw.fact_recommendation, cấp SELECT cho superset_ro và chatbot_ro
 
 Chạy tệp schema/10_schema_recommendation.sql (mẫu: 0009_nguoi_dung_va_mo_rong.py). Cần migration 0009 đã áp dụng.
-Số 0010 thuộc Ngọc Anh (D9); Hưng (I5, X2) ghi vào bảng này, số tiếp theo là 0012.
+Số 0010 thuộc Ngọc Anh (D9); Hưng (I5, X2) ghi vào bảng này, số migration tiếp theo là 0011 (của Hưng).
 
 Revision ID: 0010
 Revises: 0009

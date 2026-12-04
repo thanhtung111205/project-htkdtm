@@ -21,7 +21,12 @@ params:
   - ty_le_tieu_cuc
   all_columns: []
   percent_metrics: []
-  adhoc_filters: []
+  adhoc_filters:
+  - clause: WHERE
+    subject: full_date
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
   order_by_cols: []
   row_limit: 1000
   server_page_length: 10
@@ -33,20 +38,25 @@ params:
   comparison_color_scheme: Green
   comparison_type: values
   extra_form_data: {}
+  slice_id: 34
+  temporal_columns_lookup:
+    full_date: true
 query_context: '{"datasource": {"id": 10, "type": "table"}, "force": false, "queries":
-  [{"filters": [], "extras": {"having": "", "where": ""}, "applied_time_extras": {},
-  "columns": ["platform_group", "platform_name"], "metrics": ["so_danh_gia", "sao_tb",
-  "ty_le_tieu_cuc"], "orderby": [["so_danh_gia", false]], "annotation_layers": [],
-  "row_limit": 1000, "series_limit": 0, "order_desc": true, "url_params": {}, "custom_params":
-  {}, "custom_form_data": {}, "post_processing": [], "time_offsets": []}], "form_data":
-  {"datasource": "10__table", "viz_type": "table", "query_mode": "aggregate", "groupby":
-  ["platform_group", "platform_name"], "metrics": ["so_danh_gia", "sao_tb", "ty_le_tieu_cuc"],
-  "all_columns": [], "percent_metrics": [], "adhoc_filters": [], "order_by_cols":
-  [], "row_limit": 1000, "server_page_length": 10, "order_desc": true, "table_timestamp_format":
-  "smart_date", "allow_render_html": true, "show_cell_bars": true, "color_pn": true,
-  "comparison_color_scheme": "Green", "comparison_type": "values", "extra_form_data":
-  {}, "force": false, "result_format": "json", "result_type": "full"}, "result_format":
-  "json", "result_type": "full"}'
+  [{"filters": [{"col": "full_date", "op": "TEMPORAL_RANGE", "val": "No filter"}],
+  "extras": {"having": "", "where": ""}, "applied_time_extras": {}, "columns": ["platform_group",
+  "platform_name"], "metrics": ["so_danh_gia", "sao_tb", "ty_le_tieu_cuc"], "orderby":
+  [["so_danh_gia", false]], "annotation_layers": [], "row_limit": 1000, "series_limit":
+  0, "order_desc": true, "url_params": {}, "custom_params": {}, "custom_form_data":
+  {}, "post_processing": [], "time_offsets": []}], "form_data": {"datasource": "10__table",
+  "viz_type": "table", "query_mode": "aggregate", "groupby": ["platform_group", "platform_name"],
+  "metrics": ["so_danh_gia", "sao_tb", "ty_le_tieu_cuc"], "all_columns": [], "percent_metrics":
+  [], "adhoc_filters": [{"clause": "WHERE", "subject": "full_date", "operator": "TEMPORAL_RANGE",
+  "comparator": "No filter", "expressionType": "SIMPLE"}], "order_by_cols": [], "row_limit":
+  1000, "server_page_length": 10, "order_desc": true, "table_timestamp_format": "smart_date",
+  "allow_render_html": true, "show_cell_bars": true, "color_pn": true, "comparison_color_scheme":
+  "Green", "comparison_type": "values", "extra_form_data": {}, "force": false, "result_format":
+  "json", "result_type": "full", "slice_id": 34, "temporal_columns_lookup": {"full_date":
+  true}}, "result_format": "json", "result_type": "full"}'
 cache_timeout: null
 uuid: ee2c4432-accd-48b6-8632-5f39775ca5f1
 version: 1.0.0

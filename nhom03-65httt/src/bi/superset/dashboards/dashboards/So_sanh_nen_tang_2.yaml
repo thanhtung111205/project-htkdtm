@@ -184,9 +184,7 @@ metadata:
     name: "Th\u1EDDi gian"
     filterType: filter_time
     targets:
-    - column:
-        name: month_start
-      datasetUuid: 189ca924-1f44-4f1c-9534-b56410faba45
+    - {}
     defaultDataMask:
       extraFormData: {}
       filterState: {}
@@ -196,8 +194,6 @@ metadata:
       rootPath:
       - ROOT_ID
       excluded:
-      - 49
-      - 51
       - 55
     type: NATIVE_FILTER
     description: ''
@@ -227,9 +223,7 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded:
-      - 49
-      - 51
+      excluded: []
     type: NATIVE_FILTER
     description: ''
     chartsInScope:
@@ -259,9 +253,7 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded:
-      - 49
-      - 51
+      excluded: []
     type: NATIVE_FILTER
     description: ''
     chartsInScope:

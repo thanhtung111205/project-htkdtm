@@ -319,3 +319,19 @@ def test_all_languages_label_means_no_filter(db_conn, monkeypatch):
     res = client.get("/api/v1/reviews", params={"lang": "Tất cả ngôn ngữ"})
     assert res.status_code == 200
     assert res.json()["total"] == expected
+
+
+def test_invalid_lang_returns_422():
+    """D12: lang ngoài vi, other, 'Tất cả ngôn ngữ' trả 422 trước khi truy vấn CSDL (không cần kết nối)."""
+    for bad in ("klingon", "en", "VN"):
+        res = client.get("/api/v1/reviews", params={"lang": bad})
+        assert res.status_code == 422, bad
+        assert "lang" in res.json()["detail"]
+
+
+def test_valid_lang_values_are_not_rejected(monkeypatch):
+    """vi, other (không phân biệt hoa thường) và 'Tất cả ngôn ngữ' không bị chặn 422; thiếu CSDL thì 503."""
+    monkeypatch.setattr(get_settings(), "database_url", "")
+    for ok in ("vi", "OTHER", "Tất cả ngôn ngữ"):
+        res = client.get("/api/v1/reviews", params={"lang": ok})
+        assert res.status_code == 503, ok
