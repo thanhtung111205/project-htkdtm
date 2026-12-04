@@ -5,11 +5,11 @@ import { PageHeading, Panel, TrialAnalysis, sentimentTone } from "@/components/s
 import {
   fetchKpiAspects,
   fetchPlatforms,
-  fetchReviews,
   type AspectCountItem,
   type PlatformItem,
   type ReviewItem,
 } from "@/services/api"
+import { loadSamples } from "./trich-doan"
 
 const ASPECT_COLUMNS = [
   { key: "Technical", label: "Kỹ thuật" },
@@ -89,11 +89,7 @@ export default function KhiaCanhPage() {
 
       if (aspectsRes.data && aspectsRes.data.length > 0) {
         try {
-          const reviewsRes = await fetchReviews({ page: 1, page_size: 15 })
-          const picked = (reviewsRes.items ?? [])
-            .filter((item) => Boolean(item.text && item.text.trim().length > 0))
-            .slice(0, 3)
-          setSamples(picked)
+          setSamples(await loadSamples())
         } catch {
           setSamples([])
         }
@@ -331,7 +327,7 @@ export default function KhiaCanhPage() {
           <Panel
             className="mt-4"
             title="Tiếng nói học viên"
-            subtitle="Trích đoạn đánh giá tiêu biểu từ dữ liệu làm sạch"
+            subtitle="Đánh giá tiếng Việt có số sao khớp nhãn cảm xúc, mỗi cảm xúc một câu · nhãn do mô hình AI gán nên có thể sai"
           >
             {samples.length === 0 ? (
               <p className="py-6 text-center text-xs text-muted-foreground">
@@ -355,8 +351,7 @@ export default function KhiaCanhPage() {
                       <p className="mt-3 text-xs leading-relaxed text-foreground/80">“{sample.text}”</p>
                       <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground">
                         <span>
-                          Đánh giá {"★".repeat(stars)}
-                          {"☆".repeat(5 - stars)}
+                          {sample.rating == null ? "Nguồn không có số sao" : `Đánh giá ${"★".repeat(stars)}${"☆".repeat(5 - stars)}`}
                         </span>
                         {sample.aspects.length > 0 && <span>{sample.aspects.join(", ")}</span>}
                       </div>
