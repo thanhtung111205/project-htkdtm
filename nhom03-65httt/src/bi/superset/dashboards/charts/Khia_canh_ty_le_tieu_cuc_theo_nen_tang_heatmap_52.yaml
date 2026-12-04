@@ -39,24 +39,25 @@ params:
   show_percentage: false
   dashboards:
   - 1
+  annotation_layers: []
 query_context: '{"datasource": {"id": 19, "type": "table"}, "force": false, "queries":
   [{"filters": [{"col": "month_start", "op": "TEMPORAL_RANGE", "val": "No filter"}],
-  "extras": {"having": "", "where": ""}, "columns": [{"columnType": "BASE_AXIS", "sqlExpression":
-  "aspect_name", "label": "aspect_name", "expressionType": "SQL"}, "platform_name"],
-  "metrics": ["ty_le_tieu_cuc"], "orderby": [], "row_limit": 10000, "post_processing":
-  [{"operation": "rank", "options": {"metric": "ty_le_tieu_cuc", "group_by": null}}],
-  "annotation_layers": [], "series_limit": 0, "url_params": {}, "custom_params": {},
-  "custom_form_data": {}, "applied_time_extras": {}}], "form_data": {"datasource":
-  "19__table", "viz_type": "heatmap_v2", "slice_id": 52, "x_axis": "aspect_name",
-  "groupby": "platform_name", "metric": "ty_le_tieu_cuc", "adhoc_filters": [{"clause":
-  "WHERE", "subject": "month_start", "operator": "TEMPORAL_RANGE", "comparator": "No
-  filter", "expressionType": "SIMPLE"}], "row_limit": 10000, "sort_x_axis": "alpha_asc",
-  "sort_y_axis": "alpha_asc", "normalize_across": "heatmap", "legend_type": "continuous",
-  "linear_color_scheme": "oranges", "xscale_interval": -1, "yscale_interval": -1,
-  "left_margin": "auto", "bottom_margin": "auto", "value_bounds": [null, null], "y_axis_format":
-  ".1%", "show_legend": true, "show_values": true, "show_percentage": false, "dashboards":
-  [1], "force": false, "result_format": "json", "result_type": "full"}, "result_format":
-  "json", "result_type": "full"}'
+  "extras": {"having": "", "where": ""}, "applied_time_extras": {}, "columns": [{"columnType":
+  "BASE_AXIS", "sqlExpression": "aspect_name", "label": "aspect_name", "expressionType":
+  "SQL"}, "platform_name"], "metrics": ["ty_le_tieu_cuc"], "orderby": [["aspect_name",
+  true], ["platform_name", true]], "annotation_layers": [], "row_limit": 10000, "series_limit":
+  0, "order_desc": true, "url_params": {}, "custom_params": {}, "custom_form_data":
+  {}, "post_processing": [{"operation": "rank", "options": {"metric": "ty_le_tieu_cuc"}}]}],
+  "form_data": {"datasource": "19__table", "viz_type": "heatmap_v2", "slice_id": 52,
+  "x_axis": "aspect_name", "groupby": "platform_name", "metric": "ty_le_tieu_cuc",
+  "adhoc_filters": [{"clause": "WHERE", "subject": "month_start", "operator": "TEMPORAL_RANGE",
+  "comparator": "No filter", "expressionType": "SIMPLE"}], "row_limit": 10000, "sort_x_axis":
+  "alpha_asc", "sort_y_axis": "alpha_asc", "normalize_across": "heatmap", "legend_type":
+  "continuous", "linear_color_scheme": "oranges", "xscale_interval": -1, "yscale_interval":
+  -1, "left_margin": "auto", "bottom_margin": "auto", "value_bounds": [null, null],
+  "y_axis_format": ".1%", "show_legend": true, "show_values": true, "show_percentage":
+  false, "dashboards": [1], "force": false, "result_format": "json", "result_type":
+  "full"}, "result_format": "json", "result_type": "full"}'
 cache_timeout: null
 uuid: 58f371f6-c543-4b7b-8e05-8c9b1e7f948b
 version: 1.0.0
