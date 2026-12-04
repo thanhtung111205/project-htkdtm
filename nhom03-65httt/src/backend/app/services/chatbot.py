@@ -321,6 +321,21 @@ class Store:
             GROUP BY p.platform_name, p.platform_group ORDER BY n DESC
             """, {"p": platform, "g": grp})
 
+    def aspects(self, platform: str | None, period: Period) -> list[dict]:
+        return self.rows(
+            """
+            SELECT d.aspect_name, count(*)::int AS luot_nhac,
+                   count(*) FILTER (WHERE a.sentiment_label = 'tieu_cuc')::int AS luot_tieu_cuc,
+                   count(*) FILTER (WHERE a.sentiment_label = 'tich_cuc')::int AS luot_tich_cuc
+            FROM dw.fact_review_aspect a
+            JOIN dw.dim_aspect d USING (aspect_key)
+            JOIN dw.dim_time t ON t.time_key = a.time_key
+            JOIN dw.dim_platform p ON p.platform_key = a.platform_key
+            WHERE (%(p)s::text IS NULL OR p.platform_name = %(p)s::text)
+              AND t.full_date >= %(s)s::date AND t.full_date < (%(e)s::date + interval '1 month')
+            GROUP BY d.aspect_name ORDER BY luot_nhac DESC
+            """, {"p": platform, "s": period.start, "e": period.end})
+
     def totals(self) -> dict:
         return self.rows("SELECT count(*)::int AS reviews, min(full_date) AS first, max(full_date) AS last "
                          "FROM dw.v_review_enriched")[0]
@@ -497,6 +512,10 @@ class Responder:
             data.append({"group": label, "new_review_count": n, "sentiment_index": si, "negative_rate": neg})
             lines.append(f"- **{label.capitalize()}** ({len(rows)} nền tảng, {num(n, 0)} đánh giá): SI {num(si)}, "
                          f"tỷ lệ tiêu cực {pct(neg)}.")
+        if len(data) == 2:
+            high, low = sorted(data, key=lambda d: d["sentiment_index"], reverse=True)
+            lines.append(f"Theo Sentiment Index, nhóm **{high['group']}** cao hơn nhóm {low['group']} "
+                         f"{num(high['sentiment_index'] - low['sentiment_index'])} điểm.")
         lines.append("Số đánh giá giữa các nền tảng chênh nhau nhiều (DUOLINGO chiếm phần lớn nhóm quốc tế), "
                      "nên SI của nhóm nghiêng về nền tảng lớn nhất.")
         return ChatResult("\n".join(lines), "compare_group", data=data, period=period.label)

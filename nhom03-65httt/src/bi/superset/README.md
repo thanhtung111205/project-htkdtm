@@ -43,6 +43,15 @@ Chỉ thấy schema `dw`. Lớp `raw` và `clean` (chứa văn bản đánh giá
 - Truy vấn có bộ lọc thời gian phải dùng biến lọc của Superset (`from_dttm`, `to_dttm`), không viết cứng ngày.
 - Xuất dashboard (Settings, Export) rồi lưu tệp zip vào `dashboards/` để người khác nhập lại (Import). Kiểm tra tệp xuất không chứa mật khẩu trước khi commit.
 
+## Dashboard tự nhập khi khởi động
+
+`import_dashboards.py` nhập các tệp trong [dashboards/](dashboards/) khi Superset thiếu dashboard hoặc khi tệp trong kho
+đã đổi, nên máy dựng mới có ngay đủ dashboard. Trước khi ghi đè, bản đang có được sao lưu vào `superset_home/backups`.
+Sửa dashboard thì xuất lại vào thư mục này rồi chạy `docker compose --profile bi up -d --build superset`.
+
+Đang sửa dở trên máy và chưa muốn bị ghi đè: `docker exec eduvision-superset touch /app/superset_home/KHONG_NHAP_DASHBOARD`
+(xóa tệp đó để bật lại). Không dùng `superset import-dashboards`: tệp xuất che mật khẩu nên lệnh báo lỗi.
+
 ## Giới hạn hiện tại
 
 - Metadata Superset lưu SQLite trong volume `superset_home`: đủ cho học tập và demo, không dùng cho môi trường thật.

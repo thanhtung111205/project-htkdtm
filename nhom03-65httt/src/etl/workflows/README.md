@@ -99,3 +99,8 @@ Khóa này chỉ để **máy chủ** (API của nhóm, mục HA4) gọi; **khô
 - Trạng thái công việc chỉ giữ trong bộ nhớ của `etl-runner` (khởi động lại thì mất); nhật ký bền vững là `data/logs/pipeline_runs.jsonl`.
 - Webhook chưa có giao diện hiển thị tiến độ: website có thể gọi `GET /status` của bộ chạy thông qua API của nhóm khi HA4 làm xong.
 - Email chưa có "đề xuất hành động và bộ phận phụ trách" (đề cương mục khuyến nghị): cần cột tương ứng do T7 sinh vào `fact_alert`; bổ sung vào nút *Gộp thành một email* khi có.
+
+## Bản tin tuần (workflow 04)
+
+Thứ Hai 07:00 (và chạy tay): n8n gọi `GET /api/v1/digest/weekly` của API bằng khóa `X-Webhook-Key`, rồi gửi email.
+Mặc định email vào hộp thư thử Mailpit (http://localhost:8025). Bật: `python src/etl/workflows/setup_n8n.py --activate digest`.

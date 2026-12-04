@@ -9,6 +9,7 @@ interface ChatMessage {
   text: string
   period?: string | null
   source?: string
+  sql?: string | null
   error?: boolean
 }
 
@@ -67,7 +68,7 @@ export default function TroLyPage() {
     setTyping(true)
     try {
       const result = await askChat(text)
-      setMessages((current) => [...current, { from: "ai", text: result.answer, period: result.period, source: describeSource(result) }])
+      setMessages((current) => [...current, { from: "ai", text: result.answer, period: result.period, source: describeSource(result), sql: result.sql }])
       if (result.suggestions.length) setSuggestions(result.suggestions)
     } catch (error) {
       const message = error instanceof Error ? error.message : "Không gọi được trợ lý."
@@ -109,6 +110,12 @@ export default function TroLyPage() {
                 }`}
               >
                 <RichText text={message.text} />
+                {message.from === "ai" && message.sql && (
+                  <details className="mt-2 text-[10px] text-muted-foreground">
+                    <summary className="cursor-pointer">Xem câu SQL chỉ đọc đã chạy</summary>
+                    <pre className="mt-1 overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-mono">{message.sql}</pre>
+                  </details>
+                )}
                 {message.from === "ai" && index > 0 && !message.error && (
                   <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-2 text-[10px] text-muted-foreground">
                     <BookOpen size={11} />Nguồn: kho dữ liệu EduVision{message.period ? ` · ${message.period}` : ""}{message.source ? ` · ${message.source}` : ""}

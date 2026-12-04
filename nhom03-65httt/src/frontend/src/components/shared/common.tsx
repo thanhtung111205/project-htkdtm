@@ -165,12 +165,4 @@ export function sentimentTone(label: string) {
   return toneClass.neutral
 }
 
-/** Ô nhỏ "Dữ liệu minh họa" hiển thị ở các trang dùng số liệu giả. */
-export function MockNotice() {
-  return (
-    <span className="rounded-full bg-indigo-500/10 px-2 py-1 text-[10px] font-semibold text-indigo-600">Dữ liệu minh họa</span>
-  )
-}
-
-export { MockBadge } from "./MockBadge"
 export { TrialAnalysis } from "./TrialAnalysis"

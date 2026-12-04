@@ -5,7 +5,8 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, ResponsiveCo
 
 import { KpiCard, PageHeading, Panel, formatNumber, toneClass } from "@/components/shared/common"
 import { fetchKpi, fetchNewsSummary, fetchReviews, type KpiPeriod, type NewsSummary } from "@/services/api"
-import { recommendations } from "@/services/mock-data"
+import KhuyenNghiPanel from "./KhuyenNghiPanel"
+import ExportPdfButton from "@/components/shared/ExportPdfButton"
 
 const GRID = "hsl(var(--border))"
 const TICK = { fontSize: 10, fill: "hsl(var(--muted-foreground))" }
@@ -184,6 +185,7 @@ export default function TongQuanPage() {
         <div className="mb-6 flex items-center gap-2 text-xs text-muted-foreground">
           <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-600">Dữ liệu thật</span>
           <span>Số liệu đến tháng {monthLabel(latest.month)} · so với tháng {prev ? monthLabel(prev.month) : "trước"}</span>
+          <ExportPdfButton title="EduVision BI - Tổng quan" />
         </div>
       </div>
 
@@ -313,28 +315,7 @@ export default function TongQuanPage() {
           )}
         </Panel>
 
-        <Panel
-          title="Khuyến nghị hành động"
-          subtitle="Mẫu minh họa · sẽ thay bằng khuyến nghị R1–R5 từ dữ liệu"
-          action={<span className="rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-600">Minh họa</span>}
-        >
-          <div className="flex flex-col gap-3">
-            {recommendations.map((item, i) => (
-              <div key={item.title} className="flex gap-3 rounded-xl border border-border p-3">
-                <div className={`grid size-8 shrink-0 place-items-center rounded-lg ${priorityTone[i] ?? toneClass.muted}`}>
-                  {i === 0 ? <AlertTriangle size={15} /> : i === 1 ? <Activity size={15} /> : <Sparkles size={15} />}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-semibold leading-5 text-foreground">{item.title}</p>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold ${priorityTone[i] ?? toneClass.muted}`}>{item.priority}</span>
-                  </div>
-                  <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{item.detail}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Panel>
+        <KhuyenNghiPanel />
       </div>
     </>
   )

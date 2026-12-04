@@ -94,3 +94,19 @@ Hai trọng số là **trọng số đề xuất theo đề cương và cần nh
 - **KPI chính:** KPI-10.
 - **Biểu đồ:** thẻ số bản ghi thành công/lỗi; đường chất lượng theo ngày; bảng thời điểm chạy gần nhất.
 - **Bộ lọc:** thời gian, nguồn, nền tảng theo dữ liệu có sẵn.
+
+## Điểm ưu tiên của khuyến nghị (D10)
+
+`dw.fact_recommendation.diem_uu_tien = 100 × tác động × khẩn cấp × tin cậy`, mỗi thành phần trong khoảng 0 đến 1.
+Ngưỡng ở `config/khuyen_nghi.yml`, mã ở `src/bi/recommend/generate_recommendations.py`.
+
+| Nguồn | Tác động | Khẩn cấp | Tin cậy |
+|---|---|---|---|
+| `alert_n4` (cảnh báo) | 0,5 + mức vượt ngưỡng tương đối | 1 nếu còn "Mới", 0,6 nếu đang xử lý | 0,8 (quy tắc thống kê) |
+| `forecast_m3` (dự báo) | mức giảm / 30 điểm | 0,8 | 1 − độ rộng khoảng tin cậy / 120, tối thiểu 0,2 |
+| `aspect_m2` (khía cạnh) | (tỷ lệ đánh giá chê / 30%) × (0,5 + 0,5 × trọng số yếu tố tác động I5) | 0,5 + 2 × mức tăng tỷ lệ so với 3 tháng trước, từ 0,2 đến 1 | độ tin cậy nhãn của khía cạnh × (số lượt nhắc / 50, từ 0,4 đến 1) |
+
+Trọng số yếu tố tác động: hệ số lên Sentiment Index của khía cạnh chia cho hệ số lớn nhất, chỉ khi khoảng tin cậy
+không chứa 0; ngược lại dùng 0,3. Độ tin cậy nhãn theo khía cạnh lấy từ phép đối chiếu với nhãn người (báo cáo mục 6.2):
+Academic 0,89; Pricing 0,62; Technical 0,14; Customer Service 0,11. Nhờ vậy khía cạnh mà M2 hay gán nhầm tiêu cực
+không tự động đứng đầu. Mức hiển thị: từ 0,66 là cao, từ 0,33 là trung bình, còn lại là thấp.

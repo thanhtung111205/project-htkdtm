@@ -7,15 +7,57 @@ certification_details: null
 published: true
 uuid: 450a7584-3e97-483e-8996-c718486fa57b
 position:
-  DASHBOARD_VERSION_KEY: v2
-  ROOT_ID:
-    children:
+  CHART-kc-0:
+    children: []
+    id: CHART-kc-0
+    meta:
+      chartId: 52
+      height: 70
+      sliceName: "Kh\xEDa c\u1EA1nh: t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c theo n\u1EC1\
+        n t\u1EA3ng (heatmap)"
+      uuid: 58f371f6-c543-4b7b-8e05-8c9b1e7f948b
+      width: 6
+    parents:
+    - ROOT_ID
     - GRID_ID
-    id: ROOT_ID
-    type: ROOT
+    - ROW-kc-1
+    type: CHART
+  CHART-kc-1:
+    children: []
+    id: CHART-kc-1
+    meta:
+      chartId: 53
+      height: 70
+      sliceName: "Kh\xEDa c\u1EA1nh: t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c theo th\xE1\
+        ng"
+      uuid: 7c52f2c9-0110-4f75-be8c-8ac5a67dd534
+      width: 6
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-kc-1
+    type: CHART
+  CHART-kc-2:
+    children: []
+    id: CHART-kc-2
+    meta:
+      chartId: 54
+      height: 70
+      sliceName: "Kh\xEDa c\u1EA1nh: drill-down nh\xF3m \u2192 n\u1EC1n t\u1EA3ng\
+        \ \u2192 kh\xEDa c\u1EA1nh"
+      uuid: 1d4eedd3-e9be-4a6d-b44a-c41c9d9628e4
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-kc-2
+    type: CHART
+  DASHBOARD_VERSION_KEY: v2
   GRID_ID:
     children:
-    - ROW-1
+    - ROW-note
+    - ROW-kc-1
+    - ROW-kc-2
     id: GRID_ID
     parents:
     - ROOT_ID
@@ -23,32 +65,60 @@ position:
   HEADER_ID:
     id: HEADER_ID
     meta:
-      text: EduVision
+      text: "Ph\xE2n t\xEDch kh\xEDa c\u1EA1nh (ABSA)"
     type: HEADER
-  ROW-1:
-    children:
-    - MARKDOWN-ABSA
-    id: ROW-1
-    meta:
-      background: BACKGROUND_WHITE
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    type: ROW
-  MARKDOWN-ABSA:
+  MARKDOWN-kc:
     children: []
-    id: MARKDOWN-ABSA
+    id: MARKDOWN-kc
     meta:
-      code: "## Ph\xE2n t\xEDch kh\xEDa c\u1EA1nh (ABSA)\n**Tr\u1EA1ng th\xE1i:**\
-        \ Ch\u01B0a c\xF3 d\u1EEF li\u1EC7u kh\xEDa c\u1EA1nh (`dw.fact_review_aspect`\
-        \ hi\u1EC7n c\xF3 0 d\xF2ng do m\xF4 h\xECnh M2 ch\u01B0a ch\u1EA1y)."
-      height: 30
+      code: "**\u0110\u1EA7u ra m\xF4 h\xECnh M2.** Ch\u1EC9 c\u1ED9t *Academic* \u0111\
+        \u1EE7 tin c\u1EADy \u0111\u1EC3 so s\xE1nh gi\u1EEFa c\xE1c n\u1EC1n t\u1EA3\
+        ng. *Technical* v\xE0 *Customer Service* b\u1ECB \u0111\u1EA9y cao v\xEC M2\
+        \ g\xE1n ti\xEAu c\u1EF1c ph\u1EA7n l\u1EDBn c\u1EA3 nh\u1EEFng c\xE2u kh\xF4\
+        ng ph\xE0n n\xE0n; *Pricing* \u0111\u1ECDc th\u1EADn tr\u1ECDng."
+      height: 14
       width: 12
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-1
+    - ROW-note
     type: MARKDOWN
+  ROOT_ID:
+    children:
+    - GRID_ID
+    id: ROOT_ID
+    type: ROOT
+  ROW-kc-1:
+    children:
+    - CHART-kc-0
+    - CHART-kc-1
+    id: ROW-kc-1
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  ROW-kc-2:
+    children:
+    - CHART-kc-2
+    id: ROW-kc-2
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  ROW-note:
+    children:
+    - MARKDOWN-kc
+    id: ROW-note
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
 metadata:
   chart_configuration: {}
   global_chart_configuration:
@@ -56,7 +126,10 @@ metadata:
       rootPath:
       - ROOT_ID
       excluded: []
-    chartsInScope: []
+    chartsInScope:
+    - 52
+    - 53
+    - 54
   map_label_colors: {}
   timed_refresh_immune_slices: []
   expanded_slices: {}
@@ -75,7 +148,7 @@ metadata:
     targets:
     - column:
         name: month_start
-      datasetUuid: 189ca924-1f44-4f1c-9534-b56410faba45
+      datasetUuid: 6af709aa-37a8-4cbf-b323-6d34060fc046
     defaultDataMask:
       extraFormData: {}
       filterState: {}
@@ -87,7 +160,10 @@ metadata:
       excluded: []
     type: NATIVE_FILTER
     description: ''
-    chartsInScope: []
+    chartsInScope:
+    - 52
+    - 53
+    - 54
     tabsInScope: []
   - id: NATIVE_FILTER-GROUP-1
     controlValues:
@@ -101,7 +177,7 @@ metadata:
     targets:
     - column:
         name: platform_group
-      datasetUuid: 189ca924-1f44-4f1c-9534-b56410faba45
+      datasetUuid: 6af709aa-37a8-4cbf-b323-6d34060fc046
     defaultDataMask:
       extraFormData: {}
       filterState: {}
@@ -113,7 +189,10 @@ metadata:
       excluded: []
     type: NATIVE_FILTER
     description: ''
-    chartsInScope: []
+    chartsInScope:
+    - 52
+    - 53
+    - 54
     tabsInScope: []
   - id: NATIVE_FILTER-PLATFORM-1
     controlValues:
@@ -127,7 +206,7 @@ metadata:
     targets:
     - column:
         name: platform_name
-      datasetUuid: 189ca924-1f44-4f1c-9534-b56410faba45
+      datasetUuid: 6af709aa-37a8-4cbf-b323-6d34060fc046
     defaultDataMask:
       extraFormData: {}
       filterState: {}
@@ -139,6 +218,10 @@ metadata:
       excluded: []
     type: NATIVE_FILTER
     description: ''
-    chartsInScope: []
+    chartsInScope:
+    - 52
+    - 53
+    - 54
     tabsInScope: []
+  default_filters: '{}'
 version: 1.0.0
