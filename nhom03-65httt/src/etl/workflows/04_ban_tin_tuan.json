@@ -1,0 +1,138 @@
+{
+  "id": "eduvisionWeeklyDigest",
+  "name": "EduVision - Bản tin tuần",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveManualExecutions": true,
+    "executionTimeout": 14400
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodes": [
+    {
+      "id": "t1",
+      "name": "Lịch thứ Hai 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "t2",
+      "name": "Chạy thử bằng tay",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        380
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "t3",
+      "name": "Lấy bản tin từ API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://api:8000/api/v1/digest/weekly",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eduvisionWebhookKey",
+          "name": "EduVision Webhook Key"
+        }
+      }
+    },
+    {
+      "id": "t4",
+      "name": "Gửi bản tin tuần",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        200
+      ],
+      "parameters": {
+        "fromEmail": "EduVision BI <eduvision-bi@localhost>",
+        "toEmail": "canh-bao@eduvision.local",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "eduvisionSmtp",
+          "name": "EduVision SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lịch thứ Hai 07:00": {
+      "main": [
+        [
+          {
+            "node": "Lấy bản tin từ API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chạy thử bằng tay": {
+      "main": [
+        [
+          {
+            "node": "Lấy bản tin từ API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lấy bản tin từ API": {
+      "main": [
+        [
+          {
+            "node": "Gửi bản tin tuần",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

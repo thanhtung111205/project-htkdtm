@@ -97,6 +97,7 @@ services:
       ETL_RUNNER_TOKEN: ${ETL_RUNNER_TOKEN:-}
       # Chatbot tầng 2 (D7): thứ tự nhà cung cấp và khóa LLM. Để trống hết thì chatbot dùng tầng 1, không lỗi.
       CHAT_AGENT: ${CHAT_AGENT:-auto}
+      CHAT_SQL: ${CHAT_SQL:-true}
       LLM_PROVIDERS: ${LLM_PROVIDERS:-gemini,groq,openrouter}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}

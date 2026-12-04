@@ -24,7 +24,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]                      # thư mục nhom03-65httt
-WORKFLOW_IDS = {"daily": "eduvisionEtlDaily", "webhook": "eduvisionRefreshWebhook", "alert": "eduvisionAlertEmail"}
+WORKFLOW_IDS = {"daily": "eduvisionEtlDaily", "webhook": "eduvisionRefreshWebhook", "alert": "eduvisionAlertEmail",
+                "digest": "eduvisionWeeklyDigest"}
 MIN_SECRET_LENGTH = 16
 
 
@@ -168,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--container", default="eduvision-n8n")
     parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     parser.add_argument("--activate", nargs="*", choices=sorted(WORKFLOW_IDS), default=[], metavar="TÊN",
-                        help="kích hoạt: daily, webhook, alert")
+                        help="kích hoạt: daily, webhook, alert, digest")
     parser.add_argument("--deactivate", nargs="*", choices=sorted(WORKFLOW_IDS), default=[], metavar="TÊN")
     parser.add_argument("--status", action="store_true", help="chỉ liệt kê workflow và trạng thái kích hoạt")
     args = parser.parse_args(argv)

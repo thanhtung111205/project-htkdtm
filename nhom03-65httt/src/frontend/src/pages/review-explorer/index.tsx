@@ -3,7 +3,9 @@ import { useSearchParams } from "react-router-dom"
 import { AlertTriangle, ChevronLeft, ChevronRight, RefreshCw, Search, SearchX, X } from "lucide-react"
 
 import { PageHeading, Panel, SelectControl, sentimentTone, toneClass } from "@/components/shared/common"
+import FeedbackButtons from "@/components/shared/FeedbackButtons"
 import { Skeleton } from "@/components/ui/skeleton"
+import { fetchMyFeedback } from "@/services/khuyen-nghi"
 import { fetchAspectList, fetchPlatforms, fetchReviews, type ReviewItem } from "@/services/api"
 import {
   ALL_ASPECTS,
@@ -97,6 +99,21 @@ export default function ReviewExplorerPage() {
   useEffect(() => {
     void loadReviews()
   }, [loadReviews])
+
+  // X2: phản hồi đã bấm của người đang đăng nhập cho các đánh giá trong trang
+  const [feedback, setFeedback] = useState<Record<string, boolean>>({})
+  useEffect(() => {
+    if (reviews.length === 0) return
+    let mounted = true
+    fetchMyFeedback(reviews.map((r) => r.review_key))
+      .then((list) => mounted && setFeedback(Object.fromEntries(list.map((f) => [`${f.review_key}:${f.label_type}:${f.label_value}`, f.agree]))))
+      .catch(() => {
+        // Không đọc được phản hồi cũ: nút vẫn bấm được
+      })
+    return () => {
+      mounted = false
+    }
+  }, [reviews])
 
   const chips = activeFilterChips(filters)
   const withCurrent = (options: string[], current: string, all: string) =>
@@ -326,8 +343,11 @@ export default function ReviewExplorerPage() {
                     </td>
                     <td className="py-4">
                       {row.sentiment ? (
-                        <span className={`whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium ${sentimentTone(row.sentiment)}`}>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <span className={`whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium ${sentimentTone(row.sentiment)}`}>
                           {row.sentiment}
+                          </span>
+                          <FeedbackButtons reviewKey={row.review_key} labelType="sentiment" labelValue={row.sentiment} initial={feedback[`${row.review_key}:sentiment:${row.sentiment}`] ?? null} />
                         </span>
                       ) : (
                         <span className="text-muted-foreground" title="Chưa có nhãn M1 cho đánh giá này">
@@ -339,8 +359,9 @@ export default function ReviewExplorerPage() {
                       {row.aspects && row.aspects.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {row.aspects.map((a) => (
-                            <span key={a} className="whitespace-nowrap rounded-md border border-border px-2 py-1 text-[10px] text-foreground/80">
+                            <span key={a} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border px-2 py-1 text-[10px] text-foreground/80">
                               {a}
+                              <FeedbackButtons reviewKey={row.review_key} labelType="aspect" labelValue={a} initial={feedback[`${row.review_key}:aspect:${a}`] ?? null} />
                             </span>
                           ))}
                         </div>

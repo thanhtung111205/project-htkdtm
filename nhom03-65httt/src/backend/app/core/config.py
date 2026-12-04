@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     # Chatbot tầng 2 (D7): LLM chọn công cụ truy vấn kho. Khóa chỉ ở máy chủ. Thiếu hết khóa thì chatbot dùng tầng 1.
     # chat_agent: auto (dùng LLM khi có khóa) hoặc off (luôn tầng 1).
     chat_agent: str = "auto"
+    chat_sql: bool = True              # cho LLM viết câu SELECT chỉ đọc khi các công cụ có sẵn không đủ (I1)
     llm_providers: str = "gemini,groq,openrouter"
     gemini_api_key: str = ""
     gemini_model: str = ""

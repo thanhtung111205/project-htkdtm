@@ -236,3 +236,13 @@ def test_api_tra_ve_che_do_va_cong_cu(monkeypatch):
 ])
 def test_bo_ten_truong_ky_thuat(raw, clean):
     assert ca.strip_field_names(raw) == clean
+
+
+def test_aspect_tool_computes_rate_and_states_limitation():
+    store = FakeStore()
+    store.aspects = lambda platform, period: [{"aspect_name": "Pricing", "luot_nhac": 704, "luot_tieu_cuc": 586, "luot_tich_cuc": 90}]
+    box = ca.ToolBox(store, date(2026, 11, 1), date(2026, 12, 1))
+    out = box.run("aspect_sentiment", {"platform": "ELSA Speak"})
+    assert out["ket_qua"][0]["ty_le_tieu_cuc_pct"] == 83.2 and out["ky"] == "12/2025 đến 11/2026"
+    assert "Academic" in out["han_che"]
+    assert box.run("aspect_sentiment", {"platform": "Khong Co"})["loi"]

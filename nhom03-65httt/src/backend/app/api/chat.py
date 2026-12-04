@@ -36,6 +36,7 @@ class ChatOut(BaseModel):
     model: str | None = Field(default=None, description="Nhà cung cấp và mô hình LLM đã trả lời (tầng 2)")
     tools_used: list[str] = Field(default_factory=list, description="Các công cụ truy vấn kho LLM đã gọi (tầng 2)")
     fallback_reason: str | None = Field(default=None, description="Lý do dùng tầng 1 thay vì LLM, nếu có")
+    sql: str | None = Field(default=None, description="Câu SQL chỉ đọc do LLM viết đã chạy (Text-to-SQL), nếu có")
     platforms: list[str] = []
     period: str | None = None
     data: list[dict[str, Any]] = Field(default_factory=list, description="Số liệu dùng để trả lời (để vẽ bảng hoặc biểu đồ)")
@@ -60,11 +61,11 @@ def chat(payload: ChatIn, _user: UserOut = Depends(require_user)) -> ChatOut:
     try:
         with psycopg.connect(url, connect_timeout=3, options="-c statement_timeout=5000") as conn:
             conn.read_only = True
-            result = ChatAgent(Store(conn), LLMChain(providers)).answer(question)
+            result = ChatAgent(Store(conn), LLMChain(providers), allow_sql=settings.chat_sql).answer(question)
     except psycopg.Error as exc:
         raise HTTPException(status_code=503, detail="Không truy vấn được cơ sở dữ liệu") from exc
     tier1 = result.tier1
     return ChatOut(answer=result.answer, intent=tier1.intent if tier1 else "agent", mode=result.mode, model=result.model,
                    tools_used=result.tools_used, fallback_reason=result.fallback_reason,
                    platforms=tier1.platforms if tier1 else [], period=tier1.period if tier1 else None,
-                   data=result.data, suggestions=tier1.suggestions if tier1 else [])
+                   data=result.data, suggestions=tier1.suggestions if tier1 else [], sql=result.sql)

@@ -20,6 +20,9 @@ superset fab create-admin \
 echo "[superset] khởi tạo vai trò và quyền..."
 superset init
 
+echo "[superset] nhập dashboard từ kho (chỉ khi thiếu hoặc tệp đã đổi)..."
+python /app/import_dashboards.py || echo "[superset] KHÔNG nhập được dashboard, xem lỗi phía trên"
+
 echo "[superset] kết nối schema dw bằng tài khoản chỉ đọc..."
 python /app/register_dw.py
 

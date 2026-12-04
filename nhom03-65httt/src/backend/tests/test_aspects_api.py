@@ -1,9 +1,19 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.api import aspects
 from app.main import app
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _khong_phu_thuoc_mo_hinh_tren_may(monkeypatch, tmp_path):
+    """Các ca ở đây kiểm bộ từ khóa dự phòng: máy có sẵn models/m2_absa cũng không được làm đổi kết quả."""
+    monkeypatch.setattr(aspects, "_M2_MODEL_DIR", tmp_path / "khong_co_m2")
+    aspects._load_phobert_scorer.cache_clear()
+    yield
+    aspects._load_phobert_scorer.cache_clear()
 
 
 def test_aspects_api_returns_opposing_sentiments_for_two_aspects():

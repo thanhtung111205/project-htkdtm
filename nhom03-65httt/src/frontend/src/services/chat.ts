@@ -17,6 +17,8 @@ export interface ChatResponse {
   tools_used?: string[]
   /** Lý do dùng tầng 1 thay vì LLM (chưa có khóa, LLM quá tải, số không có nguồn...) */
   fallback_reason?: string | null
+  /** Câu SQL chỉ đọc do AI viết đã chạy (Text-to-SQL); null khi chỉ dùng công cụ có sẵn */
+  sql?: string | null
 }
 
 /** Dòng nguồn dưới câu trả lời: tầng nào trả lời, mô hình nào, đã gọi công cụ nào. */

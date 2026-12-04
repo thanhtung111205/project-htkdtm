@@ -66,7 +66,19 @@ def test_invalid_date_range_returns_422(viewer_logged_in):
 
 
 @pytest.fixture()
-def alerts_db(viewer_logged_in, admin_logged_in):
+def nen(viewer_logged_in):
+    """Số cảnh báo đã có sẵn trong CSDL trước khi chèn dữ liệu kiểm thử, để phép đếm không phụ thuộc dữ liệu trên máy."""
+    if not get_settings().database_url:
+        pytest.skip("Chưa cấu hình DATABASE_URL")
+    response = client.get("/api/v1/alerts/summary")
+    if response.status_code != 200:
+        pytest.skip("Không đọc được cảnh báo từ CSDL cục bộ")
+    elsa = client.get("/api/v1/alerts?platform=elsa%20speak").json()["total"]
+    return {**response.json(), "elsa": elsa}
+
+
+@pytest.fixture()
+def alerts_db(nen, viewer_logged_in, admin_logged_in):
     url = get_settings().database_url
     if not url:
         pytest.skip("Chưa cấu hình DATABASE_URL")
@@ -128,33 +140,35 @@ def alerts_db(viewer_logged_in, admin_logged_in):
             conn.close()
 
 
-def test_default_excludes_resolved_and_platform_filter(alerts_db):
+def test_default_excludes_resolved_and_platform_filter(nen, alerts_db):
     _url, _ids = alerts_db
     response = client.get("/api/v1/alerts")
     assert response.status_code == 200
     body = response.json()
-    assert body["total"] == 2
+    assert body["total"] == nen["total"] + 2
     assert all(item["status"] != "da_xu_ly" for item in body["items"])
 
     elsa = client.get("/api/v1/alerts?platform=elsa%20speak")
     assert elsa.status_code == 200
-    assert elsa.json()["total"] == 1
-    assert elsa.json()["items"][0]["platform_name"] == "ELSA Speak"
+    assert elsa.json()["total"] == nen["elsa"] + 1
+    assert {item["platform_name"] for item in elsa.json()["items"]} == {"ELSA Speak"}
 
 
-def test_severity_rules_and_summary(alerts_db):
-    _url, _ids = alerts_db
-    response = client.get("/api/v1/alerts")
-    items = {item["platform_name"]: item for item in response.json()["items"]}
+def test_severity_rules_and_summary(nen, alerts_db):
+    _url, ids = alerts_db
+    response = client.get("/api/v1/alerts?limit=100")
+    items = {item["platform_name"]: item for item in response.json()["items"] if item["alert_key"] in ids}
     assert items["ELSA Speak"]["severity"] == "cao"  # 30 / 20 = 1.5
     assert items["DUOLINGO"]["severity"] == "trung_binh"  # 24 / 20 = 1.2
 
     summary = client.get("/api/v1/alerts/summary")
     assert summary.status_code == 200
     body = summary.json()
-    assert body["total"] == 2
-    assert body["by_platform"] == {"DUOLINGO": 1, "ELSA Speak": 1}
-    assert body["by_severity"] == {"cao": 1, "trung_binh": 1, "thap": 0}
+    assert body["total"] == nen["total"] + 2
+    for name in ("DUOLINGO", "ELSA Speak"):
+        assert body["by_platform"][name] == nen["by_platform"].get(name, 0) + 1
+    them = {level: body["by_severity"][level] - nen["by_severity"][level] for level in body["by_severity"]}
+    assert them == {"cao": 1, "trung_binh": 1, "thap": 0}
 
 
 def test_patch_detail_repeat_and_notified_not_changed(alerts_db):

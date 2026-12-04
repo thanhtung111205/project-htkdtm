@@ -22,8 +22,9 @@ def load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_three_workflow_files_exist_and_ids_match_the_setup_script():
-    assert [f.name for f in FILES] == ["01_etl_hang_ngay.json", "02_webhook_cap_nhat_du_lieu.json", "03_email_canh_bao.json"]
+def test_workflow_files_exist_and_ids_match_the_setup_script():
+    assert [f.name for f in FILES] == ["01_etl_hang_ngay.json", "02_webhook_cap_nhat_du_lieu.json", "03_email_canh_bao.json",
+                                        "04_ban_tin_tuan.json"]
     assert {load(f)["id"] for f in FILES} == set(setup_n8n.WORKFLOW_IDS.values())
 
 
@@ -66,7 +67,8 @@ def test_runner_calls_stay_inside_the_compose_network():
         for node in load(f)["nodes"]:
             url = str(node["parameters"].get("url", ""))
             if url:
-                assert url.startswith("http://etl-runner:8099/")
+                # chỉ gọi dịch vụ nội bộ: bộ chạy ETL, hoặc API (bản tin tuần)
+                assert url.startswith(("http://etl-runner:8099/", "http://api:8000/api/v1/"))
 
 
 def test_alert_workflow_sends_each_alert_once_and_escapes_html():
