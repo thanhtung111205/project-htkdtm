@@ -33,6 +33,7 @@ import csv
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -65,6 +66,11 @@ NEWS_SCORE_SCRIPT = ETL_DIR.parent / "ml" / "news" / "score_news.py"
 # Chấm tiêu đề báo bằng M1 thật (không dùng bộ từ khóa thay tạm của score_news.py).
 NEWS_SCORER_ENV = {"TA4_SCORER": "ml.sentiment.news_scorer:score_title", "TA4_MODEL_NAME": "M1_phobert"}
 MODEL_DIR = project_root() / "models" / "m1_phobert_sentiment"
+ASPECT_SCRIPT = ETL_DIR.parent / "ml" / "aspects" / "score_aspects.py"
+ASPECT_MODEL_DIR = project_root() / "models" / "m2_absa"
+ASPECT_ARGS = ("--scorer", "ml.aspects.m2_phobert_model:predict_aspects", "--model-name", "M2_phobert",
+               "--model-version", "v1", "--only-new")
+ASPECT_TIMEOUT = 2 * 3600  # lần chạy đầu chấm toàn kho mất khoảng một giờ trên CPU
 
 
 # ---------------------------------------------------------------- nhật ký và khóa chạy
@@ -223,6 +229,40 @@ def run_news_scoring(steps: list[dict]) -> int:
     return 1
 
 
+def aspect_scoring_ready() -> bool:
+    return (ASPECT_SCRIPT.is_file() and (ASPECT_MODEL_DIR / "m2_info.json").is_file()
+            and all(importlib.util.find_spec(name) is not None for name in ("torch", "transformers", "underthesea")))
+
+
+def run_aspect_scoring(steps: list[dict]) -> int:
+    """Chấm khía cạnh M2 cho đánh giá mới vào dw.fact_review_aspect (D23). Máy thiếu mô hình hoặc thư viện thì bỏ qua,
+    không tính là lỗi. Trả về số bước lỗi."""
+    if not aspect_scoring_ready():
+        print("  bỏ qua chấm M2: chưa có models/m2_absa hoặc thư viện (torch, transformers, underthesea)")
+        return 0
+    started = datetime.now(timezone.utc)
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    try:
+        done = subprocess.run([sys.executable, str(ASPECT_SCRIPT), *ASPECT_ARGS], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", env=env, timeout=ASPECT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        # Phần đã commit theo khối vẫn còn; vòng sau chấm tiếp từ mốc đã lưu.
+        _step(steps, "score", "partial", started, input_name="M2_phobert", error="quá thời gian, vòng sau chấm tiếp")
+        print("  chấm khía cạnh M2: quá thời gian, vòng sau chấm tiếp", file=sys.stderr)
+        return 1
+    tail = (done.stdout if done.returncode == 0 else done.stderr or done.stdout).strip().splitlines()
+    last = tail[-1][:300] if tail else ""
+    if done.returncode == 0:
+        counts = re.search(r"đọc (\d+) đánh giá, ghi (\d+) dòng", last)
+        extra = {"rows_read": int(counts.group(1)), "rows_inserted": int(counts.group(2))} if counts else {}
+        _step(steps, "score", "success", started, input_name="M2_phobert", **extra)
+        print(f"  chấm khía cạnh M2: ok. {last}")
+        return 0
+    _step(steps, "score", "failed", started, input_name="M2_phobert", error=last or "không rõ lỗi")
+    print("  chấm khía cạnh M2: LỖI", last, file=sys.stderr)
+    return 1
+
+
 def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
     """Chấm M1 cho đánh giá mới, dựng lại fact_platform_period, rồi sinh cảnh báo và khuyến nghị. Trả về số bước lỗi."""
     failures = 0
@@ -242,6 +282,7 @@ def run_post_steps(args: argparse.Namespace, steps: list[dict]) -> int:
         failures += run_news_scoring(steps)
     else:
         print("  bỏ qua chấm M1: chưa có mô hình hoặc thư viện torch trên máy này")
+    failures += run_aspect_scoring(steps)
     started = datetime.now(timezone.utc)
     try:
         with connect(args.env_file) as conn:

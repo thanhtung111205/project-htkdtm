@@ -191,6 +191,8 @@ services:
       # Không có giá trị mặc định cho khóa; dịch vụ từ chối khởi động nếu thiếu hoặc ngắn hơn 16 ký tự.
       ETL_RUNNER_TOKEN: ${ETL_RUNNER_TOKEN:-}
       ETL_RUNNER_MIN_INTERVAL: ${ETL_RUNNER_MIN_INTERVAL:-60}
+      # Máy tắt lúc 02:00 thì khi bật lại trong ngày tự chạy bù một vòng (đặt 0 để tắt).
+      ETL_RUNNER_CATCHUP: ${ETL_RUNNER_CATCHUP:-1}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB:-eduvision}
@@ -205,6 +207,8 @@ services:
     volumes:
       # Dữ liệu thô và nhật ký dùng chung với lần chạy tay và Task Scheduler (cùng khóa pipeline.lock nên không chạy chồng).
       - ./data:/repo/nhom03-65httt/data
+      # Trọng số M1, M2 (ngoài Git). Thiếu thư mục mô hình nào thì bước chấm tương ứng tự bỏ qua.
+      - ./models:/repo/nhom03-65httt/models:ro
 
   # n8n: lập lịch ETL hằng ngày, webhook "Cập nhật dữ liệu", gửi email cảnh báo. Workflow nằm ở src/etl/workflows.
   n8n:

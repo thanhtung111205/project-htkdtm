@@ -24,6 +24,7 @@ import {
   type ForecastResponse,
   type AnomalyResponse,
 } from "@/services/api"
+import QuanTamPanel from "./QuanTamPanel"
 /**
  * Kết quả thí nghiệm E4 (docs/thi_nghiem_e4.md): walk-forward từ 01/2024, 116 điểm nền tảng x tháng, hồi quy Ridge dùng chung.
  * Số cố định theo lần chạy E4 đã báo cáo; chạy lại E4 thì cập nhật tại đây.
@@ -486,6 +487,8 @@ export default function XuHuongPage() {
           </>
         )}
       </Panel>
+
+      <QuanTamPanel platform={platform} />
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel title="MAE · Sai số tuyệt đối trung bình" subtitle="Thí nghiệm E4: walk-forward từ 01/2024, 116 điểm">

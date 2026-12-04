@@ -25,6 +25,7 @@ sys.path.insert(0, str(ETL_DIR))
 
 from common import connect, project_root  # noqa: E402
 from detect_anomaly import load_config, write_alerts  # noqa: E402
+from alert_rules import MONTHLY_METRICS, write_rule_alerts  # noqa: E402
 
 RULES_FILE = project_root() / "config" / "recommendations.yml"
 BIWEEKLY_METRICS = {"negative_rate_2w"}  # time_key của các chỉ số này là ngày đầu kỳ hai tuần
@@ -49,7 +50,12 @@ def _vn_date(d: date) -> str:
 
 
 def alert_period(metric: str, day: date) -> tuple[date, date]:
-    return (day, day + timedelta(days=13)) if metric in BIWEEKLY_METRICS else (day, day)
+    if metric in BIWEEKLY_METRICS:
+        return day, day + timedelta(days=13)
+    if metric in MONTHLY_METRICS:  # ba quy tắc theo tháng (alert_rules.py): time_key là ngày đầu tháng
+        next_month = (day.replace(day=28) + timedelta(days=4)).replace(day=1)
+        return day, next_month - timedelta(days=1)
+    return day, day
 
 
 def metric_base(metric: str) -> str:
@@ -86,15 +92,25 @@ def build_recommendation(rules: dict, alert: dict, evidence: dict) -> tuple[str,
                                  version=version).strip()
 
     value, threshold = float(alert["metric_value"]), float(alert["threshold"])
-    is_rate = "rate" in alert["metric_name"]
+    is_rate = "rate" in alert["metric_name"] and metric_base(alert["metric_name"]) != "aspect_negative_rate"
+    base = metric_base(alert["metric_name"])
     if version:  # ngưỡng = tỷ lệ phần còn lại của nền tảng + 2 sai số chuẩn (app_version.py)
         proof = f"phiên bản {version} có tỷ lệ tiêu cực {_pct(value)}, ngưỡng {_pct(threshold)}"
+    elif base == "aspect_negative_rate":
+        proof = (f"{_pct(value)} lượt nhắc khía cạnh {alert.get('aspect_name') or ''} trong tháng là tiêu cực, "
+                 f"ngưỡng {_pct(threshold)}")
+    elif base == "share_of_voice_drop":
+        proof = (f"tỷ trọng đánh giá trong nhóm giảm {value * 100:.1f} điểm phần trăm so với trung bình 3 tháng trước, "
+                 f"ngưỡng {threshold * 100:.0f} điểm").replace(".", ",")
+    elif base == "forecast_sentiment_drop":
+        proof = (f"M3 dự báo Sentiment Index tháng {start.strftime('%m/%Y')} thấp hơn tháng trước {value:.1f} điểm, "
+                 f"ngưỡng {threshold:g} điểm").replace(".", ",", 1)
     elif is_rate and evidence.get("reviews"):
         proof = (f"tỷ lệ tiêu cực {_pct(value)} ({evidence['negative']}/{evidence['reviews']} đánh giá có sao), "
                  f"ngưỡng {_pct(threshold)}")
     else:
         proof = f"{alert['metric_name']} = {value:g}, ngưỡng {threshold:g}"
-    if evidence.get("dominant"):
+    if evidence.get("dominant") and base != "aspect_negative_rate":
         name, share, mentions = evidence["dominant"]
         proof += f"; khía cạnh bị chê nhiều nhất: {name} ({_pct(share)} của {mentions} lượt nhắc tiêu cực)"
     text += f" Dẫn chứng: {proof}."
@@ -163,6 +179,10 @@ def run(conn, detect: bool = True) -> dict:
     if detect:
         found = write_alerts(conn, load_config())
         summary["detected"], summary["inserted"] = found["anomalies"], found["inserted"]
+        # Ba quy tắc theo tháng (G25): khía cạnh tiêu cực, dự báo giảm, mất tỷ trọng
+        rules_found = write_rule_alerts(conn)
+        summary["inserted"] += rules_found["inserted"]
+        summary["detected"] += sum(v["candidates"] for v in rules_found.values() if isinstance(v, dict))
     summary["filled"] = fill_recommendations(conn, load_rules())
     return summary
 

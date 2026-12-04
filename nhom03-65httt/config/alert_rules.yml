@@ -1,0 +1,21 @@
+# Ba quy tắc cảnh báo theo tháng của đề cương mục 10 (src/etl/alert_rules.py). Cùng với cảnh báo tỷ lệ tiêu cực hai tuần
+# (config/anomaly.yml) và cảnh báo theo phiên bản (config/app_version.yml) là đủ các loại cảnh báo của đề cương.
+# Mọi ngưỡng là lựa chọn của nhóm, ghi rõ ở đây để chỉnh không cần sửa mã. Chỉ xét THÁNG ĐÃ KẾT THÚC.
+
+recent_days: 70          # chỉ ghi cảnh báo cho tháng bắt đầu trong 70 ngày gần đây (thường là tháng vừa xong); --all để quét lịch sử
+
+aspect_negative_rate:    # (1) tỷ lệ lượt nhắc tiêu cực của một khía cạnh vượt ngưỡng (từ M2, dw.fact_review_aspect)
+  threshold: 0.5         # trên 50% lượt nhắc khía cạnh là tiêu cực
+  min_mentions: 20       # ít hơn 20 lượt nhắc trong tháng thì tỷ lệ nhiễu, bỏ qua
+  min_increase: 0.10     # và cao hơn trung bình 3 tháng trước của chính nền tảng x khía cạnh từ 10 điểm phần trăm
+  baseline_months: 3     # (kỹ thuật, CSKH vốn chỉ được nhắc khi phàn nàn: tỷ lệ thường > 85%, ngưỡng tuyệt đối sẽ báo mọi tháng)
+
+forecast_sentiment_drop: # (2) M3 dự báo Sentiment Index tháng tới giảm quá mức cho phép so với tháng gần nhất
+  model_name: M3_sentiment_index
+  max_drop: 15           # giảm hơn 15 điểm (thang -100 đến 100)
+
+share_of_voice_drop:     # (3) nền tảng mất tỷ trọng đánh giá trong nhóm (trong nước/quốc tế)
+  baseline_months: 3     # so với trung bình 3 tháng trước đó
+  max_drop: 0.10         # giảm từ 10 điểm phần trăm trở lên
+  min_baseline_share: 0.05  # nền tảng vốn chiếm dưới 5% thì không xét
+  min_group_reviews: 50  # tháng có ít hơn 50 đánh giá cả nhóm thì tỷ trọng nhiễu, bỏ qua

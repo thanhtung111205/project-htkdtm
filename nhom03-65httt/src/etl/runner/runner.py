@@ -33,12 +33,17 @@ ETL_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ETL_DIR))
 
 from common import load_platforms  # noqa: E402
-from run_pipeline import consecutive_days, read_log  # noqa: E402
+from run_pipeline import VN_TZ, consecutive_days, read_log  # noqa: E402
 
 MAX_BODY = 4096
 MIN_TOKEN_LENGTH = 16
 ALLOWED_FIELDS = {"only", "count", "dry_run", "skip_collect", "with_context"}
 OUTPUT_TAIL_LINES = 25
+NIGHTLY_PARAMS = {"only": [], "count": 100, "dry_run": False, "skip_collect": False, "with_context": True}
+CATCHUP_HOUR = 2          # cùng giờ với lịch của n8n
+CATCHUP_GRACE_HOUR = 3    # chờ n8n chạy trước; sau giờ này mà hôm nay chưa có vòng thành công thì chạy bù
+CATCHUP_MAX_PER_DAY = 2
+CATCHUP_EVERY_SECONDS = 900
 
 _lock = threading.Lock()
 _state: dict = {"current": None, "last": None, "finished_monotonic": None}
@@ -168,6 +173,35 @@ def status_payload() -> dict:
     }
 
 
+def catchup_due(entries: list[dict], now: datetime) -> bool:
+    """Đúng khi đã quá giờ chạy đêm mà hôm nay (giờ Việt Nam) chưa có vòng THU THẬP nào thành công.
+    Trường hợp điển hình: máy tắt lúc 02:00 nên lịch của n8n bị lỡ. Vòng chỉ chấm điểm (không thu thập) không tính."""
+    local = now.astimezone(VN_TZ)
+    if local.hour < CATCHUP_GRACE_HOUR:
+        return False
+    collected = [e for e in entries if (e.get("summary") or {}).get("collectors_total", 0) > 0]
+    days, _ = consecutive_days(collected)
+    return local.date().isoformat() not in days
+
+
+def catchup_loop(stop: threading.Event, delay: float = 120.0) -> None:
+    attempts: dict[str, int] = {}
+    wait = delay
+    while not stop.wait(wait):
+        wait = CATCHUP_EVERY_SECONDS
+        try:
+            now = datetime.now(timezone.utc)
+            today = now.astimezone(VN_TZ).date().isoformat()
+            if attempts.get(today, 0) >= CATCHUP_MAX_PER_DAY or not catchup_due(read_log(), now):
+                continue
+            code, payload = start_job(dict(NIGHTLY_PARAMS))
+            if code == 202:
+                attempts[today] = attempts.get(today, 0) + 1
+                print(f"chạy bù vòng đêm ngày {today}: công việc {payload['job_id']}", flush=True)
+        except Exception as exc:  # noqa: BLE001 - lỗi chạy bù không được làm chết dịch vụ
+            print(f"chạy bù lỗi: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "EduVisionRunner/1.0"
 
@@ -231,6 +265,10 @@ def main() -> int:
     port = int(os.environ.get("ETL_RUNNER_PORT", "8099"))
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print(f"etl-runner nghe ở cổng {port} (chỉ trong mạng Compose)", flush=True)
+    if os.environ.get("ETL_RUNNER_CATCHUP", "").strip() in ("1", "true", "yes"):
+        threading.Thread(target=catchup_loop, args=(threading.Event(),), daemon=True).start()
+        print(f"chạy bù đang bật: sau {CATCHUP_GRACE_HOUR:02d}:00 mà hôm nay chưa có vòng thu thập thành công thì tự chạy",
+              flush=True)
     server.serve_forever()
     return 0
 

@@ -14,12 +14,23 @@ WORKDIR /repo/nhom03-65httt
 COPY src/etl/runner/requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt
 
+# Chấm AI trong vòng đêm (M1 cảm xúc, M2 khía cạnh): torch bản CPU và thư viện mô hình. Ảnh nhẹ không chấm:
+# docker compose build --build-arg INSTALL_ML=0 etl-runner. Tệp mô hình không nằm trong ảnh, Compose gắn ./models.
+ARG INSTALL_ML=1
+COPY src/etl/runner/requirements-ml.txt /tmp/requirements-ml.txt
+RUN if [ "$INSTALL_ML" = "1" ]; then \
+        pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu && \
+        pip install -r /tmp/requirements-ml.txt; \
+    fi
+
 # Mã ETL và cấu hình nền tảng. Thư mục data (đánh giá thật, nhật ký) được gắn vào lúc chạy, không đóng gói vào ảnh.
 COPY src/etl ./src/etl
 COPY config ./config
 # Mã phát hiện bất thường (N4) cho bước cảnh báo T7; detect_anomaly.py tìm nó ở src/backend.
 COPY src/backend/app/__init__.py ./src/backend/app/__init__.py
-COPY src/backend/app/services/__init__.py src/backend/app/services/anomaly.py ./src/backend/app/services/
+COPY src/backend/app/services/__init__.py src/backend/app/services/anomaly.py src/backend/app/services/aspects_baseline.py ./src/backend/app/services/
+# Mã chấm M1 và M2.
+COPY src/ml ./src/ml
 
 # Chạy bằng người dùng thường, không dùng root. data/ do Compose gắn vào và cho phép ghi.
 RUN useradd --create-home --uid 10001 appuser && mkdir -p data && chown -R appuser /repo
