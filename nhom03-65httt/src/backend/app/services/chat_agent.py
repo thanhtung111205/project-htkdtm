@@ -18,10 +18,13 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Callable
 
+import psycopg
+
 from app.services.chatbot import (
     EXPLAIN, GROUPS, MIN_SAMPLE, ChatResult, Period, Responder, Store, _add_months, fold,
 )
 from app.services.llm import LLMChain, LLMUnavailable
+from app.services.text_to_sql import ROW_LIMIT, SCHEMA_DOC, run_readonly, validate_sql
 
 MAX_TOOL_STEPS = 4
 TIME_BUDGET_SECONDS = 25.0  # tổng thời gian cho phần LLM; quá thì trả lời bằng tầng 1
@@ -83,9 +86,25 @@ TOOLS: list[dict[str, Any]] = [
          "start_month": MONTH, "end_month": MONTH}),
     _fn("news_sentiment", "Số bài báo và phân bố cảm xúc tiêu đề báo theo nền tảng.",
         {"platform": PLATFORM, "group": {"type": "string", "enum": list(GROUPS)}}),
+    _fn("aspect_sentiment", "Số lượt nhắc và tỷ lệ tiêu cực theo khía cạnh (Technical = kỹ thuật, Academic = nội dung học, "
+        "Customer Service = chăm sóc khách hàng, Pricing = giá) từ mô hình M2, cho một nền tảng hoặc toàn bộ, trong một kỳ "
+        "(mặc định 12 tháng gần nhất). Dùng cho câu hỏi về phàn nàn giá, lỗi, nội dung, hỗ trợ.",
+        {"platform": PLATFORM, "start_month": MONTH, "end_month": MONTH}),
     _fn("explain_metric", "Định nghĩa và cách tính một chỉ số hoặc mô hình của hệ thống.",
         {"topic": {"type": "string", "enum": list(EXPLAIN_TOPICS)}}, ["topic"]),
 ]
+
+
+# Công cụ Text-to-SQL chỉ đọc (I1): chỉ đưa cho LLM khi máy chủ bật chat_sql.
+SQL_TOOL: dict[str, Any] = _fn(
+    "query_warehouse",
+    "Chạy MỘT câu PostgreSQL SELECT chỉ đọc cho câu hỏi mà các công cụ khác không trả lời được (ví dụ theo thứ trong tuần, "
+    "giờ, phiên bản ứng dụng, nguồn, ngôn ngữ, đánh giá lệch pha). " + SCHEMA_DOC,
+    {"sql": {"type": "string", "description": "Một câu SELECT hoặc WITH, không chú thích, không chấm phẩy"}},
+    ["sql"])
+SQL_RULE = ("\n- Ưu tiên các công cụ có sẵn; chỉ dùng query_warehouse khi chúng không trả lời được. "
+            "Đặt tên cột kết quả dễ hiểu; tỷ lệ thì tính sẵn thành phần trăm, làm tròn 1 chữ số.")
+SQL_ROWS_TO_LLM = 40
 
 
 @dataclass
@@ -97,6 +116,7 @@ class AgentResult:
     data: list[dict[str, Any]] = field(default_factory=list)
     fallback_reason: str | None = None
     tier1: ChatResult | None = None
+    sql: str | None = None         # câu SQL do LLM viết đã chạy thành công (I1), hiện cho người dùng kiểm
 
 
 def _parse_month(value: Any) -> date | None:
@@ -137,6 +157,20 @@ class ToolBox:
         self.latest_complete = latest_complete
         self.latest_data = latest_data
         self.names = store.platform_names()
+        self.sql: str | None = None
+
+    def t_query_warehouse(self, args: dict[str, Any]) -> dict[str, Any]:
+        sql = validate_sql(str(args.get("sql") or ""))
+        try:
+            rows = run_readonly(self.store.conn, sql)
+        except psycopg.Error as exc:
+            # Chỉ trả dòng đầu của lỗi để LLM sửa câu; không lộ chi tiết kết nối.
+            return {"loi": f"Câu SQL lỗi khi chạy: {str(exc).splitlines()[0][:200]}"}
+        self.sql = sql
+        out: dict[str, Any] = {"so_dong": len(rows), "ket_qua": rows[:SQL_ROWS_TO_LLM]}
+        if len(rows) > SQL_ROWS_TO_LLM:
+            out["ghi_chu"] = f"Chỉ đưa {SQL_ROWS_TO_LLM} dòng đầu; kết quả giới hạn {ROW_LIMIT} dòng."
+        return out
 
     def _platform(self, value: Any) -> str | None:
         if not value:
@@ -166,6 +200,15 @@ class ToolBox:
             return handler(args)
         except ValueError as exc:
             return {"loi": str(exc)}
+
+    def t_aspect_sentiment(self, args: dict[str, Any]) -> dict[str, Any]:
+        platform = self._platform(args.get("platform"))
+        period = self._period(args, default_months=12)
+        rows = self.store.aspects(platform, period)
+        for row in rows:
+            row["ty_le_tieu_cuc_pct"] = round(100.0 * row["luot_tieu_cuc"] / row["luot_nhac"], 1) if row["luot_nhac"] else None
+        return {"nen_tang": platform or "tất cả", "ky": period.label, "ket_qua": rows,
+                "han_che": "Đầu ra mô hình M2: Technical và Customer Service bị đẩy cao tỷ lệ tiêu cực; chỉ Academic đủ tin cậy để so sánh."}
 
     def t_data_coverage(self, _args: dict[str, Any]) -> dict[str, Any]:
         totals = self.store.totals()
@@ -353,7 +396,8 @@ def strip_field_names(text: str) -> str:
 # ------------------------------------------------------------------------------------------- vòng agent
 class ChatAgent:
     def __init__(self, store: Store, chain: LLMChain, today: date | None = None,
-                 time_budget: float = TIME_BUDGET_SECONDS) -> None:
+                 time_budget: float = TIME_BUDGET_SECONDS, allow_sql: bool = False) -> None:
+        self.allow_sql = allow_sql
         self.store = store
         self.chain = chain
         self.today = today or date.today()
@@ -372,7 +416,7 @@ class ChatAgent:
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT.format(
                 today=f"{self.today:%d/%m/%Y}", latest_complete=f"{latest_complete:%m/%Y}",
-                latest_data=f"{latest_data:%m/%Y}", min_sample=MIN_SAMPLE)},
+                latest_data=f"{latest_data:%m/%Y}", min_sample=MIN_SAMPLE) + (SQL_RULE if self.allow_sql else "")},
             {"role": "user", "content": question},
         ]
         tools_used: list[str] = []
@@ -382,7 +426,8 @@ class ChatAgent:
         try:
             for step in range(MAX_TOOL_STEPS + 1):
                 allow_tools = step < MAX_TOOL_STEPS
-                message, model = self.chain.chat(messages, TOOLS if allow_tools else None, deadline=deadline)
+                tools = [*TOOLS, SQL_TOOL] if self.allow_sql else TOOLS
+                message, model = self.chain.chat(messages, tools if allow_tools else None, deadline=deadline)
                 calls = message.get("tool_calls") or []
                 if not calls or not allow_tools:
                     content = strip_field_names((message.get("content") or "").strip())
@@ -392,7 +437,7 @@ class ChatAgent:
                     if unknown:
                         return self._tier1(question, f"câu trả lời LLM có số không có nguồn: {', '.join(unknown[:5])}")
                     return AgentResult(answer=content, mode="agent_llm", model=model, tools_used=tools_used,
-                                       data=[o for o in outputs if isinstance(o, dict)])
+                                       data=[o for o in outputs if isinstance(o, dict)], sql=toolbox.sql)
                 messages.append({"role": "assistant", "content": message.get("content") or "", "tool_calls": calls})
                 for call in calls[:4]:
                     fn = call.get("function") or {}
@@ -401,7 +446,10 @@ class ChatAgent:
                         args = json.loads(fn.get("arguments") or "{}")
                     except json.JSONDecodeError:
                         args = {}
-                    output = toolbox.run(name, args if isinstance(args, dict) else {})
+                    if name == SQL_TOOL["function"]["name"] and not self.allow_sql:
+                        output = {"loi": "Công cụ này đang tắt"}
+                    else:
+                        output = toolbox.run(name, args if isinstance(args, dict) else {})
                     tools_used.append(name)
                     outputs.append(output)
                     messages.append({"role": "tool", "tool_call_id": call.get("id", name), "name": name,

@@ -1,0 +1,59 @@
+slice_name: "Kh\xEDa c\u1EA1nh: drill-down nh\xF3m \u2192 n\u1EC1n t\u1EA3ng \u2192\
+  \ kh\xEDa c\u1EA1nh"
+description: "S\u1ED1 l\u01B0\u1EE3t nh\u1EAFc v\xE0 t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1\
+  c c\u1EE7a t\u1EEBng (nh\xF3m, n\u1EC1n t\u1EA3ng, kh\xEDa c\u1EA1nh). Kh\xF4ng\
+  \ c\xF3 d\xF2ng t\u1ED5ng ph\u1EE5 v\xEC t\u1EF7 l\u1EC7 kh\xF4ng c\u1ED9ng \u0111\
+  \u01B0\u1EE3c."
+certified_by: null
+certification_details: null
+viz_type: pivot_table_v2
+params:
+  datasource: 19__table
+  viz_type: pivot_table_v2
+  slice_id: 54
+  groupbyRows:
+  - platform_group
+  - platform_name
+  - aspect_name
+  groupbyColumns: []
+  metrics:
+  - so_luot_nhac
+  - ty_le_tieu_cuc
+  metricsLayout: COLUMNS
+  adhoc_filters:
+  - clause: WHERE
+    subject: month_start
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  row_limit: 10000
+  order_desc: true
+  aggregateFunction: Sum
+  rowTotals: false
+  rowSubTotals: false
+  colTotals: false
+  colSubTotals: false
+  valueFormat: SMART_NUMBER
+  rowOrder: key_a_to_z
+  colOrder: key_a_to_z
+  dashboards:
+  - 1
+query_context: '{"datasource": {"id": 19, "type": "table"}, "force": false, "queries":
+  [{"filters": [{"col": "month_start", "op": "TEMPORAL_RANGE", "val": "No filter"}],
+  "extras": {"having": "", "where": ""}, "columns": ["platform_group", "platform_name",
+  "aspect_name"], "metrics": ["so_luot_nhac", "ty_le_tieu_cuc"], "orderby": [["so_luot_nhac",
+  false]], "row_limit": 10000, "order_desc": true, "annotation_layers": [], "series_limit":
+  0, "url_params": {}, "custom_params": {}, "custom_form_data": {}, "applied_time_extras":
+  {}}], "form_data": {"datasource": "19__table", "viz_type": "pivot_table_v2", "slice_id":
+  54, "groupbyRows": ["platform_group", "platform_name", "aspect_name"], "groupbyColumns":
+  [], "metrics": ["so_luot_nhac", "ty_le_tieu_cuc"], "metricsLayout": "COLUMNS", "adhoc_filters":
+  [{"clause": "WHERE", "subject": "month_start", "operator": "TEMPORAL_RANGE", "comparator":
+  "No filter", "expressionType": "SIMPLE"}], "row_limit": 10000, "order_desc": true,
+  "aggregateFunction": "Sum", "rowTotals": false, "rowSubTotals": false, "colTotals":
+  false, "colSubTotals": false, "valueFormat": "SMART_NUMBER", "rowOrder": "key_a_to_z",
+  "colOrder": "key_a_to_z", "dashboards": [1], "force": false, "result_format": "json",
+  "result_type": "full"}, "result_format": "json", "result_type": "full"}'
+cache_timeout: null
+uuid: 1d4eedd3-e9be-4a6d-b44a-c41c9d9628e4
+version: 1.0.0
+dataset_uuid: 6af709aa-37a8-4cbf-b323-6d34060fc046

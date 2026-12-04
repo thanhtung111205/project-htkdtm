@@ -1,0 +1,43 @@
+slice_name: "T\u1EEB kh\xF3a trong \u0111\xE1nh gi\xE1 ti\xEAu c\u1EF1c (nh\xF3m \u2192\
+  \ n\u1EC1n t\u1EA3ng \u2192 t\u1EEB kh\xF3a)"
+description: "20 c\u1EE5m t\u1EEB n\u1ED5i b\u1EADt nh\u1EA5t m\u1ED7i n\u1EC1n t\u1EA3\
+  ng theo TF-IDF tr\xEAn \u0111\xE1nh gi\xE1 ti\u1EBFng Vi\u1EC7t M1 g\xE1n ti\xEA\
+  u c\u1EF1c. \xD4 c\xE0ng to c\xE0ng nhi\u1EC1u \u0111\xE1nh gi\xE1 ch\u1EE9a c\u1EE5\
+  m t\u1EEB."
+certified_by: null
+certification_details: null
+viz_type: treemap_v2
+params:
+  datasource: 20__table
+  viz_type: treemap_v2
+  slice_id: 55
+  groupby:
+  - platform_group
+  - platform_name
+  - keyword
+  metric: so_danh_gia
+  adhoc_filters: []
+  row_limit: 200
+  show_labels: true
+  show_upper_labels: true
+  label_type: key_value
+  number_format: SMART_NUMBER
+  color_scheme: supersetColors
+  sort_by_metric: true
+  dashboards:
+  - 2
+query_context: '{"datasource": {"id": 20, "type": "table"}, "force": false, "queries":
+  [{"filters": [], "extras": {"having": "", "where": ""}, "applied_time_extras": {},
+  "columns": ["platform_group", "platform_name", "keyword"], "metrics": ["so_danh_gia"],
+  "orderby": [["so_danh_gia", false]], "annotation_layers": [], "row_limit": 200,
+  "series_limit": 0, "order_desc": true, "url_params": {}, "custom_params": {}, "custom_form_data":
+  {}}], "form_data": {"datasource": "20__table", "viz_type": "treemap_v2", "slice_id":
+  55, "groupby": ["platform_group", "platform_name", "keyword"], "metric": "so_danh_gia",
+  "adhoc_filters": [], "row_limit": 200, "show_labels": true, "show_upper_labels":
+  true, "label_type": "key_value", "number_format": "SMART_NUMBER", "color_scheme":
+  "supersetColors", "sort_by_metric": true, "dashboards": [2], "force": false, "result_format":
+  "json", "result_type": "full"}, "result_format": "json", "result_type": "full"}'
+cache_timeout: null
+uuid: 1623c16d-e1e9-413b-8c9d-4753411711c3
+version: 1.0.0
+dataset_uuid: e4338330-f897-4f03-be4a-9747808d872c

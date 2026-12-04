@@ -49,3 +49,21 @@ def test_failure_and_timeout_are_logged_without_stopping_the_run(monkeypatch):
     steps = []
     assert run_pipeline.run_aspect_scoring(steps) == 1
     assert steps[0]["status"] == "partial"
+
+
+def test_forecast_step_logs_only_when_it_writes(monkeypatch):
+    monkeypatch.setattr(run_pipeline.subprocess, "run", lambda *a, **k: _done(0, "M3: bỏ qua, đã có dự báo tháng 12/2026"))
+    steps: list[dict] = []
+    assert run_pipeline.run_forecast(steps) == 0 and steps == []
+    seen = {}
+
+    def wrote(command, **kwargs):
+        seen["command"] = command
+        return _done(0, "Đã ghi 512 dòng fact_forecast; không dự báo do chuỗi ngắn: DUOLINGO")
+
+    monkeypatch.setattr(run_pipeline.subprocess, "run", wrote)
+    assert run_pipeline.run_forecast(steps) == 0 and "--if-due" in seen["command"]
+    assert steps[0]["input_name"] == "M3_forecast" and steps[0]["rows_inserted"] == 512
+    monkeypatch.setattr(run_pipeline.subprocess, "run", lambda *a, **k: _done(1, err="RuntimeError: thiếu dim_model"))
+    steps = []
+    assert run_pipeline.run_forecast(steps) == 1 and steps[0]["status"] == "failed"

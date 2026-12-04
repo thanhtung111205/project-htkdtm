@@ -197,6 +197,7 @@ def test_quality_uses_cycle_run_id_and_reports_failed_checks(tmp_path, monkeypat
         return [{"platform": "ELSA Speak", "period": "2026-11"}] * 3
 
     monkeypatch.setattr(check_quality, "run_checks", fake_checks)
+    monkeypatch.setattr(check_quality, "run_extended_checks", lambda conn, run_id, *a, **k: [])
     monkeypatch.setattr(duplicate_rate, "run", fake_periods)
     monkeypatch.setattr(run_pipeline, "connect", lambda env_file=None: _Conn())
     summary: dict = {}
