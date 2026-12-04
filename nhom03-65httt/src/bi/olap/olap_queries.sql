@@ -99,3 +99,20 @@ FROM dw.fact_review f
 JOIN dw.dim_platform p ON p.platform_key = f.platform_key
 GROUP BY p.platform_name
 ORDER BY p.platform_name;
+
+
+-- ---------------------------------------------------------------- mở rộng D11: drill-down theo phiên bản ứng dụng
+-- @query drill_version
+-- PHÉP: drill-down. CHIỀU: dim_platform (nhóm -> nền tảng) rồi phiên bản ứng dụng. Ý NGHĨA: từ cả kho xuống nhóm, nền tảng, phiên bản.
+-- dw.fact_review không có khóa phiên bản (dim_app_version chưa nối được) nên dùng dw.v_review_filter (migration 0009),
+-- view lấy app_version từ raw.review_raw; đánh giá không có phiên bản nằm ở app_version = 'khong_ro'.
+-- Cảm xúc là nhãn M1 (sentiment_label); negative_rate = đánh giá tieu_cuc / mọi đánh giá của dòng đó.
+-- grouping_level: 0 = phiên bản, 1 = tổng nền tảng, 3 = tổng nhóm, 7 = tổng toàn bộ.
+SELECT v.platform_group, v.platform_name, v.app_version,
+       count(*)                                                                                  AS review_count,
+       round(avg(v.rating), 2)                                                                   AS avg_rating,
+       round(count(*) FILTER (WHERE v.sentiment_label = 'tieu_cuc')::numeric / count(*), 4)      AS negative_rate,
+       GROUPING(v.platform_group, v.platform_name, v.app_version)                                AS grouping_level
+FROM dw.v_review_filter v
+GROUP BY ROLLUP (v.platform_group, v.platform_name, v.app_version)
+ORDER BY v.platform_group NULLS LAST, v.platform_name NULLS FIRST, review_count DESC, v.app_version NULLS FIRST;

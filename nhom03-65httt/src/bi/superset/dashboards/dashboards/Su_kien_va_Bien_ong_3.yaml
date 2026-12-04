@@ -16,6 +16,7 @@ position:
   GRID_ID:
     children:
     - ROW-dash-4
+    - ROW-d11-drill
     id: GRID_ID
     parents:
     - ROOT_ID
@@ -63,6 +64,31 @@ position:
     - ROOT_ID
     - GRID_ID
     - ROW-dash-4
+    type: CHART
+  ROW-d11-drill:
+    children:
+    - CHART-d11-drill
+    id: ROW-d11-drill
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  CHART-d11-drill:
+    children: []
+    id: CHART-d11-drill
+    meta:
+      chartId: 33
+      uuid: bbfc9b57-dca9-4903-b154-ed95b9bb7183
+      height: 90
+      sliceName: "Drill-down nh\xF3m \u2192 n\u1EC1n t\u1EA3ng \u2192 phi\xEAn b\u1EA3\
+        n (s\u1ED1 \u0111\xE1nh gi\xE1, sao TB, t\u1EF7 l\u1EC7 ti\xEAu c\u1EF1c)"
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-d11-drill
     type: CHART
 metadata:
   chart_configuration: {}

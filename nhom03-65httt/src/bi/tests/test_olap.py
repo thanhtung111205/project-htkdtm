@@ -39,19 +39,19 @@ def conn():
     connection.close()
 
 
-def run(conn, sql):
+def run(conn, sql, params=None):
     with conn.cursor() as cur:
-        cur.execute(sql)
+        cur.execute(sql, params)
         return cur.fetchall()
 
 
-def scalar(conn, sql):
-    return run(conn, sql)[0][0]
+def scalar(conn, sql, params=None):
+    return run(conn, sql, params)[0][0]
 
 
 def test_five_queries_exist_and_return_rows(conn):
     queries = load_queries()
-    assert set(queries) == {"rollup", "drilldown", "slice", "dice", "pivot", "pivot_hour", "dice_category", "mismatch"}
+    assert set(queries) == {"rollup", "drilldown", "slice", "dice", "pivot", "pivot_hour", "dice_category", "mismatch", "drill_version"}
     for name, sql in queries.items():
         assert run(conn, sql), f"truy vấn {name} không ra dòng nào"
 
@@ -125,3 +125,38 @@ def test_mismatch_counts_consistent(conn):
     rows = run(conn, load_queries()["mismatch"])  # (platform, labeled, mismatch, rate)
     assert rows and all(r[2] <= r[1] for r in rows)
     assert sum(r[1] for r in rows) == scalar(conn, "SELECT count(is_mismatch) FROM dw.fact_review")
+
+
+def test_drill_version_levels_add_up(conn):
+    rows = run(conn, load_queries()["drill_version"])  # (group, platform, version, count, avg, neg_rate, grouping_level)
+    total = scalar(conn, "SELECT count(*) FROM dw.fact_review")
+    versions = [r for r in rows if r[6] == 0]
+    platforms = [r for r in rows if r[6] == 1]
+    groups = [r for r in rows if r[6] == 3]
+    grand = [r for r in rows if r[6] == 7]
+    assert len(grand) == 1 and grand[0][3] == total
+    for g in groups:
+        assert g[3] == sum(p[3] for p in platforms if p[0] == g[0])
+    for p in platforms:
+        assert p[3] == sum(v[3] for v in versions if (v[0], v[1]) == (p[0], p[1]))
+    assert sum(g[3] for g in groups) == total
+    assert all(0 <= r[5] <= 1 for r in rows)
+
+
+def test_drill_version_matches_raw_review_count(conn):
+    """Số đánh giá của (nền tảng, phiên bản) khớp phép đếm độc lập đi thẳng từ raw.review_raw (không qua view)."""
+    rows = [r for r in run(conn, load_queries()["drill_version"]) if r[6] == 0 and r[2] != "khong_ro"]
+    assert rows, "kho chưa có đánh giá kèm phiên bản"
+    platform, version, expected = rows[0][1], rows[0][2], rows[0][3]
+    independent = scalar(conn, """
+        SELECT count(*)
+        FROM dw.fact_review f
+        JOIN clean.review_text c ON c.review_key = f.review_key
+        JOIN dw.dim_platform p   ON p.platform_key = f.platform_key
+        JOIN (SELECT DISTINCT ON (source, review_id) source, review_id, app_version
+              FROM raw.review_raw
+              WHERE app_version IS NOT NULL AND app_version <> ''
+              ORDER BY source, review_id, crawled_at DESC NULLS LAST) r
+          ON r.source = c.source AND r.review_id = c.review_id
+        WHERE p.platform_name = %s AND r.app_version = %s""", (platform, version))
+    assert independent == expected

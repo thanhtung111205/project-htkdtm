@@ -25,6 +25,12 @@ class ReviewItemOut(BaseModel):
     aspect: Optional[str] = Field(default=None, description="Khía cạnh đánh giá chính")
     aspects: list[str] = Field(default_factory=list, description="Danh sách các khía cạnh liên quan")
     misaligned: bool = Field(default=False, description="Cờ lệch pha giữa số sao và cảm xúc")
+    app_version: Optional[str] = Field(default=None, description="Phiên bản ứng dụng lúc viết đánh giá; khong_ro nếu nền tảng không cung cấp")
+    lang: Optional[str] = Field(default=None, description="Ngôn ngữ đánh giá: vi hoặc other")
+
+
+class AspectListOut(BaseModel):
+    aspects: list[str] = Field(description="Tên khía cạnh đã có dữ liệu trong dw.fact_review_aspect; rỗng nếu M2 chưa chạy")
 
 
 class ReviewsListOut(BaseModel):
