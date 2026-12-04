@@ -24,6 +24,7 @@ router = APIRouter(prefix="/api/v1", tags=["Đánh giá"])
 
 # Giá trị "không lọc" của ô chọn ngôn ngữ; ngôn ngữ trong dw.v_review_filter chỉ là vi hoặc other
 ALL_LANG_LABELS = {"tất cả ngôn ngữ", "all"}
+VALID_LANGS = {"vi", "other"}
 
 
 def _escape_like(s: str) -> str:
@@ -352,6 +353,11 @@ def list_reviews(
     page_size: int = Query(20, ge=1, le=100, description="Số lượng bản ghi trên một trang"),
 ) -> ReviewsListOut:
     """Trả về danh sách đánh giá có phân trang từ kho CSDL PostgreSQL, hỗ trợ bộ lọc đa chiều."""
+    if lang and lang.strip() and lang.strip().lower() not in VALID_LANGS | ALL_LANG_LABELS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="lang chỉ nhận vi, other hoặc Tất cả ngôn ngữ",
+        )
     settings = get_settings()
     if not settings.database_url:
         raise HTTPException(
