@@ -1,6 +1,15 @@
 import pytest
 
-from src.ml.topics.m4_topics import analyze_reviews, select_best_k
+from src.ml.topics.m4_topics import (
+    InsufficientReviewsError,
+    TopicAnalysis,
+    TopicCluster,
+    analyze_reviews,
+    clean_tokens,
+    normalize_abbreviations,
+    select_best_k,
+)
+from src.ml.topics.run_m4 import save_analysis
 
 
 def sample_reviews():
@@ -61,26 +70,111 @@ def test_m4_scores_k_range_and_is_reproducible():
     assert first.review_count == len(reviews)
     assert first.silhouette_sample_count == len(reviews)
     assert sum(cluster.review_count for cluster in first.clusters) == len(reviews)
-    assert all(len(cluster.sample_review_keys) == min(3, cluster.review_count) for cluster in first.clusters)
+    eligible_keys = {
+        review_key
+        for review_key, text in reviews
+        if len(clean_tokens(whitespace_tokenizer(normalize_abbreviations(text)))) >= 6
+    }
+    assert all(set(cluster.sample_review_keys) <= eligible_keys for cluster in first.clusters)
+    assert all(len(cluster.sample_review_keys) <= min(3, cluster.review_count) for cluster in first.clusters)
     assert all(cluster.keywords and cluster.sample_texts for cluster in first.clusters)
 
 
 def test_empty_and_insufficient_reviews_fail_before_loading_sklearn():
     with pytest.raises(ValueError, match="Can it nhat"):
         analyze_reviews([])
-    with pytest.raises(ValueError, match="Can it nhat"):
-        analyze_reviews([(1, "ngắn"), (2, ""), (3, "   ")])
+    with pytest.raises(InsufficientReviewsError, match="Can it nhat") as error:
+        analyze_reviews(
+            [(1, "ngắn"), (2, ""), (3, "   ")],
+            tokenize=lambda text: text.lower().split(),
+        )
+    assert error.value.input_count == 3
+    assert error.value.short_count == 3
+
+
+def test_abbreviations_are_normalized_as_whole_tokens():
+    normalized = normalize_abbreviations(" KO k hok hong khong đc dc j r mk mik vs rocket book ")
+
+    assert normalized == " không không không không không được được gì rồi mình mình với rocket book "
+    assert normalize_abbreviations("mikko skeleton") == "mikko skeleton"
+
+
+def test_clean_tokens_removes_stopwords_punctuation_and_keeps_protected_terms():
+    tokens = clean_tokens(
+        [
+            "nó", "như", "mà", "tôi", "cái", "là", "thì", "và", "của", "cho", "với",
+            ".", ",", "!", "a", "không", "chưa", "lỗi", "bị", "mất", "trừ", "đăng_nhập",
+        ]
+    )
+
+    assert tokens == ["không", "chưa", "lỗi", "bị", "mất", "trừ", "đăng_nhập"]
+
+
+def test_short_reviews_are_counted_and_not_clustered():
+    reviews = sample_reviews() + [(100, "Quá tệ"), (101, "Ko mượt lắm")]
+    analysis = analyze_or_skip_app_control(reviews, tokenize=lambda text: text.lower().split())
+
+    assert analysis.input_review_count == len(reviews)
+    assert analysis.short_review_count == 2
+    assert analysis.review_count == len(reviews) - analysis.short_review_count
+    assert sum(cluster.review_count for cluster in analysis.clusters) == analysis.review_count
 
 
 def test_vocabulary_without_repeated_terms_is_rejected():
     reviews = [
-        (1, "alpha bravo"),
-        (2, "charlie delta"),
-        (3, "echo foxtrot"),
-        (4, "golf hotel"),
+        (1, "alpha bravo charlie delta"),
+        (2, "echo foxtrot golf hotel"),
+        (3, "india juliet kilo lima"),
+        (4, "mike november oscar papa"),
     ]
-    with pytest.raises(ValueError, match="tu hoac cum tu lap lai"):
+    with pytest.raises(InsufficientReviewsError, match="tu lap lai"):
         analyze_or_skip_app_control(reviews, tokenize=lambda text: text.split())
+
+
+def test_dw_upsert_persists_sample_keys_but_not_review_text():
+    sample_text = "review body must stay outside the warehouse"
+    analysis = TopicAnalysis(
+        silhouette_by_k=((3, 0.01),),
+        selected_k=3,
+        silhouette_score=0.01,
+        silhouette_sample_count=4,
+        review_count=4,
+        clusters=(TopicCluster(0, 4, ("dang nhap",), (101, 102), (sample_text, "other private text")),),
+        input_review_count=4,
+        short_review_count=0,
+        vectorization_empty_count=0,
+        selected_method="tfidf",
+        selection_reason="test fixture",
+        pipeline_results=(),
+    )
+
+    class CaptureCursor:
+        def __init__(self):
+            self.calls = []
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, query, params=None):
+            self.calls.append((query, params))
+
+    class CaptureConnection:
+        def __init__(self):
+            self.capture = CaptureCursor()
+
+        def cursor(self):
+            return self.capture
+
+    connection = CaptureConnection()
+    save_analysis(connection, analysis, {})
+    serialized_calls = repr(connection.capture.calls)
+
+    assert "sample_review_keys" in serialized_calls
+    assert "sample_texts" not in serialized_calls
+    assert sample_text not in serialized_calls
 
 
 def test_best_k_prefers_highest_score_then_nearest_to_five():

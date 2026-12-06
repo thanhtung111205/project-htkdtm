@@ -10,9 +10,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "src" / "etl"))
+sys.path.insert(0, str(HERE))
 
 from common import connect  # noqa: E402
-from m4_topics import MODEL_VERSION, TopicAnalysis, analyze_reviews  # noqa: E402
+from m4_topics import InsufficientReviewsError, MODEL_VERSION, TopicAnalysis, analyze_reviews  # noqa: E402
 
 
 def fetch_reviews(conn) -> list[tuple[int, str]]:
@@ -27,8 +28,6 @@ def fetch_reviews(conn) -> list[tuple[int, str]]:
             WHERE m.model_name = 'M1_phobert'
               AND s.sentiment_label = 'tieu_cuc'
               AND c.lang_guess = 'vi'
-              AND c.text IS NOT NULL
-              AND btrim(c.text) <> ''
               AND coalesce(c.quality_flag, 'ok') = 'ok'
               AND c.near_dup_of IS NULL
             ORDER BY f.review_key
@@ -93,13 +92,26 @@ def parse_topic_names(values: list[str]) -> dict[int, str]:
 
 
 def print_analysis(analysis: TopicAnalysis) -> None:
-    scores = ", ".join(f"k={k}: {score:.4f}" for k, score in analysis.silhouette_by_k)
-    print(f"So danh gia: {analysis.review_count}")
-    print(f"Silhouette: {scores}")
+    print(f"Danh gia dau vao: {analysis.input_review_count}")
+    print(f"Duoc gom: {analysis.review_count}")
+    print(f"Danh gia qua ngan, khong gom duoc: {analysis.short_review_count}")
+    print(f"Khong co tu vung TF-IDF: {analysis.vectorization_empty_count}")
+    for pipeline in analysis.pipeline_results:
+        print(f"\nPipeline {pipeline.method}, so chieu={pipeline.dimensions}")
+        if pipeline.unavailable_reason:
+            print(f"Khong kha dung: {pipeline.unavailable_reason}")
+        else:
+            scores = ", ".join(
+                f"k={cluster_count}: {score:.4f}"
+                for cluster_count, score in pipeline.silhouette_by_k
+            )
+            print(f"Silhouette: {scores}")
     print(
-        f"Chon k={analysis.selected_k}, silhouette={analysis.silhouette_score:.4f} "
+        f"\nChon pipeline={analysis.selected_method}, k={analysis.selected_k}, "
+        f"silhouette={analysis.silhouette_score:.4f} "
         f"(mau {analysis.silhouette_sample_count}/{analysis.review_count})"
     )
+    print(f"Ly do chon: {analysis.selection_reason}")
     for cluster in analysis.clusters:
         print(f"\nCum {cluster.cluster_id}: {cluster.review_count} danh gia")
         print("Tu khoa:", ", ".join(cluster.keywords))
@@ -119,10 +131,15 @@ def main(argv: list[str] | None = None) -> int:
 
     with connect() as conn:
         reviews = fetch_reviews(conn)
-        if not reviews:
-            print("Khong co review tieng Viet bi M1_phobert gan tieu cuc de phan cum", file=sys.stderr)
+        try:
+            analysis = analyze_reviews(reviews)
+        except InsufficientReviewsError as exc:
+            print(f"Danh gia dau vao: {exc.input_count}")
+            print(f"Danh gia qua ngan, khong gom duoc: {exc.short_count}")
+            print(f"Du dieu kien gom cum: {exc.eligible_count}")
+            print(f"Khong the phan cum: {exc}", file=sys.stderr)
+            conn.rollback()
             return 2
-        analysis = analyze_reviews(reviews)
         invalid_topic_ids = set(topic_names) - {cluster.cluster_id for cluster in analysis.clusters}
         if invalid_topic_ids:
             print(f"Ma cum khong ton tai: {sorted(invalid_topic_ids)}", file=sys.stderr)
