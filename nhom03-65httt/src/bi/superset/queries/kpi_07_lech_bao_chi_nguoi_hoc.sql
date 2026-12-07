@@ -1,28 +1,43 @@
--- KPI-07: Độ lệch báo chí và người học
--- Công thức: SI_bao_chi - SI_nguoi_hoc
--- Quy ước tạm cùng nhãn điểm sao; Kỳ tính: tuần/tháng/quý
--- Nguồn: dw.dim_source.source_type, dw.fact_review, dw.dim_platform, dw.dim_time
+-- KPI-07: Độ lệch cảm xúc báo chí và người học theo nền tảng-tháng
+-- SI_bao_chi = (tich_cuc - tieu_cuc) / tong * 100
+-- SI_nguoi_hoc = sentiment_index trong dw.v_platform_month
+-- Chỉ trả cặp nền tảng-tháng có đủ cả hai phía; không thay dữ liệu thiếu bằng 0.
 
-WITH base AS (
-    SELECT date_trunc('month', dt.full_date)::date AS ky,
+WITH news_month AS (
+    SELECT f.platform_key,
            dp.platform_name,
-           ds.source_type,
-           COUNT(*) AS tong,
-           COUNT(*) FILTER (WHERE fr.rating BETWEEN 4 AND 5) AS p,
-           COUNT(*) FILTER (WHERE fr.rating BETWEEN 1 AND 2) AS n
-    FROM dw.fact_review fr
-    JOIN dw.dim_time dt ON dt.time_key = fr.time_key
-    JOIN dw.dim_platform dp ON dp.platform_key = fr.platform_key
-    JOIN dw.dim_source ds ON ds.source_key = fr.source_key
-    WHERE fr.rating IS NOT NULL
-    GROUP BY 1, 2, 3
+           date_trunc('month', dt.full_date)::date AS month_start,
+           COUNT(*) AS so_bai,
+           ROUND(
+               100.0 * (
+                   COUNT(*) FILTER (WHERE f.sentiment_label = 'tich_cuc')
+                   - COUNT(*) FILTER (WHERE f.sentiment_label = 'tieu_cuc')
+               ) / NULLIF(COUNT(*), 0),
+               2
+           ) AS si_bao_chi
+    FROM dw.fact_news_sentiment f
+    JOIN dw.dim_time dt ON dt.time_key = f.time_key
+    JOIN dw.dim_platform dp ON dp.platform_key = f.platform_key
+    GROUP BY f.platform_key, dp.platform_name, date_trunc('month', dt.full_date)::date
+),
+learner_month AS (
+    SELECT platform_key,
+           month_start,
+           new_review_count AS so_danh_gia,
+           sentiment_index AS si_nguoi_hoc
+    FROM dw.v_platform_month
+    WHERE sentiment_index IS NOT NULL
 )
-SELECT ky, platform_name,
-       ROUND(COALESCE(MAX(CASE WHEN source_type = 'bao_chi'
-           THEN 100.0 * (p - n) / NULLIF(tong, 0) END), 0)
-       - COALESCE(MAX(CASE WHEN source_type IN ('kho_ung_dung', 'youtube', 'khac')
-           THEN 100.0 * (p - n) / NULLIF(tong, 0) END), 0), 2)
-       AS do_lech_bao_chi_nguoi_hoc
-FROM base
-GROUP BY ky, platform_name
-ORDER BY ky, platform_name;
+SELECT n.month_start,
+       n.platform_name,
+       n.so_bai,
+       l.so_danh_gia,
+       n.si_bao_chi,
+       l.si_nguoi_hoc,
+       ROUND(n.si_bao_chi - l.si_nguoi_hoc, 2) AS do_lech_bao_chi_nguoi_hoc
+FROM news_month n
+JOIN learner_month l
+  ON l.platform_key = n.platform_key
+ AND l.month_start = n.month_start
+WHERE n.so_bai >= 3
+ORDER BY n.month_start, n.platform_name;
