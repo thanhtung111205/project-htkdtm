@@ -41,6 +41,10 @@ def parse(text: str) -> cb.Query:
     ("Sentiment Index được tính như thế nào?", "explain"),
     ("Sự kiện khuyến mãi của HOCMAI", "event"),
     ("hôm nay trời đẹp", "unknown"),
+    ("Người học phàn nàn về chủ đề gì nhiều nhất?", "topics"),
+    ("Người dùng hay phàn nàn về vấn đề gì?", "topics"),
+    ("Nền tảng nào bị phàn nàn nhiều nhất về giá?", "compare"),   # khía cạnh giá: xếp hạng, không phải M4
+    ("M4 là gì?", "explain"),
 ])
 def test_detect_intent(text, intent):
     assert parse(text).intent == intent
@@ -149,6 +153,7 @@ def test_ranking_excludes_small_samples(db):
     ("BHI là gì", "explain"),
     ("Có bao nhiêu đánh giá?", "overview"),
     ("hôm nay trời đẹp", "unknown"),
+    ("Người học phàn nàn về chủ đề gì nhiều nhất?", "topics"),
 ])
 def test_every_intent_answers(db, question, intent):
     body = ask(question)
@@ -210,3 +215,54 @@ def test_trend_handles_none_sentiment_index():
     assert res_all_none.intent == "trend"
     assert "biến động chưa xác định" in res_all_none.answer
 
+
+
+TOPIC_ROWS = [
+    {"cluster_id": 6, "topic_name": "Tiêu cực chung", "review_count": 300, "keywords": ["không", "tệ"],
+     "silhouette_score": 0.0556, "selected_k": 3, "generated_at": None},
+    {"cluster_id": 5, "topic_name": "Tự động trừ tiền, gia hạn gói", "review_count": 100,
+     "keywords": ["trừ_tiền", "gia_hạn"], "silhouette_score": 0.0556, "selected_k": 3, "generated_at": None},
+    {"cluster_id": 0, "topic_name": None, "review_count": 100, "keywords": [], "silhouette_score": 0.0556,
+     "selected_k": 3, "generated_at": None},
+]
+
+
+class TopicStore:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def platform_names(self):
+        return NAMES
+
+    def month_bounds(self, today):
+        return DONE, LAST
+
+    def topics_m4(self):
+        return [dict(r) for r in self._rows]
+
+
+def test_topics_answer_lists_m4_clusters_with_share_and_caveat():
+    res = cb.Responder(TopicStore(TOPIC_ROWS)).answer("Người học phàn nàn về chủ đề gì nhiều nhất?")
+    assert res.intent == "topics"
+    assert "**Tiêu cực chung**: 300 đánh giá (60,0%)" in res.answer
+    assert "trừ tiền, gia hạn" in res.answer           # từ ghép hiện bằng dấu cách
+    assert "**Cụm 0**" in res.answer                   # cụm chưa đặt tên
+    assert "500 đánh giá" in res.answer and "chỉ mang tính gợi ý" in res.answer
+
+
+def test_topics_for_platform_says_result_is_not_per_platform():
+    res = cb.Responder(TopicStore(TOPIC_ROWS)).answer("Người dùng ELSA Speak phàn nàn về vấn đề gì?")
+    assert "không riêng ELSA Speak" in res.answer
+
+
+def test_topics_without_m4_results_explains_how_to_create_them():
+    res = cb.Responder(TopicStore([])).answer("Người học phàn nàn về chủ đề gì?")
+    assert res.intent == "topics" and "run_m4.py" in res.answer and not res.data
+
+
+def test_topics_m4_reads_latest_run_from_warehouse(db):
+    rows = cb.Store(db).topics_m4()
+    if not rows:
+        pytest.skip("Kho chưa có kết quả M4")
+    assert len({r["selected_k"] for r in rows}) == 1
+    assert rows == sorted(rows, key=lambda r: (-r["review_count"], r["cluster_id"]))

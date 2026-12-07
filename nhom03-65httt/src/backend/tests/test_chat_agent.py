@@ -246,3 +246,60 @@ def test_aspect_tool_computes_rate_and_states_limitation():
     assert out["ket_qua"][0]["ty_le_tieu_cuc_pct"] == 83.2 and out["ky"] == "12/2025 đến 11/2026"
     assert "Academic" in out["han_che"]
     assert box.run("aspect_sentiment", {"platform": "Khong Co"})["loi"]
+
+
+def test_negative_topics_tool_returns_share_keywords_and_limitation():
+    store = FakeStore()
+    store.topics_m4 = lambda: [
+        {"cluster_id": 6, "topic_name": "Tiêu cực chung", "review_count": 300, "keywords": ["không", "bị_lỗi"],
+         "silhouette_score": 0.0556},
+        {"cluster_id": 1, "topic_name": None, "review_count": 100, "keywords": [], "silhouette_score": 0.0556}]
+    out = ca.ToolBox(store, date(2026, 11, 1), date(2026, 12, 1)).run("negative_topics", {})
+    assert out["tong_danh_gia_duoc_gom"] == 400 and out["silhouette"] == 0.056
+    assert out["chu_de"][0] == {"ten": "Tiêu cực chung", "so_danh_gia": 300, "ty_le_pct": 75.0,
+                                "tu_khoa": ["không", "bị lỗi"]}
+    assert out["chu_de"][1]["ten"] == "Cụm 1" and "gợi ý" in out["han_che"]
+    store.topics_m4 = lambda: []
+    assert "loi" in ca.ToolBox(store, date(2026, 11, 1), date(2026, 12, 1)).run("negative_topics", {})
+
+
+def test_tool_list_has_m4_topics():
+    assert "negative_topics" in [t["function"]["name"] for t in ca.TOOLS]
+
+
+def test_thang_chua_ket_thuc_doi_sang_thang_tron():
+    store = FakeStore()
+    box = ca.ToolBox(store, date(2026, 11, 1), date(2026, 12, 1))
+    out = box.run("rank_platforms", {"metric": "sentiment_index", "start_month": "2026-12", "end_month": "2026-12"})
+    assert out["ky"] == "11/2026" and "12/2026 chưa kết thúc" in out["ghi_chu_ky"]
+    assert store.calls[-1][1:3] == (date(2026, 11, 1), date(2026, 11, 1))
+    # khoảng nhiều tháng: chỉ cắt đầu cuối
+    out = box.run("platform_metrics", {"platforms": ["ELSA Speak"], "start_month": "2026-06", "end_month": "2026-12"})
+    assert out["ky"] == "06/2026 đến 11/2026"
+    # lượt gọi sau không mang ghi chú cũ
+    assert "ghi_chu_ky" not in box.run("platform_metrics", {"platforms": ["ELSA Speak"], "start_month": "2026-10"})
+    assert "ghi_chu_ky" in box.run("monthly_trend", {"platform": "ELSA Speak", "until_month": "2026-12"})
+
+
+def test_hoi_ro_thang_nay_thi_giu_thang_dang_dien_ra():
+    store = FakeStore()
+    box = ca.ToolBox(store, date(2026, 11, 1), date(2026, 12, 1), allow_current=True)
+    out = box.run("rank_platforms", {"metric": "sentiment_index", "start_month": "2026-12", "end_month": "2026-12"})
+    assert out["ky"] == "12/2026" and "ghi_chu_ky" not in out
+
+
+@pytest.mark.parametrize("question,expected_end", [
+    ("Nền tảng nào có Sentiment Index cao nhất?", date(2026, 11, 1)),
+    ("Tháng này nền tảng nào có Sentiment Index cao nhất?", date(2026, 12, 1)),
+    ("Nền tảng nào có Sentiment Index cao nhất tháng 12/2026?", date(2026, 12, 1)),
+])
+def test_agent_chi_dung_thang_dang_dien_ra_khi_duoc_hoi_ro(question, expected_end):
+    t = scripted(tool_call("rank_platforms", {"metric": "sentiment_index", "start_month": "2026-12",
+                                              "end_month": "2026-12"}),
+                 {"role": "assistant", "content": "**DUOLINGO** dẫn đầu."})
+    store = FakeStore()
+    result = ca.ChatAgent(store, LLMChain([provider()], transport=t), today=TODAY).answer(question)
+    assert result.mode == "agent_llm"
+    assert store.calls[-1][2] == expected_end
+    system = t.sent[0]["body"]["messages"][0]["content"]
+    assert ("hỏi tháng đang diễn ra" in system) == question.startswith("Tháng này")

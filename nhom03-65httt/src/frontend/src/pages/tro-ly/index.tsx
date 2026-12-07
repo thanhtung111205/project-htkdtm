@@ -16,6 +16,7 @@ interface ChatMessage {
 const STARTER_SUGGESTIONS = [
   "Tình hình ELSA Speak tháng trước thế nào?",
   "Nền tảng nào có Sentiment Index cao nhất?",
+  "Người học phàn nàn về chủ đề gì nhiều nhất?",
   "Xu hướng của DUOLINGO 6 tháng gần đây",
   "Dự báo tháng tới của ELSA Speak",
   "So sánh nền tảng trong nước và quốc tế",

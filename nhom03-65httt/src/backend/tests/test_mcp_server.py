@@ -35,7 +35,7 @@ def test_handshake_list_and_call():
     assert [r["id"] for r in replies] == [1, 2, 3]
     assert replies[0]["result"]["protocolVersion"] == "2025-06-18"
     names = [t["name"] for t in replies[1]["result"]["tools"]]
-    assert len(names) == 12 and "query_warehouse" in names
+    assert len(names) == 13 and "negative_topics" in names and "query_warehouse" in names
     assert all(t["inputSchema"]["type"] == "object" for t in replies[1]["result"]["tools"])
     assert replies[2]["result"]["isError"] is False
     assert json.loads(replies[2]["result"]["content"][0]["text"])["cong_cu"] == "data_coverage"

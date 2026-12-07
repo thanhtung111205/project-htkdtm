@@ -22,6 +22,9 @@ GROUPS = {"trong_nuoc": "trong nước", "quoc_te": "quốc tế"}
 
 # Từ khóa đã bỏ dấu, viết thường. Thứ tự kiểm tra ý định nằm trong detect_intent().
 KW = {  # khớp theo CỤM TỪ NGUYÊN VẸN (xem has()), tránh "tang" khớp nhầm trong "nen tang"
+    # Chủ đề phàn nàn (M4). Không dùng "phàn nàn nhiều nhất về <khía cạnh>": câu đó là xếp hạng theo khía cạnh.
+    "topics": ("chu de", "phan nan ve gi", "phan nan gi", "phan nan ve chuyen gi", "than phien gi", "than phien ve gi",
+               "van de gi", "van de nao", "nhom van de", "phan cum"),
     "explain": ("la gi", "giai thich", "cach tinh", "cong thuc", "y nghia", "duoc tinh", "tinh nhu the nao",
                 "tinh the nao", "do chinh xac", "chinh xac khong", "tin cay khong"),
     "forecast": ("du bao", "thang toi", "thang sau", "sap toi", "ky toi", "tuong lai"),
@@ -58,6 +61,7 @@ METRIC_LABEL = {"sentiment_index": "Sentiment Index", "negative_rate": "tỷ l�
 SUGGESTIONS = [
     "Tình hình ELSA Speak tháng trước thế nào?",
     "Nền tảng nào có Sentiment Index cao nhất?",
+    "Người học phàn nàn về chủ đề gì nhiều nhất?",
     "Xu hướng của DUOLINGO 6 tháng gần đây",
     "Dự báo tháng tới của ELSA Speak",
     "So sánh nền tảng trong nước và quốc tế",
@@ -163,6 +167,8 @@ def parse_period(folded: str, latest_complete: date, latest_data: date) -> tuple
 def detect_intent(folded: str, n_platforms: int) -> str:
     if has(folded, KW["explain"]):
         return "explain"
+    if has(folded, KW["topics"]):
+        return "topics"
     for intent in ("forecast", "alert", "event", "news"):
         if has(folded, KW[intent]):
             return intent
@@ -262,6 +268,15 @@ class Store:
                       "FROM dw.v_platform_month", (_month_start(today),))[0]
         last = r["last"] or _month_start(today)
         return (r["done"] or last), last
+
+    def topics_m4(self) -> list[dict]:
+        """Cụm chủ đề M4 của lần chạy mới nhất. Rỗng nếu chưa có bảng (chưa chạy migration 0013) hoặc chưa chạy M4."""
+        if not self.rows("SELECT to_regclass('dw.fact_review_topic_m4') IS NOT NULL AS ok")[0]["ok"]:
+            return []
+        return self.rows(
+            "SELECT cluster_id, topic_name, review_count, keywords, silhouette_score, selected_k, generated_at "
+            "FROM dw.fact_review_topic_m4 WHERE model_version = (SELECT model_version FROM dw.fact_review_topic_m4 "
+            "ORDER BY generated_at DESC LIMIT 1) ORDER BY review_count DESC, cluster_id")
 
     def aggregate(self, period: Period, platforms: list[str] | None = None, grp: str | None = None) -> list[dict]:
         return self.rows(AGG_SQL, {"start": period.start, "end": period.end, "platforms": platforms or None, "grp": grp})
@@ -372,6 +387,10 @@ EXPLAIN = [
      "M3 dự báo SI và tỷ lệ tiêu cực tháng kế tiếp bằng hồi quy Ridge, kiểm định walk-forward (luôn học quá khứ, đoán tháng sau). "
      "Kết quả E4 (118 lượt dự báo): MAE của SI là 14,59, chưa tốt hơn mốc trung bình trượt 3 tháng (14,30). "
      "Vì vậy dự báo chỉ nên dùng tham khảo, kèm khoảng tin cậy."),
+    (("m4", "phan cum", "chu de tieu cuc"),
+     "M4 gom các đánh giá tiếng Việt bị M1 gán tiêu cực thành cụm chủ đề: chuẩn hóa viết tắt, bỏ từ dừng, TF-IDF giảm chiều "
+     "bằng TruncatedSVD rồi KMeans, chọn số cụm theo silhouette (k từ 3 đến 8). Tên chủ đề do người đặt sau khi đọc từ khóa "
+     "và câu mẫu. Silhouette thấp nên chủ đề chỉ mang tính gợi ý; kết quả chung cho 9 nền tảng, chưa tách theo nền tảng."),
     (("phobert", "m1", "mo hinh", "do chinh xac", "macro", "kappa", "nhan cam xuc"),
      "M1 là PhoBERT (vinai/phobert-base-v2) tinh chỉnh trên khoảng 3.000 đánh giá có nhãn, gán 3 nhãn tích cực, trung tính, tiêu cực. "
      "Trên tập vàng do nhóm tự gán (1.144 đánh giá, hai người gán đồng ý với kappa 0,79): macro-F1 của PhoBERT là 0,677, "
@@ -408,8 +427,8 @@ class Responder:
         for keys, text in EXPLAIN:
             if has(q.folded, [k.strip() for k in keys]):
                 return ChatResult(text, "explain")
-        return ChatResult("Tôi giải thích được: Sentiment Index, BHI, lệch pha, cách phát hiện bất thường, mô hình dự báo M3 "
-                          "và độ chính xác của mô hình cảm xúc M1. Bạn muốn hỏi chỉ số nào?", "explain")
+        return ChatResult("Tôi giải thích được: Sentiment Index, BHI, lệch pha, cách phát hiện bất thường, mô hình dự báo M3, "
+                          "mô hình chủ đề M4 và độ chính xác của mô hình cảm xúc M1. Bạn muốn hỏi chỉ số nào?", "explain")
 
     # ---------------------------------------------------------------- tình hình một hoặc nhiều nền tảng
     def _overview(self, q: Query) -> ChatResult:
@@ -635,8 +654,27 @@ class Responder:
                          f"SI báo chí {num((pos - neg) / n * 100)}.")
         return ChatResult("\n".join(lines), "news", data=rows)
 
+    # ---------------------------------------------------------------- chủ đề phàn nàn (M4)
+    def _topics(self, q: Query) -> ChatResult:
+        rows = self.store.topics_m4()
+        if not rows:
+            return ChatResult("Kho chưa có kết quả mô hình chủ đề M4 (cần chạy migration 0013 rồi src/ml/topics/run_m4.py).",
+                              "topics")
+        total = sum(r["review_count"] for r in rows)
+        lines = [f"Người học phàn nàn về các chủ đề sau (mô hình M4 gom {num(total, 0)} đánh giá tiếng Việt bị gán tiêu cực, "
+                 "chung cho 9 nền tảng):"]
+        for r in rows:
+            name = r["topic_name"] or f"Cụm {r['cluster_id']}"
+            words = ", ".join(str(k).replace("_", " ") for k in (r["keywords"] or [])[:4])
+            lines.append(f"- **{name}**: {num(r['review_count'], 0)} đánh giá ({num(100 * r['review_count'] / total)}%)"
+                         + (f"; từ khóa: {words}" if words else ""))
+        if q.platforms:
+            lines.append(f"M4 chưa tách theo nền tảng nên đây là kết quả chung, không riêng {', '.join(q.platforms)}.")
+        lines.append(f"Lưu ý: silhouette {num(float(rows[0]['silhouette_score']), 3)} rất thấp, các chủ đề chỉ mang tính gợi ý.")
+        return ChatResult("\n".join(lines), "topics", data=rows)
+
     # ---------------------------------------------------------------- không hiểu
     def _unknown(self, q: Query) -> ChatResult:
         return ChatResult("Tôi chưa hiểu câu hỏi. Tôi trả lời được về: tình hình một nền tảng, xếp hạng nền tảng, "
-                          "xu hướng theo tháng, dự báo tháng tới, cảnh báo, sự kiện, báo chí và cách tính các chỉ số. "
+                          "xu hướng theo tháng, dự báo tháng tới, cảnh báo, sự kiện, báo chí, chủ đề phàn nàn và cách tính các chỉ số. "
                           "Hãy thử một câu gợi ý bên dưới.", "unknown", suggestions=SUGGESTIONS[:6])

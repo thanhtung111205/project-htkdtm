@@ -21,7 +21,7 @@ from typing import Any, Callable
 import psycopg
 
 from app.services.chatbot import (
-    EXPLAIN, GROUPS, MIN_SAMPLE, ChatResult, Period, Responder, Store, _add_months, fold,
+    EXPLAIN, GROUPS, MIN_SAMPLE, ChatResult, Period, Responder, Store, _add_months, fold, has, parse_period,
 )
 from app.services.llm import LLMChain, LLMUnavailable
 from app.services.text_to_sql import ROW_LIMIT, SCHEMA_DOC, run_readonly, validate_sql
@@ -36,18 +36,24 @@ EXPLAIN_TOPICS = {
     "canh_bao": "canh bao",
     "du_bao_m3": "du bao",
     "mo_hinh_m1": "phobert",
+    "mo_hinh_m4": "m4",
 }
+# Câu hỏi nhắc rõ tháng đang diễn ra thì mới được dùng tháng chưa kết thúc.
+CURRENT_MONTH_KW = ("thang nay", "hien tai", "hom nay", "tuan nay", "dang dien ra")
 
 SYSTEM_PROMPT = """Bạn là trợ lý phân tích của hệ thống EduVision BI: đánh giá của người học về 9 nền tảng học trực tuyến
 (trong nước: ELSA Speak, VUIHOC, HOCMAI, MONKEY; quốc tế: DUOLINGO, Busuu, Khan Academy, Memrise, Quizlet).
-Hôm nay là {today}. Tháng gần nhất đã kết thúc có dữ liệu: {latest_complete}. Tháng có dữ liệu mới nhất: {latest_data}.
+Hôm nay là {today}. Tháng gần nhất đã kết thúc có dữ liệu: {latest_complete}. Tháng có dữ liệu mới nhất: {latest_data}
+(chưa kết thúc, số liệu còn thiếu; chỉ dùng khi người dùng hỏi rõ "tháng này" hoặc đúng tháng đó).
 
 Quy tắc bắt buộc:
 - CHỈ dùng số liệu có trong kết quả công cụ. Không tự tính thêm, không ước lượng, không dùng hiểu biết bên ngoài.
   Nếu cần số mà công cụ không trả về, nói rõ là hệ thống chưa có số liệu đó.
 - Luôn nêu kỳ thời gian và số đánh giá đi kèm. Nền tảng có dưới {min_sample} đánh giá trong kỳ thì ghi "ít mẫu".
 - Tỷ lệ tiêu cực ghi dạng phần trăm (dùng trường negative_rate_pct). Sentiment Index thang -100 đến 100, BHI thang 0 đến 100.
-- Câu hỏi không có kỳ thời gian thì dùng tháng gần nhất đã kết thúc.
+- Câu hỏi không có kỳ thời gian thì dùng tháng gần nhất đã kết thúc; khi đó có thể bỏ trống start_month, end_month.
+- Hỏi người học phàn nàn về chuyện gì, vấn đề hay chủ đề nào nổi cộm: dùng negative_topics. Hỏi về một khía cạnh cụ thể
+  (giá, lỗi kỹ thuật, nội dung học, chăm sóc khách hàng) hoặc so sánh theo nền tảng: dùng aspect_sentiment.
 - Câu hỏi ngoài phạm vi (không về nền tảng học trực tuyến, chỉ số, cảnh báo, dự báo, sự kiện, báo chí): từ chối ngắn gọn.
 - Trả lời tiếng Việt, ngắn gọn, tối đa 6 câu hoặc một danh sách ngắn; được dùng **đậm** cho tên nền tảng.
 - Không nhắc tên công cụ hay tên trường dữ liệu kỹ thuật (như negative_rate_pct). Số thập phân viết dấu phẩy (38,9),
@@ -90,6 +96,9 @@ TOOLS: list[dict[str, Any]] = [
         "Customer Service = chăm sóc khách hàng, Pricing = giá) từ mô hình M2, cho một nền tảng hoặc toàn bộ, trong một kỳ "
         "(mặc định 12 tháng gần nhất). Dùng cho câu hỏi về phàn nàn giá, lỗi, nội dung, hỗ trợ.",
         {"platform": PLATFORM, "start_month": MONTH, "end_month": MONTH}),
+    _fn("negative_topics", "Chủ đề phàn nàn của người học từ mô hình M4 (phân cụm các đánh giá tiếng Việt bị M1 gán tiêu cực): "
+        "tên chủ đề, số đánh giá, tỷ lệ, từ khóa. Kết quả chung cho cả 9 nền tảng, không tách theo nền tảng hay theo tháng.",
+        {}),
     _fn("explain_metric", "Định nghĩa và cách tính một chỉ số hoặc mô hình của hệ thống.",
         {"topic": {"type": "string", "enum": list(EXPLAIN_TOPICS)}}, ["topic"]),
 ]
@@ -152,12 +161,21 @@ def _clean_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 class ToolBox:
     """Thực thi công cụ bằng các truy vấn có tham số của Store. Tham số lạ bị bỏ qua hoặc báo lỗi rõ ràng."""
 
-    def __init__(self, store: Store, latest_complete: date, latest_data: date) -> None:
+    def __init__(self, store: Store, latest_complete: date, latest_data: date, allow_current: bool = False) -> None:
         self.store = store
         self.latest_complete = latest_complete
         self.latest_data = latest_data
+        self.allow_current = allow_current  # người dùng hỏi rõ tháng đang diễn ra
         self.names = store.platform_names()
         self.sql: str | None = None
+        self._moved: str | None = None       # tháng chưa kết thúc đã đổi sang tháng trọn trong lượt gọi hiện tại
+
+    def _complete(self, month: date | None) -> date | None:
+        """LLM hay tự điền tháng đang diễn ra (số liệu thiếu): đổi sang tháng trọn gần nhất nếu người dùng không hỏi rõ."""
+        if month and month > self.latest_complete and not self.allow_current:
+            self._moved = f"{month:%m/%Y}"
+            return self.latest_complete
+        return month
 
     def t_query_warehouse(self, args: dict[str, Any]) -> dict[str, Any]:
         sql = validate_sql(str(args.get("sql") or ""))
@@ -182,7 +200,7 @@ class ToolBox:
         raise ValueError(f"Không có nền tảng '{value}'. Danh sách: {', '.join(self.names)}")
 
     def _period(self, args: dict[str, Any], default_months: int = 1) -> Period:
-        start, end = _parse_month(args.get("start_month")), _parse_month(args.get("end_month"))
+        start, end = self._complete(_parse_month(args.get("start_month"))), self._complete(_parse_month(args.get("end_month")))
         if not end:
             end = self.latest_complete
         if not start:
@@ -196,10 +214,15 @@ class ToolBox:
         handler: Callable[[dict[str, Any]], dict[str, Any]] | None = getattr(self, f"t_{name}", None)
         if handler is None:
             return {"loi": f"Không có công cụ {name}"}
+        self._moved = None
         try:
-            return handler(args)
+            out = handler(args)
         except ValueError as exc:
             return {"loi": str(exc)}
+        if self._moved and isinstance(out, dict):
+            out["ghi_chu_ky"] = (f"Tháng {self._moved} chưa kết thúc nên đã dùng tháng trọn gần nhất "
+                                 f"{self.latest_complete:%m/%Y}.")
+        return out
 
     def t_aspect_sentiment(self, args: dict[str, Any]) -> dict[str, Any]:
         platform = self._platform(args.get("platform"))
@@ -240,7 +263,7 @@ class ToolBox:
         if not platform:
             raise ValueError("Cần tên nền tảng")
         months = max(1, min(int(args.get("months") or 6), 36))
-        until = _parse_month(args.get("until_month")) or self.latest_complete
+        until = self._complete(_parse_month(args.get("until_month"))) or self.latest_complete
         return {"nen_tang": platform, "theo_thang": _clean_rows(self.store.monthly(platform, months, until))}
 
     def t_compare_groups(self, args: dict[str, Any]) -> dict[str, Any]:
@@ -280,6 +303,22 @@ class ToolBox:
         platform = self._platform(args.get("platform"))
         group = args.get("group") if args.get("group") in GROUPS else None
         return {"bao_chi": _clean_rows(self.store.news(platform, group))}
+
+    def t_negative_topics(self, _args: dict[str, Any]) -> dict[str, Any]:
+        rows = self.store.topics_m4()
+        if not rows:
+            return {"loi": "Kho chưa có kết quả M4 (chưa chạy migration 0013 hoặc run_m4.py)."}
+        total = sum(r["review_count"] for r in rows)
+        return {
+            "tong_danh_gia_duoc_gom": total,
+            "so_chu_de": len(rows),
+            "silhouette": round(float(rows[0]["silhouette_score"]), 3),
+            "chu_de": [{"ten": r["topic_name"] or f"Cụm {r['cluster_id']}", "so_danh_gia": r["review_count"],
+                        "ty_le_pct": round(100.0 * r["review_count"] / total, 1),
+                        "tu_khoa": [str(k).replace("_", " ") for k in (r["keywords"] or [])[:6]]} for r in rows],
+            "han_che": "Silhouette thấp nên chủ đề chỉ mang tính gợi ý; cụm 'Tiêu cực chung' gom các câu ngắn, chung chung; "
+                       "kết quả chung cho 9 nền tảng, không tách theo nền tảng.",
+        }
 
     def t_explain_metric(self, args: dict[str, Any]) -> dict[str, Any]:
         key = EXPLAIN_TOPICS.get(str(args.get("topic")), "")
@@ -412,11 +451,19 @@ class ChatAgent:
         if not self.chain.configured:
             return self._tier1(question, "chưa cấu hình khóa LLM")
         latest_complete, latest_data = self.store.month_bounds(self.today)
-        toolbox = ToolBox(self.store, latest_complete, latest_data)
+        folded = fold(question)
+        asked, _ = parse_period(folded, latest_complete, latest_data)
+        allow_current = has(folded, CURRENT_MONTH_KW) or bool(asked and asked.end > latest_complete)
+        toolbox = ToolBox(self.store, latest_complete, latest_data, allow_current=allow_current)
+        current_rule = ""
+        if has(folded, CURRENT_MONTH_KW) and latest_data > latest_complete:
+            current_rule = (f"\nCâu hỏi này hỏi tháng đang diễn ra: dùng start_month và end_month = {latest_data:%Y-%m}, "
+                            f"và nói rõ tháng {latest_data:%m/%Y} chưa kết thúc nên số liệu còn thiếu.")
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM_PROMPT.format(
                 today=f"{self.today:%d/%m/%Y}", latest_complete=f"{latest_complete:%m/%Y}",
-                latest_data=f"{latest_data:%m/%Y}", min_sample=MIN_SAMPLE) + (SQL_RULE if self.allow_sql else "")},
+                latest_data=f"{latest_data:%m/%Y}", min_sample=MIN_SAMPLE)
+                + (SQL_RULE if self.allow_sql else "") + current_rule},
             {"role": "user", "content": question},
         ]
         tools_used: list[str] = []
