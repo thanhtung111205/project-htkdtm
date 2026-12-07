@@ -1,0 +1,72 @@
+table_name: ds_h1_news_vs_learner
+main_dttm_col: month_start
+description: "Đối chiếu chỉ số cảm xúc giữa báo chí và người học (H1/KPI-07)"
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: eduvision
+schema: dw
+sql: |
+  WITH news_month AS (
+      SELECT f.platform_key,
+             dp.platform_name,
+             date_trunc('month', dt.full_date)::date AS month_start,
+             COUNT(*) AS so_bai,
+             ROUND(
+                 100.0 * (
+                     COUNT(*) FILTER (WHERE f.sentiment_label = 'tich_cuc')
+                     - COUNT(*) FILTER (WHERE f.sentiment_label = 'tieu_cuc')
+                 ) / NULLIF(COUNT(*), 0),
+                 2
+             ) AS si_bao_chi
+      FROM dw.fact_news_sentiment f
+      JOIN dw.dim_time dt ON dt.time_key = f.time_key
+      JOIN dw.dim_platform dp ON dp.platform_key = f.platform_key
+      GROUP BY f.platform_key, dp.platform_name, date_trunc('month', dt.full_date)::date
+  ),
+  learner_month AS (
+      SELECT platform_key,
+             month_start,
+             new_review_count AS so_danh_gia,
+             sentiment_index AS si_nguoi_hoc
+      FROM dw.v_platform_month
+      WHERE sentiment_index IS NOT NULL
+  )
+  SELECT n.month_start,
+         n.platform_name,
+         n.so_bai,
+         l.so_danh_gia,
+         n.si_bao_chi,
+         l.si_nguoi_hoc,
+         ROUND(n.si_bao_chi - l.si_nguoi_hoc, 2) AS do_lech_bao_chi_nguoi_hoc
+  FROM news_month n
+  JOIN learner_month l
+    ON l.platform_key = n.platform_key
+   AND l.month_start = n.month_start
+  WHERE n.so_bai >= 3
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: 9a8b7c6d-5e4f-3a2b-1c0d-e9f8a7b6c5d4
+metrics:
+- metric_name: avg_do_lech
+  verbose_name: "Độ lệch SI trung bình"
+  expression: AVG(do_lech_bao_chi_nguoi_hoc)
+columns:
+- column_name: month_start
+  is_dttm: true
+  type: DATE
+- column_name: platform_name
+  type: TEXT
+- column_name: si_bao_chi
+  type: NUMERIC
+- column_name: si_nguoi_hoc
+  type: NUMERIC
+- column_name: do_lech_bao_chi_nguoi_hoc
+  type: NUMERIC
+version: 1.0.0
+database_uuid: b9b4c951-fb60-4dba-9a86-da534c01705e
