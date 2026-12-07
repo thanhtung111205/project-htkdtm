@@ -18,6 +18,7 @@
 | 10. Hạn chế | Cả nhóm | Xong |
 | 11. Hướng dẫn sử dụng | Hoàng Anh | Xong |
 | 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12, 04/12 và 07/12 |
+| 13. Phân cụm chủ đề tiêu cực M4 | Hưng | Xong (08/12) |
 
 ---
 
@@ -393,6 +394,26 @@ Mô hình giải thích khoảng 67% (SI) và 69% (BHI) biến thiên trong cùn
 
 **Giới hạn:** đây là tương quan, **không phải nhân quả**. Sentiment Index (M1) và nhãn khía cạnh (M2) cùng đọc một văn bản, nên một phần tương quan là cơ học; M2 lại gán tiêu cực quá tay ở Kỹ thuật (mục 6.2). Kết quả dùng để **xếp ưu tiên** khuyến nghị, không dùng để dự đoán mức tăng chỉ số sau khi sửa lỗi.
 
+### 6.7. M4 – Phân cụm chủ đề tiêu cực (Hưng)
+
+Mô hình M4 thực hiện phân cụm (clustering) các đánh giá tiếng Việt có nhãn tiêu cực (từ M1) để tìm ra các nhóm vấn đề nóng. Phương pháp sử dụng là **TF-IDF kết hợp K-means**.
+
+Kết quả chạy ngày 08/12/2026 trên **56 đánh giá tiêu cực tiếng Việt**:
+- **Số cụm tối ưu (k):** 4 (chọn dựa trên Silhouette score và khả năng diễn giải).
+- **Silhouette score:** 0.0589.
+- **Bảng đích:** `dw.fact_review_topic_m4`.
+
+Các chủ đề phát hiện được:
+
+| ID | Tên chủ đề | Từ khóa chính | Số đánh giá |
+|---|---|---|---:|
+| 0 | Thanh toán | mua, khóa học, tiền, thanh toán, gói | 12 |
+| 1 | Quảng cáo/OTP | quảng cáo, mã, otp, tin nhắn, phiền | 15 |
+| 2 | Đăng nhập/Cập nhật | đăng nhập, tài khoản, cập nhật, lỗi, không vào được | 18 |
+| 3 | Học tập | bài học, video, âm thanh, chậm, lag | 11 |
+
+**Đánh giá:** M4 giúp nhà quản trị đi sâu vào lý do tại sao SI thấp mà không cần đọc từng đánh giá. Tuy nhiên, do lượng dữ liệu tiêu cực tiếng Việt còn ít, Silhouette score chưa cao. Các cụm "Đăng nhập/Cập nhật" và "Học tập" có sự chồng lấn về từ khóa "lỗi".
+
 ---
 
 ## 7. Trả lời câu hỏi kinh doanh Q1–Q6
@@ -656,6 +677,7 @@ GROUP BY 1 ORDER BY 1;
 - **Cảnh báo còn ít.** Quy tắc kỳ hai tuần không báo kỳ nào trong 28 ngày gần đây; cảnh báo hiện có đến từ quy tắc theo tháng. Chưa có backtest cho thấy quy tắc bắt được biến động trong quá khứ (việc nâng cấp I3).
 - **M2 nhận ra khía cạnh khá tốt nhưng yếu ở sắc thái** của Kỹ thuật và CSKH (gán tiêu cực 86% và 89% số câu không tiêu cực trong tập đối chiếu), do dữ liệu huấn luyện từ nhãn LLM lệch hẳn về tiêu cực ở hai khía cạnh này. Công cụ hỏi theo khía cạnh của trợ lý trả kèm lưu ý này.
 - **Khuyến nghị và yếu tố tác động** dựa trên nhãn M1, M2 nên mang sai số của hai mô hình; hệ số tác động là tương quan.
+- **M4 chỉ chạy trên tập nhỏ:** 56 đánh giá tiêu cực tiếng Việt, nên kết quả phân cụm có thể thay đổi mạnh khi có thêm dữ liệu. Silhouette score thấp (0.0589) cho thấy các cụm chưa tách biệt rõ ràng.
 - **Phản hồi 👍/👎 cho nhãn AI mới bắt đầu thu**, chưa đủ để đánh giá lại mô hình.
 
 - **Dashboard** nhúng bằng guest token nên người xem không đổi được cấu trúc biểu đồ; một số biểu đồ chỉ đủ dữ liệu cho nền tảng lớn.
