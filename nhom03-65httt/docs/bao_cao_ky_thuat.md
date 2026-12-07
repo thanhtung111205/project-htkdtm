@@ -11,13 +11,13 @@
 | 3. Luồng dữ liệu và tự động hóa | Tùng | Xong |
 | 4. ETL | Ngọc Anh (chi tiết), Tùng (tóm tắt) | Xong |
 | 5. Kho dữ liệu và OLAP | Ngọc Anh | Xong |
-| 6. Mô hình AI và thí nghiệm | Tùng (M1, E1), Thái Anh (M2), Ngọc Anh (M3, E4), Hoàng Anh (E3) | Xong |
-| 7. Trả lời Q1–Q6 | Tùng | Q1–Q6 có số; Q2, Q3 đo ngày 04/12 trên kho đầy đủ (xem hạn chế M2 ở mục 6.2) |
+| 6. Mô hình AI và thí nghiệm | Tùng (M1, E1, M4), Thái Anh (M2), Ngọc Anh (M3, E4), Hoàng Anh (E3) | Xong |
+| 7. Trả lời Q1–Q6 | Tùng | Q1–Q6 có số; Q2, Q3 đo ngày 04/12; H2 (M4) đo 07/12 |
 | 8. Khuyến nghị hành động | Tùng và Hưng (G15) | Xong: khuyến nghị tự sinh vào `dw.fact_recommendation` |
 | 9. Kiểm tra khả thi dữ liệu | Tùng | Xong |
 | 10. Hạn chế | Cả nhóm | Xong |
 | 11. Hướng dẫn sử dụng | Hoàng Anh | Xong |
-| 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12 và 04/12 |
+| 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12, 04/12 và 07/12 |
 
 ---
 
