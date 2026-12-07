@@ -11,14 +11,13 @@
 | 3. Luồng dữ liệu và tự động hóa | Tùng | Xong |
 | 4. ETL | Ngọc Anh (chi tiết), Tùng (tóm tắt) | Xong |
 | 5. Kho dữ liệu và OLAP | Ngọc Anh | Xong |
-| 6. Mô hình AI và thí nghiệm | Tùng (M1, E1), Hưng (M4), Thái Anh (M2), Ngọc Anh (M3, E4), Hoàng Anh (E3) | Xong |
-| 7. Trả lời Q1–Q6 | Tùng | Q1–Q6 có số; Q2, Q3 đo ngày 04/12; H2 (M4) đo 07/12 |
+| 6. Mô hình AI và thí nghiệm | Tùng (M1, E1), Hưng (M4, KPI-07), Thái Anh (M2), Ngọc Anh (M3, E4), Hoàng Anh (E3) | Xong; M4 và KPI-07 đo ngày 07/12 trên kho đầy đủ |
+| 7. Trả lời Q1–Q6 | Tùng | Q1–Q6 có số; Q2, Q3 đo ngày 04/12 trên kho đầy đủ (xem hạn chế M2 ở mục 6.2) |
 | 8. Khuyến nghị hành động | Tùng và Hưng (G15) | Xong: khuyến nghị tự sinh vào `dw.fact_recommendation` |
 | 9. Kiểm tra khả thi dữ liệu | Tùng | Xong |
 | 10. Hạn chế | Cả nhóm | Xong |
 | 11. Hướng dẫn sử dụng | Hoàng Anh | Xong |
-| 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12, 04/12 và 07/12 |
-| 13. Phân cụm chủ đề tiêu cực M4 | Hưng | Xong (08/12) |
+| 12. Chỉ tiêu định lượng | Tùng | Đo ngày 01/12 và 04/12 |
 
 ---
 
@@ -396,50 +395,66 @@ Mô hình giải thích khoảng 67% (SI) và 69% (BHI) biến thiên trong cùn
 
 ### 6.7. M4 – Phân cụm chủ đề tiêu cực (Hưng)
 
-Mô hình M4 thực hiện phân cụm (clustering) các đánh giá tiếng Việt có nhãn tiêu cực (từ M1) để tìm ra các nhóm vấn đề nóng. Phương pháp sử dụng là **TF-IDF kết hợp K-means**.
+M4 gom các đánh giá tiếng Việt bị M1 gán **tiêu cực** thành cụm chủ đề, để biết người học phàn nàn về chuyện gì. Mã nguồn: `src/ml/topics/m4_topics.py` (thuật toán) và `src/ml/topics/run_m4.py` (đọc kho, ghi kết quả); kết quả nằm ở bảng `dw.fact_review_topic_m4` (migration 0013), mỗi dòng một cụm.
 
-**Thông số kỹ thuật:**
-- Tiền xử lý: chuẩn hóa viết tắt, bỏ từ dừng, dấu câu, loại bỏ đánh giá dưới 4 token.
-- Vector hóa: TF-IDF, giảm chiều bằng TruncatedSVD xuống 100 chiều.
-- Thuật toán: KMeans với $k \in [3, 8]$, random seed 42.
-- Lựa chọn: Pipeline TF-IDF + KMeans với $k=4$ (Silhouette score 0.0589).
+**Phương pháp.**
+- Đầu vào: đánh giá có nhãn M1 `tieu_cuc`, `lang_guess = 'vi'`, không bị cờ chất lượng, không trùng gần.
+- Tiền xử lý: chuẩn hóa viết tắt (ko → không, đc → được...), tách từ, bỏ từ dừng và dấu câu nhưng giữ các từ mang nghĩa phàn nàn (không, chưa, lỗi, bị, mất, trừ); bỏ đánh giá dưới 4 token.
+- So sánh hai pipeline: TF-IDF thuần và TF-IDF giảm chiều bằng TruncatedSVD (100 chiều); mỗi pipeline chạy KMeans với k = 3..8, seed 42, chấm silhouette trên mẫu 5.000 đánh giá.
+- Trong mỗi pipeline chọn k có silhouette cao nhất (bằng điểm thì ưu tiên k gần 5). Giữa hai pipeline: nếu silhouette chênh dưới 0,01 thì chọn TF-IDF thuần cho dễ diễn giải; nếu không thì chọn pipeline điểm cao hơn, trừ khi từ khóa và câu mẫu của nó kém đầy đủ hơn.
+- Tên cụm do người đặt sau khi đọc từ khóa và câu mẫu.
 
-**Kết quả chạy thực tế (08/12/2026):**
-- Tổng đánh giá tiêu cực tiếng Việt: 65.
-- Số đánh giá sau lọc (đủ độ dài): 56.
-- Silhouette score cho các giá trị k: $k=3: 0.051, k=4: 0.059, k=5: 0.054$.
-- Bảng đích: `dw.fact_review_topic_m4`.
+**Kết quả trên kho đầy đủ (chạy ngày 07/12/2026):** 9.417 đánh giá đầu vào; 6.747 được gom; 2.667 quá ngắn; 3 không còn từ nào sau tiền xử lý.
 
-**Các chủ đề phát hiện được:**
-| ID | Tên chủ đề | Từ khóa chính | Số đánh giá |
-|---|---|---|---:|
-| 0 | Thanh toán | tải, mua, tiền, kiểm tra, nạp | 15 |
-| 1 | Quảng cáo/OTP | quảng cáo, gửi, mã, otp, google | 16 |
-| 2 | Đăng nhập/Cập nhật | đăng nhập, cập nhật, lỗi, lag, xóa | 11 |
-| 3 | Học tập | học, vựng, nhớ, quizlet, dễ | 14 |
+| Pipeline | k=3 | k=4 | k=5 | k=6 | k=7 | k=8 |
+|---|---:|---:|---:|---:|---:|---:|
+| TF-IDF (9.788 chiều) | 0,0065 | 0,0076 | 0,0087 | 0,0108 | 0,0102 | 0,0120 |
+| TF-IDF + SVD (100 chiều) | 0,0250 | 0,0300 | 0,0422 | 0,0452 | 0,0522 | **0,0556** |
 
-**Hạn chế:** Silhouette score thấp (0.0589) do đặc thù câu đánh giá ngắn, nhiều từ lóng và viết tắt. Các cụm chỉ mang tính gợi ý chủ đề nổi cộm.
+Chọn TF-IDF + SVD, k = 8 (silhouette 0,0556).
 
-**Cách tái tạo M4:**
-Do bảng M4 chỉ có dữ liệu sau khi chạy máy local, thực hiện lệnh sau:
+| Cụm | Tên chủ đề | Từ khóa chính | Số đánh giá | Tỷ lệ |
+|---:|---|---|---:|---:|
+| 6 | Tiêu cực chung | không, được, bị, mất, tệ, tải, mua, xóa | 3.307 | 49,0% |
+| 3 | Học không hiệu quả, bỏ học | học, không học, học được, tiếng, bỏ học | 1.210 | 17,9% |
+| 1 | Không đăng nhập, không dùng được | không được, đăng nhập, tải, mãi không | 665 | 9,9% |
+| 7 | Lỗi ứng dụng | lỗi, bị lỗi, sửa, báo lỗi | 429 | 6,4% |
+| 0 | Chấm sai phát âm, đáp án | sai, đọc sai, nghe, câu, đáp án, phát âm | 351 | 5,2% |
+| 4 | Bắt trả phí, đóng tiền | bắt, đóng tiền, bắt mua, bắt đăng nhập | 301 | 4,5% |
+| 5 | Tự động trừ tiền, gia hạn gói | trừ tiền, tự động, gia hạn, gói, hoàn | 295 | 4,4% |
+| 2 | Quảng cáo xen ngang video | quảng cáo, duolingo, xem, video | 189 | 2,8% |
+
+Cụm 2 phần lớn là bình luận YouTube than gặp quảng cáo của ứng dụng khi xem video, không phải phàn nàn về bản thân ứng dụng. Kết quả hiện trên dashboard **Phân tích khía cạnh (ABSA)** dạng treemap.
+
+**Hạn chế.** Silhouette rất thấp (0,0556): các cụm chồng lấn nhiều, nên chủ đề chỉ mang tính gợi ý, không phải phân loại chính xác. Gần một nửa đánh giá rơi vào cụm "tiêu cực chung" do câu ngắn, nhiều viết tắt và từ lóng; 28% đánh giá quá ngắn nên không gom được. Đầu vào phụ thuộc nhãn M1, nên sai số của M1 truyền sang M4.
+
+**Tái tạo.** M4 chạy trên máy (không nằm trong container `etl-runner`), sau `alembic upgrade head`. Chạy thử không ghi bằng `--dry-run`, đọc từ khóa và câu mẫu rồi đặt tên:
 ```bash
-python -X utf8 src/ml/topics/run_m4.py --topic-name 0="Thanh toán" --topic-name 1="Quảng cáo/OTP" --topic-name 2="Đăng nhập/Cập nhật" --topic-name 3="Học tập"
+python -X utf8 src/ml/topics/run_m4.py --topic-name "0=Chấm sai phát âm, đáp án" --topic-name "1=Không đăng nhập, không dùng được" --topic-name "2=Quảng cáo xen ngang video" --topic-name "3=Học không hiệu quả, bỏ học" --topic-name "4=Bắt trả phí, đóng tiền" --topic-name "5=Tự động trừ tiền, gia hạn gói" --topic-name "6=Tiêu cực chung" --topic-name "7=Lỗi ứng dụng"
 ```
+Mã cụm có thể đổi khi dữ liệu đổi, nên phải đọc lại kết quả `--dry-run` trước khi gán tên.
 
 ### 6.8. KPI-07 – Độ lệch cảm xúc báo chí và người học (Hưng)
 
-KPI này so sánh thái độ của báo chí chính thống với trải nghiệm thực tế của người học qua Sentiment Index (SI).
+KPI-07 đặt cạnh nhau thái độ của báo chí và cảm nhận của người học về cùng một nền tảng trong cùng tháng. Câu SQL: `src/bi/superset/queries/kpi_07_lech_bao_chi_nguoi_hoc.sql`; kiểm thử trên dữ liệu giả: `src/bi/tests/test_h1_news_vs_learner.py`.
 
-- **Công thức:** `do_lech = si_bao_chi - si_nguoi_hoc`.
-- **SI Báo chí:** $(TichCuc - TieuCuc) / Tong \times 100$ (tính trên tiêu đề bài báo).
-- **SI Người học:** Lấy từ `dw.v_platform_month`.
-- **Ngưỡng hiển thị:** Chỉ tính các cặp (Nền tảng, Tháng) có từ **3 bài báo trở lên**.
+- **SI báo chí** = (số bài tích cực − số bài tiêu cực) / tổng số bài × 100, tính từ `dw.fact_news_sentiment` (nhãn chấm trên tiêu đề bài báo).
+- **SI người học** = `sentiment_index` trong `dw.v_platform_month`.
+- **Độ lệch** = SI báo chí − SI người học. Dương: báo chí lạc quan hơn người học; âm: báo chí bi quan hơn.
+- Chỉ giữ cặp nền tảng × tháng có **từ 3 bài báo** và có SI người học; không thay dữ liệu thiếu bằng 0.
 
-**Số liệu thống kê (SQL):**
-- Số cặp nền tảng x tháng có đủ dữ liệu: 15 cặp.
-- Ví dụ độ lệch mạnh: DUOLINGO (tháng 01/2024) lệch 23.33 điểm (báo chí tích cực hơn).
+**Kết quả (đo ngày 07/12/2026):** 15 cặp đủ điều kiện, từ 08/2021 đến 11/2026: DUOLINGO 10 cặp, VUIHOC 3, ELSA Speak 2. 8 cặp lệch dương, 7 cặp lệch âm. Độ lệch lớn nhất:
 
-**Hạn chế:** Cỡ mẫu báo chí còn nhỏ, phần lớn tập trung vào Duolingo. Nhãn cảm xúc báo chí chỉ chấm trên tiêu đề nên có thể chưa phản ánh hết nội dung bài viết. Chỉ số này dùng để quan sát tương quan, không khẳng định nhân quả.
+| Tháng | Nền tảng | Số bài | Số đánh giá | SI báo chí | SI người học | Độ lệch |
+|---|---|---:|---:|---:|---:|---:|
+| 02/2025 | DUOLINGO | 8 | 84 | −62,50 | −1,19 | −61,31 |
+| 09/2023 | ELSA Speak | 3 | 176 | 0,00 | 57,39 | −57,39 |
+| 07/2023 | VUIHOC | 3 | 9 | 33,33 | −22,22 | +55,55 |
+| 01/2026 | DUOLINGO | 3 | 542 | 33,33 | −16,24 | +49,57 |
+
+Hai dạng biểu đồ (cột theo tháng và bảng đối chiếu) nằm trên dashboard **Sự kiện và Biến động**, ghi rõ là phân tích khám phá.
+
+**Hạn chế.** Cỡ mẫu báo chí rất nhỏ (3–8 bài mỗi cặp), phần lớn là DUOLINGO; nhãn chấm trên tiêu đề nên có thể không phản ánh nội dung bài; một số tháng người học có rất ít đánh giá (VUIHOC 07/2023 chỉ 9). Đây là quan sát tương quan, không kết luận báo chí ảnh hưởng tới người học hay ngược lại.
 
 ---
 
@@ -704,7 +719,8 @@ GROUP BY 1 ORDER BY 1;
 - **Cảnh báo còn ít.** Quy tắc kỳ hai tuần không báo kỳ nào trong 28 ngày gần đây; cảnh báo hiện có đến từ quy tắc theo tháng. Chưa có backtest cho thấy quy tắc bắt được biến động trong quá khứ (việc nâng cấp I3).
 - **M2 nhận ra khía cạnh khá tốt nhưng yếu ở sắc thái** của Kỹ thuật và CSKH (gán tiêu cực 86% và 89% số câu không tiêu cực trong tập đối chiếu), do dữ liệu huấn luyện từ nhãn LLM lệch hẳn về tiêu cực ở hai khía cạnh này. Công cụ hỏi theo khía cạnh của trợ lý trả kèm lưu ý này.
 - **Khuyến nghị và yếu tố tác động** dựa trên nhãn M1, M2 nên mang sai số của hai mô hình; hệ số tác động là tương quan.
-- **M4 chỉ chạy trên tập nhỏ:** 56 đánh giá tiêu cực tiếng Việt, nên kết quả phân cụm có thể thay đổi mạnh khi có thêm dữ liệu. Silhouette score thấp (0.0589) cho thấy các cụm chưa tách biệt rõ ràng.
+- **M4 chỉ gợi ý chủ đề:** silhouette 0,0556, gần một nửa đánh giá rơi vào cụm tiêu cực chung và 28% đánh giá quá ngắn để gom; mã cụm có thể đổi khi dữ liệu đổi (mục 6.7).
+- **KPI-07 có cỡ mẫu nhỏ:** chỉ 15 cặp nền tảng × tháng có từ 3 bài báo, phần lớn là DUOLINGO (mục 6.8).
 - **Phản hồi 👍/👎 cho nhãn AI mới bắt đầu thu**, chưa đủ để đánh giá lại mô hình.
 
 - **Dashboard** nhúng bằng guest token nên người xem không đổi được cấu trúc biểu đồ; một số biểu đồ chỉ đủ dữ liệu cho nền tảng lớn.
