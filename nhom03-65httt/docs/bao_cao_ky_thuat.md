@@ -11,7 +11,7 @@
 | 3. Luồng dữ liệu và tự động hóa | Tùng | Xong |
 | 4. ETL | Ngọc Anh (chi tiết), Tùng (tóm tắt) | Xong |
 | 5. Kho dữ liệu và OLAP | Ngọc Anh | Xong |
-| 6. Mô hình AI và thí nghiệm | Tùng (M1, E1, M4), Thái Anh (M2), Ngọc Anh (M3, E4), Hoàng Anh (E3) | Xong |
+| 6. Mô hình AI và thí nghiệm | Tùng (M1, E1), Hưng (M4), Thái Anh (M2), Ngọc Anh (M3, E4), Hoàng Anh (E3) | Xong |
 | 7. Trả lời Q1–Q6 | Tùng | Q1–Q6 có số; Q2, Q3 đo ngày 04/12; H2 (M4) đo 07/12 |
 | 8. Khuyến nghị hành động | Tùng và Hưng (G15) | Xong: khuyến nghị tự sinh vào `dw.fact_recommendation` |
 | 9. Kiểm tra khả thi dữ liệu | Tùng | Xong |
@@ -134,7 +134,7 @@ flowchart LR
 | Dịch vụ Compose | Profile | Cổng (chỉ 127.0.0.1) | Vai trò |
 |---|---|---|---|
 | `postgres` | mặc định | 5432 | Kho dữ liệu: các schema `raw`, `clean`, `dw` |
-| `migrate` | mặc định | – | Alembic: dựng và nâng cấp lược đồ (hiện ở revision 0012) |
+| `migrate` | mặc định | – | Alembic: dựng và nâng cấp lược đồ (hiện ở revision 0013) |
 | `api` | mặc định | 8000 | FastAPI: xác thực JWT, M1, đánh giá, dự báo, bất thường, chatbot |
 | `superset` | `bi` | 8088 | Dashboard, dùng vai trò chỉ đọc `superset_ro`, chỉ thấy schema `dw` |
 | `etl-runner` | `automation` | không mở ra ngoài | Bọc `run_pipeline.py` sau điểm cuối HTTP có khóa để n8n gọi |
@@ -398,21 +398,48 @@ Mô hình giải thích khoảng 67% (SI) và 69% (BHI) biến thiên trong cùn
 
 Mô hình M4 thực hiện phân cụm (clustering) các đánh giá tiếng Việt có nhãn tiêu cực (từ M1) để tìm ra các nhóm vấn đề nóng. Phương pháp sử dụng là **TF-IDF kết hợp K-means**.
 
-Kết quả chạy ngày 08/12/2026 trên **56 đánh giá tiêu cực tiếng Việt**:
-- **Số cụm tối ưu (k):** 4 (chọn dựa trên Silhouette score và khả năng diễn giải).
-- **Silhouette score:** 0.0589.
-- **Bảng đích:** `dw.fact_review_topic_m4`.
+**Thông số kỹ thuật:**
+- Tiền xử lý: chuẩn hóa viết tắt, bỏ từ dừng, dấu câu, loại bỏ đánh giá dưới 4 token.
+- Vector hóa: TF-IDF, giảm chiều bằng TruncatedSVD xuống 100 chiều.
+- Thuật toán: KMeans với $k \in [3, 8]$, random seed 42.
+- Lựa chọn: Pipeline TF-IDF + KMeans với $k=4$ (Silhouette score 0.0589).
 
-Các chủ đề phát hiện được:
+**Kết quả chạy thực tế (08/12/2026):**
+- Tổng đánh giá tiêu cực tiếng Việt: 65.
+- Số đánh giá sau lọc (đủ độ dài): 56.
+- Silhouette score cho các giá trị k: $k=3: 0.051, k=4: 0.059, k=5: 0.054$.
+- Bảng đích: `dw.fact_review_topic_m4`.
 
+**Các chủ đề phát hiện được:**
 | ID | Tên chủ đề | Từ khóa chính | Số đánh giá |
 |---|---|---|---:|
-| 0 | Thanh toán | mua, khóa học, tiền, thanh toán, gói | 12 |
-| 1 | Quảng cáo/OTP | quảng cáo, mã, otp, tin nhắn, phiền | 15 |
-| 2 | Đăng nhập/Cập nhật | đăng nhập, tài khoản, cập nhật, lỗi, không vào được | 18 |
-| 3 | Học tập | bài học, video, âm thanh, chậm, lag | 11 |
+| 0 | Thanh toán | tải, mua, tiền, kiểm tra, nạp | 15 |
+| 1 | Quảng cáo/OTP | quảng cáo, gửi, mã, otp, google | 16 |
+| 2 | Đăng nhập/Cập nhật | đăng nhập, cập nhật, lỗi, lag, xóa | 11 |
+| 3 | Học tập | học, vựng, nhớ, quizlet, dễ | 14 |
 
-**Đánh giá:** M4 giúp nhà quản trị đi sâu vào lý do tại sao SI thấp mà không cần đọc từng đánh giá. Tuy nhiên, do lượng dữ liệu tiêu cực tiếng Việt còn ít, Silhouette score chưa cao. Các cụm "Đăng nhập/Cập nhật" và "Học tập" có sự chồng lấn về từ khóa "lỗi".
+**Hạn chế:** Silhouette score thấp (0.0589) do đặc thù câu đánh giá ngắn, nhiều từ lóng và viết tắt. Các cụm chỉ mang tính gợi ý chủ đề nổi cộm.
+
+**Cách tái tạo M4:**
+Do bảng M4 chỉ có dữ liệu sau khi chạy máy local, thực hiện lệnh sau:
+```bash
+python -X utf8 src/ml/topics/run_m4.py --topic-name 0="Thanh toán" --topic-name 1="Quảng cáo/OTP" --topic-name 2="Đăng nhập/Cập nhật" --topic-name 3="Học tập"
+```
+
+### 6.8. KPI-07 – Độ lệch cảm xúc báo chí và người học (Hưng)
+
+KPI này so sánh thái độ của báo chí chính thống với trải nghiệm thực tế của người học qua Sentiment Index (SI).
+
+- **Công thức:** `do_lech = si_bao_chi - si_nguoi_hoc`.
+- **SI Báo chí:** $(TichCuc - TieuCuc) / Tong \times 100$ (tính trên tiêu đề bài báo).
+- **SI Người học:** Lấy từ `dw.v_platform_month`.
+- **Ngưỡng hiển thị:** Chỉ tính các cặp (Nền tảng, Tháng) có từ **3 bài báo trở lên**.
+
+**Số liệu thống kê (SQL):**
+- Số cặp nền tảng x tháng có đủ dữ liệu: 15 cặp.
+- Ví dụ độ lệch mạnh: DUOLINGO (tháng 01/2024) lệch 23.33 điểm (báo chí tích cực hơn).
+
+**Hạn chế:** Cỡ mẫu báo chí còn nhỏ, phần lớn tập trung vào Duolingo. Nhãn cảm xúc báo chí chỉ chấm trên tiêu đề nên có thể chưa phản ánh hết nội dung bài viết. Chỉ số này dùng để quan sát tương quan, không khẳng định nhân quả.
 
 ---
 
