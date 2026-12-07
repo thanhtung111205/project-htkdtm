@@ -58,6 +58,7 @@ position:
     - ROW-note
     - ROW-kc-1
     - ROW-kc-2
+    - ROW-m4-topics
     id: GRID_ID
     parents:
     - ROOT_ID
@@ -109,6 +110,31 @@ position:
     - ROOT_ID
     - GRID_ID
     type: ROW
+  ROW-m4-topics:
+    children:
+    - ROW-m4-topics-CHART-56
+    id: ROW-m4-topics
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  ROW-m4-topics-CHART-56:
+    children: []
+    id: ROW-m4-topics-CHART-56
+    meta:
+      chartId: 56
+      height: 60
+      sliceName: "Ch\u1EE7 \u0111\u1EC1 \u0111\xE1nh gi\xE1 ti\xEAu c\u1EF1c (M4:\
+        \ TF-IDF + KMeans)"
+      uuid: db2eb049-b9a8-4724-8b0b-61156f23bc56
+      width: 12
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-m4-topics
+    type: CHART
   ROW-note:
     children:
     - MARKDOWN-kc
@@ -120,7 +146,31 @@ position:
     - GRID_ID
     type: ROW
 metadata:
-  chart_configuration: {}
+  chart_configuration:
+    '53':
+      id: 53
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 52
+        - 54
+        - 56
+    '54':
+      id: 54
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 52
+        - 53
+        - 56
+    '56':
+      id: 56
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 52
+        - 53
+        - 54
   global_chart_configuration:
     scope:
       rootPath:
@@ -130,14 +180,48 @@ metadata:
     - 52
     - 53
     - 54
-  map_label_colors: {}
+    - 56
+  map_label_colors:
+    "S\u1ED1 \u0111\xE1nh gi\xE1": '#1FA8C9'
+    "Ti\xEAu c\u1EF1c chung": '#454E7C'
+    "H\u1ECDc kh\xF4ng hi\u1EC7u qu\u1EA3, b\u1ECF h\u1ECDc": '#5AC189'
+    "Kh\xF4ng \u0111\u0103ng nh\u1EADp, kh\xF4ng d\xF9ng \u0111\u01B0\u1EE3c": '#FF7F44'
+    "L\u1ED7i \u1EE9ng d\u1EE5ng": '#666666'
+    "Ch\u1EA5m sai ph\xE1t \xE2m, \u0111\xE1p \xE1n": '#E04355'
+    "B\u1EAFt tr\u1EA3 ph\xED, \u0111\xF3ng ti\u1EC1n": '#FCC700'
+    "T\u1EF1 \u0111\u1ED9ng tr\u1EEB ti\u1EC1n, gia h\u1EA1n g\xF3i": '#A868B7'
+    "Qu\u1EA3ng c\xE1o xen ngang video": '#3CCCCB'
+    Customer Service: '#1FA8C9'
+    Technical: '#454E7C'
+    Pricing: '#5AC189'
+    Academic: '#FF7F44'
   timed_refresh_immune_slices: []
   expanded_slices: {}
   refresh_frequency: 0
   color_scheme: supersetColors
   label_colors: {}
   shared_label_colors: []
-  color_scheme_domain: []
+  color_scheme_domain:
+  - '#1FA8C9'
+  - '#454E7C'
+  - '#5AC189'
+  - '#FF7F44'
+  - '#666666'
+  - '#E04355'
+  - '#FCC700'
+  - '#A868B7'
+  - '#3CCCCB'
+  - '#A38F79'
+  - '#8FD3E4'
+  - '#A1A6BD'
+  - '#ACE1C4'
+  - '#FEC0A1'
+  - '#B2B2B2'
+  - '#EFA1AA'
+  - '#FDE380'
+  - '#D3B3DA'
+  - '#9EE5E5'
+  - '#D1C6BC'
   cross_filters_enabled: true
   native_filter_configuration:
   - id: NATIVE_FILTER-TIME-1
@@ -157,7 +241,8 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded: []
+      excluded:
+      - 56
     type: NATIVE_FILTER
     description: ''
     chartsInScope:
@@ -186,7 +271,8 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded: []
+      excluded:
+      - 56
     type: NATIVE_FILTER
     description: ''
     chartsInScope:
@@ -215,7 +301,8 @@ metadata:
     scope:
       rootPath:
       - ROOT_ID
-      excluded: []
+      excluded:
+      - 56
     type: NATIVE_FILTER
     description: ''
     chartsInScope:

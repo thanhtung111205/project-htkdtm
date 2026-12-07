@@ -1,0 +1,103 @@
+slice_name: "\u0110\u1ED9 l\u1EC7ch SI b\xE1o ch\xED so v\u1EDBi ng\u01B0\u1EDDi h\u1ECD\
+  c theo th\xE1ng (KPI-07, kh\xE1m ph\xE1)"
+description: "Ch\u1EC9 c\xE1c c\u1EB7p n\u1EC1n t\u1EA3ng \xD7 th\xE1ng c\xF3 t\u1EEB\
+  \ 3 b\xE0i b\xE1o v\xE0 c\xF3 Sentiment Index ng\u01B0\u1EDDi h\u1ECDc. C\u1EE1\
+  \ m\u1EABu nh\u1ECF, ch\u1EC9 l\xE0 t\u01B0\u01A1ng quan."
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_bar
+params:
+  datasource: 22__table
+  viz_type: echarts_timeseries_bar
+  slice_id: 57
+  x_axis: month_start
+  time_grain_sqla: P1M
+  x_axis_sort_asc: true
+  x_axis_sort_series: name
+  x_axis_sort_series_ascending: true
+  metrics:
+  - aggregate: MAX
+    column:
+      column_name: do_lech_bao_chi_nguoi_hoc
+    expressionType: SIMPLE
+    label: "\u0110\u1ED9 l\u1EC7ch SI (b\xE1o ch\xED \u2212 ng\u01B0\u1EDDi h\u1ECD\
+      c)"
+  groupby:
+  - platform_name
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: month_start
+  row_limit: 10000
+  truncate_metric: true
+  show_empty_columns: true
+  comparison_type: values
+  annotation_layers: []
+  forecastPeriods: 10
+  forecastInterval: 0.8
+  orientation: vertical
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: sum
+  color_scheme: supersetColors
+  only_total: true
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: '%m/%Y'
+  y_axis_format: SMART_NUMBER
+  truncateXAxis: true
+  y_axis_bounds:
+  - null
+  - null
+  rich_tooltip: true
+  showTooltipTotal: true
+  showTooltipPercentage: true
+  tooltipTimeFormat: '%m/%Y'
+  extra_form_data: {}
+  dashboards:
+  - 3
+query_context: "{\"datasource\":{\"id\":22,\"type\":\"table\"},\"force\":false,\"\
+  queries\":[{\"filters\":[{\"col\":\"month_start\",\"op\":\"TEMPORAL_RANGE\",\"val\"\
+  :\"No filter\"}],\"extras\":{\"time_grain_sqla\":\"P1M\",\"having\":\"\",\"where\"\
+  :\"\"},\"applied_time_extras\":{},\"columns\":[{\"timeGrain\":\"P1M\",\"columnType\"\
+  :\"BASE_AXIS\",\"sqlExpression\":\"month_start\",\"label\":\"month_start\",\"expressionType\"\
+  :\"SQL\"},\"platform_name\"],\"metrics\":[{\"aggregate\":\"MAX\",\"column\":{\"\
+  column_name\":\"do_lech_bao_chi_nguoi_hoc\"},\"expressionType\":\"SIMPLE\",\"label\"\
+  :\"\u0110\u1ED9 l\u1EC7ch SI (b\xE1o ch\xED \u2212 ng\u01B0\u1EDDi h\u1ECDc)\"}],\"\
+  orderby\":[[{\"aggregate\":\"MAX\",\"column\":{\"column_name\":\"do_lech_bao_chi_nguoi_hoc\"\
+  },\"expressionType\":\"SIMPLE\",\"label\":\"\u0110\u1ED9 l\u1EC7ch SI (b\xE1o ch\xED\
+  \ \u2212 ng\u01B0\u1EDDi h\u1ECDc)\"},false]],\"annotation_layers\":[],\"row_limit\"\
+  :10000,\"series_columns\":[\"platform_name\"],\"series_limit\":0,\"order_desc\"\
+  :true,\"url_params\":{},\"custom_params\":{},\"custom_form_data\":{},\"time_offsets\"\
+  :[],\"post_processing\":[{\"operation\":\"pivot\",\"options\":{\"index\":[\"month_start\"\
+  ],\"columns\":[\"platform_name\"],\"aggregates\":{\"\u0110\u1ED9 l\u1EC7ch SI (b\xE1\
+  o ch\xED \u2212 ng\u01B0\u1EDDi h\u1ECDc)\":{\"operator\":\"mean\"}},\"drop_missing_columns\"\
+  :false}},{\"operation\":\"rename\",\"options\":{\"columns\":{\"\u0110\u1ED9 l\u1EC7\
+  ch SI (b\xE1o ch\xED \u2212 ng\u01B0\u1EDDi h\u1ECDc)\":null},\"level\":0,\"inplace\"\
+  :true}},{\"operation\":\"flatten\"}]}],\"form_data\":{\"datasource\":\"22__table\"\
+  ,\"viz_type\":\"echarts_timeseries_bar\",\"slice_id\":57,\"x_axis\":\"month_start\"\
+  ,\"time_grain_sqla\":\"P1M\",\"x_axis_sort_asc\":true,\"x_axis_sort_series\":\"\
+  name\",\"x_axis_sort_series_ascending\":true,\"metrics\":[{\"aggregate\":\"MAX\"\
+  ,\"column\":{\"column_name\":\"do_lech_bao_chi_nguoi_hoc\"},\"expressionType\":\"\
+  SIMPLE\",\"label\":\"\u0110\u1ED9 l\u1EC7ch SI (b\xE1o ch\xED \u2212 ng\u01B0\u1EDD\
+  i h\u1ECDc)\"}],\"groupby\":[\"platform_name\"],\"adhoc_filters\":[{\"clause\":\"\
+  WHERE\",\"comparator\":\"No filter\",\"expressionType\":\"SIMPLE\",\"operator\"\
+  :\"TEMPORAL_RANGE\",\"subject\":\"month_start\"}],\"row_limit\":10000,\"truncate_metric\"\
+  :true,\"show_empty_columns\":true,\"comparison_type\":\"values\",\"annotation_layers\"\
+  :[],\"forecastPeriods\":10,\"forecastInterval\":0.8,\"orientation\":\"vertical\"\
+  ,\"x_axis_title_margin\":15,\"y_axis_title_margin\":15,\"y_axis_title_position\"\
+  :\"Left\",\"sort_series_type\":\"sum\",\"color_scheme\":\"supersetColors\",\"only_total\"\
+  :true,\"show_legend\":true,\"legendType\":\"scroll\",\"legendOrientation\":\"top\"\
+  ,\"x_axis_time_format\":\"%m/%Y\",\"y_axis_format\":\"SMART_NUMBER\",\"truncateXAxis\"\
+  :true,\"y_axis_bounds\":[null,null],\"rich_tooltip\":true,\"showTooltipTotal\":true,\"\
+  showTooltipPercentage\":true,\"tooltipTimeFormat\":\"%m/%Y\",\"extra_form_data\"\
+  :{},\"dashboards\":[3],\"force\":false,\"result_format\":\"json\",\"result_type\"\
+  :\"full\"},\"result_format\":\"json\",\"result_type\":\"full\"}"
+cache_timeout: null
+uuid: f36310e7-e8f4-42dc-972c-510f109d08bb
+version: 1.0.0
+dataset_uuid: d91ccd13-a0bb-4898-80a9-7b1188608441

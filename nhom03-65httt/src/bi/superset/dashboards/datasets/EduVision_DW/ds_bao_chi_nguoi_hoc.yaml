@@ -1,0 +1,135 @@
+table_name: ds_bao_chi_nguoi_hoc
+main_dttm_col: month_start
+description: null
+default_endpoint: null
+offset: 0
+cache_timeout: null
+catalog: eduvision
+schema: dw
+sql: "-- KPI-07: \u0110\u1ED9 l\u1EC7ch c\u1EA3m x\xFAc b\xE1o ch\xED v\xE0 ng\u01B0\
+  \u1EDDi h\u1ECDc theo n\u1EC1n t\u1EA3ng-th\xE1ng\n-- SI_bao_chi = (tich_cuc - tieu_cuc)\
+  \ / tong * 100\n-- SI_nguoi_hoc = sentiment_index trong dw.v_platform_month\n--\
+  \ Ch\u1EC9 tr\u1EA3 c\u1EB7p n\u1EC1n t\u1EA3ng-th\xE1ng c\xF3 \u0111\u1EE7 c\u1EA3\
+  \ hai ph\xEDa; kh\xF4ng thay d\u1EEF li\u1EC7u thi\u1EBFu b\u1EB1ng 0.\n\nWITH news_month\
+  \ AS (\n    SELECT f.platform_key,\n           dp.platform_name,\n           date_trunc('month',\
+  \ dt.full_date)::date AS month_start,\n           COUNT(*) AS so_bai,\n        \
+  \   ROUND(\n               100.0 * (\n                   COUNT(*) FILTER (WHERE\
+  \ f.sentiment_label = 'tich_cuc')\n                   - COUNT(*) FILTER (WHERE f.sentiment_label\
+  \ = 'tieu_cuc')\n               ) / NULLIF(COUNT(*), 0),\n               2\n   \
+  \        ) AS si_bao_chi\n    FROM dw.fact_news_sentiment f\n    JOIN dw.dim_time\
+  \ dt ON dt.time_key = f.time_key\n    JOIN dw.dim_platform dp ON dp.platform_key\
+  \ = f.platform_key\n    GROUP BY f.platform_key, dp.platform_name, date_trunc('month',\
+  \ dt.full_date)::date\n),\nlearner_month AS (\n    SELECT platform_key,\n      \
+  \     month_start,\n           new_review_count AS so_danh_gia,\n           sentiment_index\
+  \ AS si_nguoi_hoc\n    FROM dw.v_platform_month\n    WHERE sentiment_index IS NOT\
+  \ NULL\n)\nSELECT n.month_start,\n       n.platform_name,\n       n.so_bai,\n  \
+  \     l.so_danh_gia,\n       n.si_bao_chi,\n       l.si_nguoi_hoc,\n       ROUND(n.si_bao_chi\
+  \ - l.si_nguoi_hoc, 2) AS do_lech_bao_chi_nguoi_hoc\nFROM news_month n\nJOIN learner_month\
+  \ l\n  ON l.platform_key = n.platform_key\n AND l.month_start = n.month_start\n\
+  WHERE n.so_bai >= 3\nORDER BY n.month_start, n.platform_name"
+params: null
+template_params: null
+filter_select_enabled: true
+fetch_values_predicate: null
+extra: null
+normalize_columns: false
+always_filter_main_dttm: false
+uuid: d91ccd13-a0bb-4898-80a9-7b1188608441
+metrics:
+- metric_name: count
+  verbose_name: COUNT(*)
+  metric_type: count
+  expression: COUNT(*)
+  description: null
+  d3format: null
+  currency: null
+  extra: null
+  warning_text: null
+columns:
+- column_name: do_lech_bao_chi_nguoi_hoc
+  verbose_name: "\u0110\u1ED9 l\u1EC7ch (b\xE1o ch\xED \u2212 ng\u01B0\u1EDDi h\u1ECD\
+    c)"
+  is_dttm: false
+  is_active: true
+  type: DECIMAL
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: si_bao_chi
+  verbose_name: "SI b\xE1o ch\xED"
+  is_dttm: false
+  is_active: true
+  type: DECIMAL
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: si_nguoi_hoc
+  verbose_name: "SI ng\u01B0\u1EDDi h\u1ECDc"
+  is_dttm: false
+  is_active: true
+  type: DECIMAL
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_bai
+  verbose_name: "S\u1ED1 b\xE0i b\xE1o"
+  is_dttm: false
+  is_active: true
+  type: LONGINTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: so_danh_gia
+  verbose_name: "S\u1ED1 \u0111\xE1nh gi\xE1"
+  is_dttm: false
+  is_active: true
+  type: INTEGER
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: platform_name
+  verbose_name: "N\u1EC1n t\u1EA3ng"
+  is_dttm: false
+  is_active: true
+  type: STRING
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+- column_name: month_start
+  verbose_name: "Th\xE1ng"
+  is_dttm: true
+  is_active: true
+  type: DATE
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: ''
+  description: null
+  python_date_format: null
+  extra: null
+version: 1.0.0
+database_uuid: b9b4c951-fb60-4dba-9a86-da534c01705e
