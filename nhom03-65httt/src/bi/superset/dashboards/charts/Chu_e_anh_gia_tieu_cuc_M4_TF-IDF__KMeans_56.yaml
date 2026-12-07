@@ -1,0 +1,61 @@
+slice_name: "Ch\u1EE7 \u0111\u1EC1 \u0111\xE1nh gi\xE1 ti\xEAu c\u1EF1c (M4: TF-IDF\
+  \ + KMeans)"
+description: "\u0110\xE1nh gi\xE1 ti\u1EBFng Vi\u1EC7t b\u1ECB M1 g\xE1n ti\xEAu c\u1EF1\
+  c, gom th\xE0nh c\u1EE5m ch\u1EE7 \u0111\u1EC1. Silhouette th\u1EA5p: ch\u1EE7 \u0111\
+  \u1EC1 ch\u1EC9 mang t\xEDnh g\u1EE3i \xFD."
+certified_by: null
+certification_details: null
+viz_type: treemap_v2
+params:
+  datasource: 21__table
+  viz_type: treemap_v2
+  slice_id: 56
+  groupby:
+  - topic_name
+  metric:
+    aggregate: SUM
+    column:
+      column_name: review_count
+    expressionType: SIMPLE
+    label: "S\u1ED1 \u0111\xE1nh gi\xE1"
+  row_limit: 100
+  sort_by_metric: true
+  adhoc_filters:
+  - clause: WHERE
+    subject: generated_at
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  color_scheme: supersetColors
+  show_labels: true
+  show_upper_labels: true
+  label_type: key_value
+  number_format: SMART_NUMBER
+  date_format: smart_date
+  extra_form_data: {}
+  dashboards:
+  - 1
+query_context: "{\"datasource\":{\"id\":21,\"type\":\"table\"},\"force\":false,\"\
+  queries\":[{\"filters\":[{\"col\":\"generated_at\",\"op\":\"TEMPORAL_RANGE\",\"\
+  val\":\"No filter\"}],\"extras\":{\"having\":\"\",\"where\":\"\"},\"applied_time_extras\"\
+  :{},\"columns\":[\"topic_name\"],\"metrics\":[{\"aggregate\":\"SUM\",\"column\"\
+  :{\"column_name\":\"review_count\"},\"expressionType\":\"SIMPLE\",\"label\":\"S\u1ED1\
+  \ \u0111\xE1nh gi\xE1\"}],\"orderby\":[[{\"aggregate\":\"SUM\",\"column\":{\"column_name\"\
+  :\"review_count\"},\"expressionType\":\"SIMPLE\",\"label\":\"S\u1ED1 \u0111\xE1\
+  nh gi\xE1\"},false]],\"annotation_layers\":[],\"row_limit\":100,\"series_limit\"\
+  :0,\"order_desc\":true,\"url_params\":{},\"custom_params\":{},\"custom_form_data\"\
+  :{}}],\"form_data\":{\"datasource\":\"21__table\",\"viz_type\":\"treemap_v2\",\"\
+  slice_id\":56,\"groupby\":[\"topic_name\"],\"metric\":{\"aggregate\":\"SUM\",\"\
+  column\":{\"column_name\":\"review_count\"},\"expressionType\":\"SIMPLE\",\"label\"\
+  :\"S\u1ED1 \u0111\xE1nh gi\xE1\"},\"row_limit\":100,\"sort_by_metric\":true,\"adhoc_filters\"\
+  :[{\"clause\":\"WHERE\",\"subject\":\"generated_at\",\"operator\":\"TEMPORAL_RANGE\"\
+  ,\"comparator\":\"No filter\",\"expressionType\":\"SIMPLE\"}],\"color_scheme\":\"\
+  supersetColors\",\"show_labels\":true,\"show_upper_labels\":true,\"label_type\"\
+  :\"key_value\",\"number_format\":\"SMART_NUMBER\",\"date_format\":\"smart_date\"\
+  ,\"extra_form_data\":{},\"dashboards\":[1],\"force\":false,\"result_format\":\"\
+  json\",\"result_type\":\"full\"},\"result_format\":\"json\",\"result_type\":\"full\"\
+  }"
+cache_timeout: null
+uuid: db2eb049-b9a8-4724-8b0b-61156f23bc56
+version: 1.0.0
+dataset_uuid: 6472e3fa-329a-4cf1-8f6c-96f18bc28edc
