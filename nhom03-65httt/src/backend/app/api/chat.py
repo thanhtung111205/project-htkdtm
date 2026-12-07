@@ -27,6 +27,18 @@ from app.services.llm import LLMChain, providers_from_settings
 router = APIRouter(prefix="/api/v1", tags=["Chatbot"])
 
 
+class ChartPoint(BaseModel):
+    label: str
+    value: float
+
+
+class ChartOut(BaseModel):
+    kind: str = Field(description="bar (xếp hạng, so sánh) hoặc line (theo tháng)")
+    title: str
+    unit: str = ""
+    points: list[ChartPoint]
+
+
 class ChatOut(BaseModel):
     answer: str = Field(description="Câu trả lời tiếng Việt, có thể chứa **đậm** kiểu Markdown")
     intent: str = Field(description="Ý định nhận ra: overview, compare, compare_platforms, compare_group, trend, "
@@ -41,6 +53,7 @@ class ChatOut(BaseModel):
     period: str | None = None
     data: list[dict[str, Any]] = Field(default_factory=list, description="Số liệu dùng để trả lời (để vẽ bảng hoặc biểu đồ)")
     suggestions: list[str] = []
+    chart: ChartOut | None = Field(default=None, description="Biểu đồ đi kèm (xếp hạng, xu hướng, chủ đề); null nếu không hợp vẽ")
 
 
 @router.post(
@@ -68,4 +81,5 @@ def chat(payload: ChatIn, _user: UserOut = Depends(require_user)) -> ChatOut:
     return ChatOut(answer=result.answer, intent=tier1.intent if tier1 else "agent", mode=result.mode, model=result.model,
                    tools_used=result.tools_used, fallback_reason=result.fallback_reason,
                    platforms=tier1.platforms if tier1 else [], period=tier1.period if tier1 else None,
-                   data=result.data, suggestions=tier1.suggestions if tier1 else [], sql=result.sql)
+                   data=result.data, suggestions=tier1.suggestions if tier1 else [], sql=result.sql,
+                   chart=result.chart)

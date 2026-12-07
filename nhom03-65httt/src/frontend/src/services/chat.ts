@@ -3,6 +3,13 @@
  */
 const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1"
 
+export interface ChatChart {
+  kind: "bar" | "line"
+  title: string
+  unit: string
+  points: { label: string; value: number }[]
+}
+
 export interface ChatResponse {
   answer: string
   intent: string
@@ -19,6 +26,8 @@ export interface ChatResponse {
   fallback_reason?: string | null
   /** Câu SQL chỉ đọc do AI viết đã chạy (Text-to-SQL); null khi chỉ dùng công cụ có sẵn */
   sql?: string | null
+  /** Biểu đồ đi kèm câu trả lời (xếp hạng, xu hướng theo tháng, chủ đề M4); null nếu không hợp vẽ */
+  chart?: ChatChart | null
 }
 
 /** Dòng nguồn dưới câu trả lời: tầng nào trả lời, mô hình nào, đã gọi công cụ nào. */

@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import { AlertCircle, ArrowUp, BookOpen, Sparkles } from "lucide-react"
 
+import { ChatChart } from "@/components/chat/ChatChart"
 import { PageHeading } from "@/components/shared/common"
-import { askChat, describeSource } from "@/services/chat"
+import { askChat, describeSource, type ChatChart as ChatChartData } from "@/services/chat"
 
 interface ChatMessage {
   from: "user" | "ai"
@@ -10,12 +11,14 @@ interface ChatMessage {
   period?: string | null
   source?: string
   sql?: string | null
+  chart?: ChatChartData | null
   error?: boolean
 }
 
 const STARTER_SUGGESTIONS = [
   "Tình hình ELSA Speak tháng trước thế nào?",
   "Nền tảng nào có Sentiment Index cao nhất?",
+  "Người học phàn nàn về chủ đề gì nhiều nhất?",
   "Xu hướng của DUOLINGO 6 tháng gần đây",
   "Dự báo tháng tới của ELSA Speak",
   "So sánh nền tảng trong nước và quốc tế",
@@ -68,7 +71,7 @@ export default function TroLyPage() {
     setTyping(true)
     try {
       const result = await askChat(text)
-      setMessages((current) => [...current, { from: "ai", text: result.answer, period: result.period, source: describeSource(result), sql: result.sql }])
+      setMessages((current) => [...current, { from: "ai", text: result.answer, period: result.period, source: describeSource(result), sql: result.sql, chart: result.chart }])
       if (result.suggestions.length) setSuggestions(result.suggestions)
     } catch (error) {
       const message = error instanceof Error ? error.message : "Không gọi được trợ lý."
@@ -110,6 +113,7 @@ export default function TroLyPage() {
                 }`}
               >
                 <RichText text={message.text} />
+                {message.from === "ai" && message.chart && <ChatChart chart={message.chart} />}
                 {message.from === "ai" && message.sql && (
                   <details className="mt-2 text-[10px] text-muted-foreground">
                     <summary className="cursor-pointer">Xem câu SQL chỉ đọc đã chạy</summary>

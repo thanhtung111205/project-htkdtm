@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Any, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
 from app.core.security import require_admin, require_user
+from app.services.alert_explain import explain_alert
+from app.services.llm import LLMChain, providers_from_settings
 from app.schemas.alerts import (
     AlertListOut,
     AlertOut,
@@ -212,6 +215,36 @@ def get_alert(
     if row is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy cảnh báo")
     return alert_from_row(tuple(row))
+
+
+class AlertExplainOut(BaseModel):
+    alert_key: int
+    explanation: str = Field(description="Đoạn giải thích nguyên nhân có thể, có thể chứa **đậm** kiểu Markdown")
+    mode: str = Field(description="llm (AI viết từ số liệu đã kiểm) hoặc quy_tac (văn bản theo quy tắc)")
+    model: str | None = None
+    fallback_reason: str | None = None
+    facts: dict[str, Any] = Field(default_factory=dict, description="Số liệu so sánh 30 ngày với 90 ngày trước đó")
+
+
+@router.get("/{alert_key}/explain", response_model=AlertExplainOut,
+            summary="Giải thích nguyên nhân có thể của cảnh báo (so kỳ, khía cạnh tăng tiêu cực, đánh giá mẫu)")
+def explain(
+    alert_key: int,
+    _user: UserOut = Depends(require_user),
+) -> AlertExplainOut:
+    settings = get_settings()
+    providers = providers_from_settings(settings) if settings.chat_agent.lower() != "off" else []
+    try:
+        with psycopg.connect(database_url(), connect_timeout=3, options="-c statement_timeout=8000") as conn:
+            conn.read_only = True
+            result = explain_alert(conn, LLMChain(providers), alert_key)
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503,
+                            detail=f"Không truy vấn được cơ sở dữ liệu ({type(exc).__name__})") from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy cảnh báo")
+    return AlertExplainOut(alert_key=result.alert_key, explanation=result.text, mode=result.mode, model=result.model,
+                           fallback_reason=result.fallback_reason, facts=result.facts)
 
 
 @router.patch("/{alert_key}/status", response_model=AlertOut,

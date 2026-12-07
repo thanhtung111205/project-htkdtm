@@ -3,6 +3,7 @@ import { Activity, AlertCircle, CheckCircle2, LoaderCircle, PlayCircle, RefreshC
 import { toast } from "sonner"
 
 import { useAuth } from "@/auth/AuthContext"
+import { AlertExplain } from "@/components/alerts/AlertExplain"
 import { FilterPills, PageHeading, toneClass } from "@/components/shared/common"
 import { fetchAlerts, updateAlertStatus, type AlertItem, type AlertStatusValue } from "@/services/api"
 import { formatMetric, metricLabel } from "./metric"
@@ -212,6 +213,7 @@ export default function CanhBaoPage() {
                         <p className="mt-1 text-xs font-semibold text-foreground">{alert.responsible_department || "Chưa phân công"}</p>
                       </div>
                     </div>
+                    <AlertExplain alertKey={alert.alert_key} />
                   </div>
                   {isAdmin && (
                     <div className="flex shrink-0 flex-row gap-2 sm:flex-col">
