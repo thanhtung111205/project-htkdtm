@@ -21,7 +21,8 @@ from typing import Any, Callable
 import psycopg
 
 from app.services.chatbot import (
-    EXPLAIN, GROUPS, MIN_SAMPLE, ChatResult, Period, Responder, Store, _add_months, fold, has, parse_period,
+    EXPLAIN, GROUPS, METRIC_LABEL, MIN_SAMPLE, ChatResult, Period, Responder, Store, _add_months, fold, has, make_chart,
+    metric_points, parse_period, pick_quotes,
 )
 from app.services.llm import LLMChain, LLMUnavailable
 from app.services.text_to_sql import ROW_LIMIT, SCHEMA_DOC, run_readonly, validate_sql
@@ -54,6 +55,8 @@ Quy tắc bắt buộc:
 - Câu hỏi không có kỳ thời gian thì dùng tháng gần nhất đã kết thúc; khi đó có thể bỏ trống start_month, end_month.
 - Hỏi người học phàn nàn về chuyện gì, vấn đề hay chủ đề nào nổi cộm: dùng negative_topics. Hỏi về một khía cạnh cụ thể
   (giá, lỗi kỹ thuật, nội dung học, chăm sóc khách hàng) hoặc so sánh theo nền tảng: dùng aspect_sentiment.
+- Khi trả lời về chủ đề phàn nàn, trích nguyên văn 1 đến 2 câu trong danh_gia_mau làm ví dụ (đặt trong ngoặc kép “...”,
+  ghi nền tảng). Chỉ trích đúng câu có trong kết quả công cụ, không tự viết ra câu trích.
 - Câu hỏi ngoài phạm vi (không về nền tảng học trực tuyến, chỉ số, cảnh báo, dự báo, sự kiện, báo chí): từ chối ngắn gọn.
 - Trả lời tiếng Việt, ngắn gọn, tối đa 6 câu hoặc một danh sách ngắn; được dùng **đậm** cho tên nền tảng.
 - Không nhắc tên công cụ hay tên trường dữ liệu kỹ thuật (như negative_rate_pct). Số thập phân viết dấu phẩy (38,9),
@@ -126,6 +129,7 @@ class AgentResult:
     fallback_reason: str | None = None
     tier1: ChatResult | None = None
     sql: str | None = None         # câu SQL do LLM viết đã chạy thành công (I1), hiện cho người dùng kiểm
+    chart: dict[str, Any] | None = None
 
 
 def _parse_month(value: Any) -> date | None:
@@ -309,13 +313,15 @@ class ToolBox:
         if not rows:
             return {"loi": "Kho chưa có kết quả M4 (chưa chạy migration 0013 hoặc run_m4.py)."}
         total = sum(r["review_count"] for r in rows)
+        samples = self.store.topic_samples()
         return {
             "tong_danh_gia_duoc_gom": total,
             "so_chu_de": len(rows),
             "silhouette": round(float(rows[0]["silhouette_score"]), 3),
             "chu_de": [{"ten": r["topic_name"] or f"Cụm {r['cluster_id']}", "so_danh_gia": r["review_count"],
                         "ty_le_pct": round(100.0 * r["review_count"] / total, 1),
-                        "tu_khoa": [str(k).replace("_", " ") for k in (r["keywords"] or [])[:6]]} for r in rows],
+                        "tu_khoa": [str(k).replace("_", " ") for k in (r["keywords"] or [])[:6]],
+                        "danh_gia_mau": pick_quotes(samples, r["cluster_id"], limit=2)} for r in rows],
             "han_che": "Silhouette thấp nên chủ đề chỉ mang tính gợi ý; cụm 'Tiêu cực chung' gom các câu ngắn, chung chung; "
                        "kết quả chung cho 9 nền tảng, không tách theo nền tảng.",
         }
@@ -375,6 +381,44 @@ def _collect_numbers(value: Any, bag: list[float]) -> None:
                 bag.append(_to_float(token))
             except ValueError:
                 pass
+
+
+def chart_from_tool(name: str, out: Any) -> dict[str, Any] | None:
+    """Biểu đồ từ kết quả một công cụ (None nếu công cụ đó không hợp vẽ hoặc bị lỗi)."""
+    if not isinstance(out, dict) or "loi" in out:
+        return None
+    if name == "rank_platforms" and out.get("xep_hang"):
+        metric = out.get("chi_so") or "sentiment_index"
+        points, unit = metric_points(out["xep_hang"], "platform_name", metric)
+        return make_chart("bar", f"{METRIC_LABEL.get(metric, metric).capitalize()} · {out.get('ky', '')}", points, unit)
+    if name == "monthly_trend" and out.get("theo_thang"):
+        return make_chart("line", f"Sentiment Index theo tháng · {out.get('nen_tang', '')}",
+                          [(_month_label(r.get("month_start")), r.get("sentiment_index")) for r in out["theo_thang"]])
+    if name == "platform_metrics" and len(out.get("ket_qua") or []) >= 2:
+        return make_chart("bar", f"Sentiment Index · {out.get('ky', '')}",
+                          metric_points(out["ket_qua"], "platform_name", "sentiment_index")[0])
+    if name == "compare_groups" and out.get("ket_qua"):
+        points = [(GROUPS.get(r["nhom"], r["nhom"]), r.get("sentiment_index")) for r in out["ket_qua"]]
+        return make_chart("bar", f"Sentiment Index theo nhóm · {out.get('ky', '')}", points)
+    if name == "negative_topics" and out.get("chu_de"):
+        return make_chart("bar", "Số đánh giá tiêu cực theo chủ đề (M4)",
+                          [(c["ten"], c["so_danh_gia"]) for c in out["chu_de"]])
+    return None
+
+
+def chart_from_tools(names: list[str], outputs: list[Any]) -> dict[str, Any] | None:
+    """Biểu đồ của công cụ gọi sau cùng có thể vẽ (công cụ sau thường là câu trả lời chính)."""
+    for name, out in reversed(list(zip(names, outputs))):
+        chart = chart_from_tool(name, out)
+        if chart:
+            return chart
+    return None
+
+
+def _month_label(value: Any) -> str:
+    text = str(value or "")
+    m = re.match(r"(\d{4})-(\d{2})", text)
+    return f"{m.group(2)}/{m.group(1)}" if m else text
 
 
 def verify_numbers(answer: str, tool_outputs: list[Any]) -> list[str]:
@@ -445,7 +489,7 @@ class ChatAgent:
     def _tier1(self, question: str, reason: str | None) -> AgentResult:
         result = Responder(self.store, today=self.today).answer(question)
         return AgentResult(answer=result.answer, mode="truy_van_tham_so", data=result.data,
-                           fallback_reason=reason, tier1=result)
+                           fallback_reason=reason, tier1=result, chart=result.chart)
 
     def answer(self, question: str) -> AgentResult:
         if not self.chain.configured:
@@ -484,7 +528,8 @@ class ChatAgent:
                     if unknown:
                         return self._tier1(question, f"câu trả lời LLM có số không có nguồn: {', '.join(unknown[:5])}")
                     return AgentResult(answer=content, mode="agent_llm", model=model, tools_used=tools_used,
-                                       data=[o for o in outputs if isinstance(o, dict)], sql=toolbox.sql)
+                                       data=[o for o in outputs if isinstance(o, dict)], sql=toolbox.sql,
+                                       chart=chart_from_tools(tools_used, outputs))
                 messages.append({"role": "assistant", "content": message.get("content") or "", "tool_calls": calls})
                 for call in calls[:4]:
                     fn = call.get("function") or {}

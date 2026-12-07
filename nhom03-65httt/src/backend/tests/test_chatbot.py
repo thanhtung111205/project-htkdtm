@@ -227,6 +227,14 @@ TOPIC_ROWS = [
 ]
 
 
+TOPIC_SAMPLES = [
+    {"cluster_id": 5, "ord": 1, "platform_name": "Busuu", "month": date(2025, 5, 1), "text": "pre pre cái ccc bắt đki lắm nha"},
+    {"cluster_id": 5, "ord": 2, "platform_name": "Quizlet", "month": date(2024, 11, 1),
+     "text": "Tự nhiên trừ tiền của mình mà không thông báo gì, yêu cầu app hoàn tiền"},
+    {"cluster_id": 6, "ord": 1, "platform_name": "ELSA Speak", "month": date(2024, 2, 1), "text": "tệ"},
+]
+
+
 class TopicStore:
     def __init__(self, rows):
         self._rows = rows
@@ -239,6 +247,9 @@ class TopicStore:
 
     def topics_m4(self):
         return [dict(r) for r in self._rows]
+
+    def topic_samples(self):
+        return [dict(r) for r in TOPIC_SAMPLES] if self._rows else []
 
 
 def test_topics_answer_lists_m4_clusters_with_share_and_caveat():
@@ -266,3 +277,45 @@ def test_topics_m4_reads_latest_run_from_warehouse(db):
         pytest.skip("Kho chưa có kết quả M4")
     assert len({r["selected_k"] for r in rows}) == 1
     assert rows == sorted(rows, key=lambda r: (-r["review_count"], r["cluster_id"]))
+
+
+def test_clean_quote_filters_rude_short_text_and_truncates():
+    assert cb.clean_quote("app tệ") is None                                   # quá ngắn
+    assert cb.clean_quote("Học 2 ngày là bắt trả tiền 🖕🖕 không chịu nổi") is None
+    assert cb.clean_quote("nguuuuu thật sự, app gì mà toàn lỗi vậy trời") is None
+    assert cb.clean_quote("app vui quá, học xong muốn nhảy từ tầng 5 xuống") is None
+    long = "Ứng dụng tự động gia hạn gói năm " + "và trừ tiền không báo trước " * 10
+    quote = cb.clean_quote(long)
+    assert len(quote) <= cb.QUOTE_MAX_CHARS + 1 and quote.endswith("…") and "  " not in quote
+    assert cb.clean_quote("  Không   đăng nhập được   từ hôm qua, mất hết tiến độ học  ") == \
+        "Không đăng nhập được từ hôm qua, mất hết tiến độ học"
+
+
+def test_topics_answer_quotes_clean_sample_reviews_and_has_chart():
+    res = cb.Responder(TopicStore(TOPIC_ROWS)).answer("Người học phàn nàn về chủ đề gì nhiều nhất?")
+    assert "↳ Ví dụ: “Tự nhiên trừ tiền của mình mà không thông báo gì, yêu cầu app hoàn tiền” (Quizlet, 11/2024)" in res.answer
+    assert "ccc" not in res.answer                       # câu tục bị bỏ, lấy câu kế tiếp của cùng cụm
+    assert res.answer.count("↳") == 1                    # cụm 6 chỉ có câu quá ngắn, cụm 0 không có mẫu
+    assert res.chart == {"kind": "bar", "title": "Số đánh giá tiêu cực theo chủ đề (M4)", "unit": "",
+                         "points": [{"label": "Tiêu cực chung", "value": 300.0},
+                                    {"label": "Tự động trừ tiền, gia hạn gói", "value": 100.0},
+                                    {"label": "Cụm 0", "value": 100.0}]}
+
+
+def test_make_chart_needs_two_points_and_skips_missing_values():
+    assert cb.make_chart("bar", "x", [("A", 1)]) is None
+    assert cb.make_chart("bar", "x", [("A", 1), ("B", None)]) is None
+    chart = cb.make_chart("line", "SI", [("10/2026", 38), ("11/2026", 41.256)])
+    assert chart["points"] == [{"label": "10/2026", "value": 38.0}, {"label": "11/2026", "value": 41.26}]
+    points, unit = cb.metric_points([{"platform_name": "A", "negative_rate": 0.25}], "platform_name", "negative_rate")
+    assert points == [("A", 25.0)] and unit == "%"
+
+
+def test_topic_samples_come_from_latest_m4_run(db):
+    with psycopg.connect(db) as conn:
+        store = cb.Store(conn)
+        rows, samples = store.topics_m4(), store.topic_samples()
+    if not rows:
+        pytest.skip("Kho chưa có kết quả M4")
+    assert {s["cluster_id"] for s in samples} <= {r["cluster_id"] for r in rows}
+    assert all(s["text"] and s["platform_name"] for s in samples)

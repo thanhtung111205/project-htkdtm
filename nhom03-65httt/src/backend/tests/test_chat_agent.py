@@ -70,6 +70,10 @@ class FakeStore:
     def totals(self):
         return {"reviews": 42425, "first": date(2019, 1, 2), "last": date(2026, 11, 30)}
 
+    def topic_samples(self):
+        return [{"cluster_id": 6, "ord": 1, "platform_name": "DUOLINGO", "month": date(2026, 3, 1),
+                 "text": "Đang xem tự nhiên xuất hiện quảng cáo, bị lỗi không tắt được 2 lần"}]
+
 
 def provider(name="gemini:m"):
     return Provider(name, "https://llm.test", "khoa-gia", "m")
@@ -257,7 +261,9 @@ def test_negative_topics_tool_returns_share_keywords_and_limitation():
     out = ca.ToolBox(store, date(2026, 11, 1), date(2026, 12, 1)).run("negative_topics", {})
     assert out["tong_danh_gia_duoc_gom"] == 400 and out["silhouette"] == 0.056
     assert out["chu_de"][0] == {"ten": "Tiêu cực chung", "so_danh_gia": 300, "ty_le_pct": 75.0,
-                                "tu_khoa": ["không", "bị lỗi"]}
+                                "tu_khoa": ["không", "bị lỗi"], "danh_gia_mau": [{
+                                    "noi_dung": "Đang xem tự nhiên xuất hiện quảng cáo, bị lỗi không tắt được 2 lần",
+                                    "nen_tang": "DUOLINGO", "thang": "03/2026"}]}
     assert out["chu_de"][1]["ten"] == "Cụm 1" and "gợi ý" in out["han_che"]
     store.topics_m4 = lambda: []
     assert "loi" in ca.ToolBox(store, date(2026, 11, 1), date(2026, 12, 1)).run("negative_topics", {})
@@ -303,3 +309,40 @@ def test_agent_chi_dung_thang_dang_dien_ra_khi_duoc_hoi_ro(question, expected_en
     assert store.calls[-1][2] == expected_end
     system = t.sent[0]["body"]["messages"][0]["content"]
     assert ("hỏi tháng đang diễn ra" in system) == question.startswith("Tháng này")
+
+
+def test_negative_topics_tool_includes_clean_sample_reviews():
+    store = FakeStore()
+    store.topics_m4 = lambda: [{"cluster_id": 6, "topic_name": "Quảng cáo", "review_count": 30, "keywords": [],
+                                "silhouette_score": 0.05}]
+    out = ca.ToolBox(store, date(2026, 11, 1), date(2026, 12, 1)).run("negative_topics", {})
+    assert out["chu_de"][0]["danh_gia_mau"] == [{
+        "noi_dung": "Đang xem tự nhiên xuất hiện quảng cáo, bị lỗi không tắt được 2 lần",
+        "nen_tang": "DUOLINGO", "thang": "03/2026"}]
+    # số trong câu trích ("2 lần") có trong kết quả công cụ nên không bị coi là số bịa
+    assert ca.verify_numbers("Ví dụ: “bị lỗi không tắt được 2 lần” (DUOLINGO)", [out]) == []
+
+
+def test_chart_from_rank_trend_topics_and_groups():
+    box = ca.ToolBox(FakeStore(), date(2026, 11, 1), date(2026, 12, 1))
+    rank = box.run("rank_platforms", {"metric": "negative_rate"})
+    chart = ca.chart_from_tool("rank_platforms", rank)
+    assert chart["kind"] == "bar" and chart["unit"] == "%" and chart["title"].startswith("Tỷ lệ tiêu cực · ")
+    assert [p["label"] for p in chart["points"]] == [r["platform_name"] for r in rank["xep_hang"]]
+    trend = ca.chart_from_tool("monthly_trend", box.run("monthly_trend", {"platform": "ELSA Speak"}))
+    assert trend["kind"] == "line" and [p["label"] for p in trend["points"]] == ["10/2026", "11/2026"]
+    assert ca.chart_from_tool("open_alerts", {"so_canh_bao_dang_mo": 0}) is None
+    assert ca.chart_from_tool("rank_platforms", {"loi": "x"}) is None
+    # công cụ gọi sau cùng vẽ được thì dùng công cụ đó
+    assert ca.chart_from_tools(["rank_platforms", "monthly_trend", "explain_metric"],
+                               [rank, box.run("monthly_trend", {"platform": "ELSA Speak"}), {"x": 1}])["kind"] == "line"
+
+
+def test_agent_answer_carries_chart_and_tier1_fallback_too():
+    t = scripted(tool_call("rank_platforms", {"metric": "sentiment_index"}),
+                 {"role": "assistant", "content": "**ELSA Speak** dẫn đầu."})
+    result = ca.ChatAgent(FakeStore(), LLMChain([provider()], transport=t), today=TODAY).answer(
+        "Nền tảng nào có Sentiment Index cao nhất?")
+    assert result.mode == "agent_llm" and result.chart["kind"] == "bar"
+    fallback = ca.ChatAgent(FakeStore(), LLMChain([]), today=TODAY).answer("Nền tảng nào có Sentiment Index cao nhất?")
+    assert fallback.mode == "truy_van_tham_so" and fallback.chart and fallback.chart["kind"] == "bar"

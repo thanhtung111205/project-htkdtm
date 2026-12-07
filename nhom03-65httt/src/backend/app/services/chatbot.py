@@ -107,6 +107,25 @@ class ChatResult:
     platforms: list[str] = field(default_factory=list)
     period: str | None = None
     suggestions: list[str] = field(default_factory=list)
+    chart: dict[str, Any] | None = None   # biểu đồ đi kèm câu trả lời (xem make_chart)
+
+
+# ------------------------------------------------------------------------------------------- biểu đồ trong khung chat
+def make_chart(kind: str, title: str, points: list[tuple[str, Any]], unit: str = "") -> dict[str, Any] | None:
+    """Biểu đồ một chuỗi số cho giao diện chat: kind 'bar' (xếp hạng, so sánh) hoặc 'line' (theo tháng).
+
+    Bỏ các điểm không có giá trị; dưới 2 điểm thì không vẽ (None).
+    """
+    clean = [{"label": str(label), "value": round(float(value), 2)} for label, value in points if value is not None]
+    if len(clean) < 2:
+        return None
+    return {"kind": kind, "title": title, "unit": unit, "points": clean}
+
+
+def metric_points(rows: list[dict], label_key: str, metric: str) -> tuple[list[tuple[str, Any]], str]:
+    """Cặp (nhãn, giá trị) theo chỉ số; tỷ lệ tiêu cực đổi sang phần trăm."""
+    scale, unit = (100.0, "%") if metric == "negative_rate" else (1.0, "")
+    return [(r[label_key], None if r.get(metric) is None else float(r[metric]) * scale) for r in rows], unit
 
 
 # ------------------------------------------------------------------------------------------- phân tích câu hỏi
@@ -215,6 +234,46 @@ def num(value: float | int | None, digits: int = 1) -> str:
     return text.replace(",", "_").replace(".", ",").replace("_", ".")
 
 
+# ------------------------------------------------------------------------------------------- trích đánh giá mẫu
+# Đánh giá thật có chửi thề, cử chỉ tục hoặc đùa về tự hại: không trích lên giao diện hay đưa cho LLM.
+_RUDE_WORDS = {"cặc", "lồn", "đéo", "địt", "đm", "đcm", "dcm", "dm", "đmm", "vcl", "vl", "vkl", "ccc", "cc", "clm",
+               "cl", "mọe", "ngu", "đỉ", "đĩ", "chó"}
+_RUDE_PHRASES = ("🖕", "tự tử", "nhảy từ tầng", "nhảy lầu", "má nó", "mẹ nó", "chết đi")
+QUOTE_MAX_CHARS = 160
+
+
+def clean_quote(text: str | None, max_chars: int = QUOTE_MAX_CHARS) -> str | None:
+    """Câu trích dùng được (đã gọn khoảng trắng, cắt ở ranh giới từ), hoặc None nếu quá ngắn hay không phù hợp."""
+    if not text:
+        return None
+    body = " ".join(str(text).split())
+    lower = body.lower()
+    words = re.findall(r"\w+", lower)
+    if len(body) < 25 or len(words) < 5:
+        return None
+    if any(w in _RUDE_WORDS or re.fullmatch(r"ng+u+", w) for w in words) or any(p in lower for p in _RUDE_PHRASES):
+        return None
+    if len(body) > max_chars:
+        body = body[:max_chars].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
+    return body
+
+
+def pick_quotes(samples: list[dict], cluster_id: int, limit: int = 1) -> list[dict]:
+    """Tối đa `limit` đánh giá mẫu phù hợp của một cụm, giữ thứ tự M4 đã chọn."""
+    out = []
+    for s in samples:
+        if s["cluster_id"] != cluster_id:
+            continue
+        quote = clean_quote(s.get("text"))
+        if quote:
+            month = s.get("month")
+            out.append({"noi_dung": quote, "nen_tang": s.get("platform_name"),
+                        "thang": f"{month:%m/%Y}" if month else None})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def pct(value: float | None) -> str:
     return "không có" if value is None else f"{num(float(value) * 100, 1)}%"
 
@@ -277,6 +336,21 @@ class Store:
             "SELECT cluster_id, topic_name, review_count, keywords, silhouette_score, selected_k, generated_at "
             "FROM dw.fact_review_topic_m4 WHERE model_version = (SELECT model_version FROM dw.fact_review_topic_m4 "
             "ORDER BY generated_at DESC LIMIT 1) ORDER BY review_count DESC, cluster_id")
+
+    def topic_samples(self) -> list[dict]:
+        """Văn bản các đánh giá mẫu M4 đã chọn cho từng cụm (lần chạy mới nhất), kèm nền tảng và tháng."""
+        if not self.rows("SELECT to_regclass('dw.fact_review_topic_m4') IS NOT NULL AS ok")[0]["ok"]:
+            return []
+        return self.rows("""
+            SELECT m.cluster_id, s.ord, p.platform_name, date_trunc('month', t.full_date)::date AS month, r.text
+            FROM dw.fact_review_topic_m4 m
+            CROSS JOIN LATERAL unnest(m.sample_review_keys) WITH ORDINALITY AS s(review_key, ord)
+            JOIN clean.review_text r ON r.review_key = s.review_key
+            JOIN dw.fact_review f ON f.review_key = s.review_key
+            JOIN dw.dim_platform p ON p.platform_key = f.platform_key
+            JOIN dw.dim_time t ON t.time_key = f.time_key
+            WHERE m.model_version = (SELECT model_version FROM dw.fact_review_topic_m4 ORDER BY generated_at DESC LIMIT 1)
+            ORDER BY m.cluster_id, s.ord""")
 
     def aggregate(self, period: Period, platforms: list[str] | None = None, grp: str | None = None) -> list[dict]:
         return self.rows(AGG_SQL, {"start": period.start, "end": period.end, "platforms": platforms or None, "grp": grp})
@@ -494,7 +568,9 @@ class Responder:
             lines.append(f"Không xếp hạng vì dưới {MIN_SAMPLE} đánh giá: {', '.join(few)}.")
         if not q.period:
             lines.append("Muốn kỳ khác thì thêm thời gian, ví dụ \"năm 2025\" hoặc \"quý 3/2026\".")
-        return ChatResult("\n".join(lines), "compare", data=ranked, period=period.label)
+        points, unit = metric_points(ranked, "platform_name", metric)
+        chart = make_chart("bar", f"{METRIC_LABEL[metric].capitalize()} · {period.label}", points, unit)
+        return ChatResult("\n".join(lines), "compare", data=ranked, period=period.label, chart=chart)
 
     def _compare_platforms(self, q: Query) -> ChatResult:
         period = self._default_period(q)
@@ -514,7 +590,8 @@ class Responder:
         if len(valid) >= 2:
             best = max(valid, key=lambda r: r["sentiment_index"])
             lines.append(f"Theo Sentiment Index, {best['platform_name']} đang được người học đánh giá tích cực hơn.")
-        return ChatResult("\n".join(lines), "compare_platforms", data=data, period=period.label)
+        chart = make_chart("bar", f"Sentiment Index · {period.label}", metric_points(data, "platform_name", "sentiment_index")[0])
+        return ChatResult("\n".join(lines), "compare_platforms", data=data, period=period.label, chart=chart)
 
     def _compare_group(self, q: Query) -> ChatResult:
         period = q.period or Period(_add_months(self.latest_complete, -11), self.latest_complete,
@@ -537,7 +614,8 @@ class Responder:
                          f"{num(high['sentiment_index'] - low['sentiment_index'])} điểm.")
         lines.append("Số đánh giá giữa các nền tảng chênh nhau nhiều (DUOLINGO chiếm phần lớn nhóm quốc tế), "
                      "nên SI của nhóm nghiêng về nền tảng lớn nhất.")
-        return ChatResult("\n".join(lines), "compare_group", data=data, period=period.label)
+        chart = make_chart("bar", f"Sentiment Index theo nhóm · {period.label}", metric_points(data, "group", "sentiment_index")[0])
+        return ChatResult("\n".join(lines), "compare_group", data=data, period=period.label, chart=chart)
 
     # ---------------------------------------------------------------- xu hướng
     def _trend(self, q: Query) -> ChatResult:
@@ -575,7 +653,9 @@ class Responder:
                 f"{diff_str}.{extreme_str}\nTheo tháng: {series}.")
         if any(r["new_review_count"] < MIN_SAMPLE for r in rows):
             text += f"\nCó tháng dưới {MIN_SAMPLE} đánh giá nên biến động có thể do ít mẫu."
-        return ChatResult(text, "trend", data=rows, period=f"{len(rows)} tháng đến {until.month}/{until.year}")
+        chart = make_chart("line", f"Sentiment Index theo tháng · {name}",
+                           [(f"{r['month_start']:%m/%Y}", r["sentiment_index"]) for r in rows])
+        return ChatResult(text, "trend", data=rows, period=f"{len(rows)} tháng đến {until.month}/{until.year}", chart=chart)
 
     # ---------------------------------------------------------------- dự báo
     def _forecast(self, q: Query) -> ChatResult:
@@ -661,6 +741,7 @@ class Responder:
             return ChatResult("Kho chưa có kết quả mô hình chủ đề M4 (cần chạy migration 0013 rồi src/ml/topics/run_m4.py).",
                               "topics")
         total = sum(r["review_count"] for r in rows)
+        samples = self.store.topic_samples()
         lines = [f"Người học phàn nàn về các chủ đề sau (mô hình M4 gom {num(total, 0)} đánh giá tiếng Việt bị gán tiêu cực, "
                  "chung cho 9 nền tảng):"]
         for r in rows:
@@ -668,10 +749,16 @@ class Responder:
             words = ", ".join(str(k).replace("_", " ") for k in (r["keywords"] or [])[:4])
             lines.append(f"- **{name}**: {num(r['review_count'], 0)} đánh giá ({num(100 * r['review_count'] / total)}%)"
                          + (f"; từ khóa: {words}" if words else ""))
+            r["vi_du"] = pick_quotes(samples, r["cluster_id"])
+            for quote in r["vi_du"]:
+                where = ", ".join(x for x in (quote["nen_tang"], quote["thang"]) if x)
+                lines.append(f"   ↳ Ví dụ: “{quote['noi_dung']}”" + (f" ({where})" if where else ""))
         if q.platforms:
             lines.append(f"M4 chưa tách theo nền tảng nên đây là kết quả chung, không riêng {', '.join(q.platforms)}.")
         lines.append(f"Lưu ý: silhouette {num(float(rows[0]['silhouette_score']), 3)} rất thấp, các chủ đề chỉ mang tính gợi ý.")
-        return ChatResult("\n".join(lines), "topics", data=rows)
+        chart = make_chart("bar", "Số đánh giá tiêu cực theo chủ đề (M4)",
+                           [(r["topic_name"] or f"Cụm {r['cluster_id']}", r["review_count"]) for r in rows])
+        return ChatResult("\n".join(lines), "topics", data=rows, chart=chart)
 
     # ---------------------------------------------------------------- không hiểu
     def _unknown(self, q: Query) -> ChatResult:
