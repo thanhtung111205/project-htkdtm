@@ -94,7 +94,24 @@ def alert_from_row(row: tuple[object, ...]) -> AlertOut:
         recommended_action=None if row[9] is None else str(row[9]),
         responsible_department=None if row[10] is None else str(row[10]),
         notified=row[11] is not None,
+        **handling_fields(row),
     )
+
+
+def handling_fields(row: tuple[object, ...]) -> dict[str, Any]:
+    """Thông tin xử lý (migration 0014). Dòng thiếu cột (CSDL chưa nâng cấp) thì để trống."""
+    if len(row) < 15:
+        return {}
+    handled_at = row[13]
+    hours = None
+    if handled_at is not None and row[1] is not None:
+        hours = round(max((handled_at - row[1]).total_seconds(), 0) / 3600, 1)
+    return {
+        "handled_by": None if row[12] is None else str(row[12]),
+        "handled_at": handled_at,
+        "resolution_note": None if row[14] is None else str(row[14]),
+        "response_hours": hours,
+    }
 
 
 SELECT_ALERT = """
@@ -109,7 +126,10 @@ SELECT a.alert_key,
        a.status,
        a.recommended_action,
        a.responsible_department,
-       a.notified_at
+       a.notified_at,
+       to_jsonb(a)->>'handled_by' AS handled_by,
+       (to_jsonb(a)->>'handled_at')::timestamptz AS handled_at,
+       to_jsonb(a)->>'resolution_note' AS resolution_note
 FROM dw.fact_alert a
 JOIN dw.dim_platform p ON p.platform_key = a.platform_key
 LEFT JOIN dw.dim_aspect asp ON asp.aspect_key = a.aspect_key
@@ -150,8 +170,29 @@ def alert_summary(
         by_platform[item.platform_name] = by_platform.get(item.platform_name, 0) + 1
         by_severity[item.severity] = by_severity.get(item.severity, 0) + 1
 
+    resolved, avg_hours = response_stats(url, platform, department, start_date, end_date)
     return AlertSummaryOut(total=len(items), by_platform=dict(sorted(by_platform.items())),
-                           by_severity={key: by_severity[key] for key in ("cao", "trung_binh", "thap")})
+                           by_severity={key: by_severity[key] for key in ("cao", "trung_binh", "thap")},
+                           resolved=resolved, avg_response_hours=avg_hours)
+
+
+def response_stats(url: str, platform: str | None, department: str | None,
+                   start_date: date | None, end_date: date | None) -> tuple[int, float | None]:
+    """Số cảnh báo đã xử lý và thời gian phản hồi trung bình (giờ), tính trên cảnh báo có handled_at."""
+    condition, params = build_filters(platform, "da_xu_ly", department, start_date, end_date)
+    try:
+        with psycopg.connect(url, connect_timeout=3) as conn:
+            conn.read_only = True
+            row = conn.execute(
+                "SELECT count(*), avg(extract(epoch FROM ((to_jsonb(a)->>'handled_at')::timestamptz - a.detected_at)) / 3600) "
+                "FROM dw.fact_alert a JOIN dw.dim_platform p ON p.platform_key = a.platform_key WHERE " + condition,
+                tuple(params),
+            ).fetchone()
+    except psycopg.Error:
+        return 0, None
+    if row is None:
+        return 0, None
+    return int(row[0]), None if row[1] is None else round(max(float(row[1]), 0.0), 1)
 
 
 @router.get("", response_model=AlertListOut,
@@ -247,21 +288,44 @@ def explain(
                            fallback_reason=result.fallback_reason, facts=result.facts)
 
 
+# Mới: xóa thông tin xử lý. Đang xử lý: ghi người nhận. Đã xử lý: ghi người xử lý, thời điểm (giữ thời điểm cũ
+# nếu bấm lại) và ghi chú. Ghi chú bỏ trống thì giữ ghi chú cũ. Vế phải dùng giá trị cũ của status (trước UPDATE).
+UPDATE_HANDLING = """
+UPDATE dw.fact_alert SET
+    status = %(st)s::text,
+    handled_by = CASE WHEN %(st)s::text = 'moi' THEN NULL
+                      WHEN status = %(st)s::text THEN coalesce(handled_by, %(user)s::text)
+                      ELSE %(user)s::text END,
+    handled_at = CASE WHEN %(st)s::text <> 'da_xu_ly' THEN NULL
+                      WHEN status = 'da_xu_ly' THEN coalesce(handled_at, now())
+                      ELSE now() END,
+    resolution_note = CASE WHEN %(st)s::text = 'moi' THEN NULL
+                           ELSE coalesce(%(note)s::text, resolution_note) END
+WHERE alert_key = %(key)s
+RETURNING alert_key
+"""
+
+
 @router.patch("/{alert_key}/status", response_model=AlertOut,
              summary="Cập nhật trạng thái xử lý cảnh báo")
 def update_alert_status(
     alert_key: int,
     payload: AlertStatusIn,
-    _admin: UserOut = Depends(require_admin),
+    admin: UserOut = Depends(require_admin),
 ) -> AlertOut:
     url = database_url()
+    note = (payload.resolution_note or "").strip() or None
+    params = {"st": payload.status, "user": admin.username, "note": note, "key": alert_key}
     try:
         with psycopg.connect(url, connect_timeout=3) as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE dw.fact_alert SET status = %s WHERE alert_key = %s RETURNING alert_key",
-                    (payload.status, alert_key),
-                )
+                try:
+                    with conn.transaction():
+                        cur.execute(UPDATE_HANDLING, params)
+                except psycopg.errors.UndefinedColumn:
+                    # CSDL chưa chạy migration 0014: chỉ đổi trạng thái như trước.
+                    cur.execute("UPDATE dw.fact_alert SET status = %(st)s WHERE alert_key = %(key)s RETURNING alert_key",
+                                params)
                 returning = cur.fetchone()
                 if returning is None:
                     conn.rollback()

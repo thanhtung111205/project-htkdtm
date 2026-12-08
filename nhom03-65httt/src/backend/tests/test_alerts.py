@@ -205,3 +205,64 @@ def test_unknown_alert_and_detail(alerts_db):
     body = detail.json()
     assert body["alert_key"] == ids[0]
     assert body["aspect_name"] is not None or body["platform_name"]
+
+
+def test_note_too_long_returns_422(viewer_logged_in, admin_logged_in):
+    response = client.patch("/api/v1/alerts/1/status", json={"status": "da_xu_ly", "resolution_note": "x" * 1001})
+    assert response.status_code == 422
+
+
+def test_handling_fields_from_row():
+    from app.api.alerts import alert_from_row
+
+    detected = datetime(2026, 12, 7, 8, 0, tzinfo=timezone.utc)
+    base = (1, detected, date(2026, 12, 7), "DUOLINGO", None, "app_version_negative_rate:7.150.1", 31.3, 26.4,
+            "da_xu_ly", "Kiểm tra bản 7.150.1", "Đội kỹ thuật", None)
+    old = alert_from_row(base)
+    assert old.handled_by is None and old.response_hours is None
+
+    done = alert_from_row(base + ("admin", detected + timedelta(hours=26, minutes=30), "Đã vá lỗi đăng nhập"))
+    assert done.handled_by == "admin"
+    assert done.resolution_note == "Đã vá lỗi đăng nhập"
+    assert done.response_hours == 26.5
+
+
+def _has_handling_columns(url: str) -> bool:
+    with psycopg.connect(url, connect_timeout=3) as conn:
+        row = conn.execute(
+            "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'dw' AND table_name = 'fact_alert' "
+            "AND column_name IN ('handled_by', 'handled_at', 'resolution_note')"
+        ).fetchone()
+    return int(row[0]) == 3
+
+
+def test_handling_flow_records_who_when_and_note(alerts_db):
+    url, ids = alerts_db
+    if not _has_handling_columns(url):
+        pytest.skip("CSDL chưa chạy migration 0014")
+    alert_key = ids[0]
+
+    started = client.patch(f"/api/v1/alerts/{alert_key}/status", json={"status": "dang_xu_ly"}).json()
+    assert started["handled_by"] == "kiem_thu_admin"
+    assert started["handled_at"] is None and started["response_hours"] is None
+
+    done = client.patch(f"/api/v1/alerts/{alert_key}/status",
+                        json={"status": "da_xu_ly", "resolution_note": "  Đã báo đội kỹ thuật  "}).json()
+    assert done["status"] == "da_xu_ly"
+    assert done["handled_by"] == "kiem_thu_admin"
+    assert done["handled_at"] is not None
+    assert done["resolution_note"] == "Đã báo đội kỹ thuật"
+    assert done["response_hours"] >= 0.9  # phát hiện cách đây 1 giờ
+
+    again = client.patch(f"/api/v1/alerts/{alert_key}/status", json={"status": "da_xu_ly"}).json()
+    assert again["handled_at"] == done["handled_at"]
+    assert again["resolution_note"] == "Đã báo đội kỹ thuật"
+
+    summary = client.get("/api/v1/alerts/summary").json()
+    assert summary["resolved"] >= 1
+    assert summary["avg_response_hours"] is not None
+
+    reopened = client.patch(f"/api/v1/alerts/{alert_key}/status", json={"status": "moi"}).json()
+    assert reopened["handled_by"] is None
+    assert reopened["handled_at"] is None
+    assert reopened["resolution_note"] is None

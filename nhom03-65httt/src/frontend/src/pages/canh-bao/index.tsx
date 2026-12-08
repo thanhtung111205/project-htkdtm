@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AlertCircle, CheckCircle2, LoaderCircle, PlayCircle, RefreshCw, RotateCcw, ShieldCheck } from "lucide-react"
+import { Activity, AlertCircle, CheckCircle2, LoaderCircle, PlayCircle, RefreshCw, RotateCcw, ShieldCheck, UserCheck } from "lucide-react"
 import { toast } from "sonner"
 
 import { useAuth } from "@/auth/AuthContext"
@@ -11,7 +11,16 @@ import { formatMetric, metricLabel } from "./metric"
 /**
  * A4: cảnh báo thật từ dw.fact_alert (quy tắc N4 và T7 sinh ra), không dùng dữ liệu minh họa.
  * Admin đổi trạng thái mới -> đang xử lý -> đã xử lý (PATCH /alerts/{id}/status, lưu vào CSDL); viewer chỉ xem.
+ * Khi xử lý xong, admin ghi kết quả; hệ thống lưu người xử lý, thời điểm và tính thời gian phản hồi (migration 0014).
  */
+
+const formatHours = (hours: number) =>
+  hours >= 24
+    ? `${(hours / 24).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ngày`
+    : `${hours.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} giờ`
+
+const formatDateTime = (value: string) =>
+  new Date(value).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" })
 
 type View = "can_xu_ly" | "da_xu_ly"
 
@@ -44,6 +53,8 @@ export default function CanhBaoPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [updating, setUpdating] = useState<number | null>(null)
+  const [noteFor, setNoteFor] = useState<number | null>(null)
+  const [noteText, setNoteText] = useState("")
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -80,10 +91,12 @@ export default function CanhBaoPage() {
     [source, severity, department]
   )
 
-  const changeStatus = async (alert: AlertItem, next: AlertStatusValue) => {
+  const changeStatus = async (alert: AlertItem, next: AlertStatusValue, note?: string) => {
     setUpdating(alert.alert_key)
     try {
-      const updated = await updateAlertStatus(alert.alert_key, next)
+      const updated = await updateAlertStatus(alert.alert_key, next, note)
+      setNoteFor(null)
+      setNoteText("")
       const others = (items: AlertItem[]) => items.filter((a) => a.alert_key !== alert.alert_key)
       if (next === "da_xu_ly") {
         setOpenAlerts(others)
@@ -108,6 +121,10 @@ export default function CanhBaoPage() {
     dang_xu_ly: openAlerts.filter((a) => a.status === "dang_xu_ly").length,
     da_xu_ly: doneAlerts.length,
   }
+  const timed = doneAlerts.filter((a) => typeof a.response_hours === "number")
+  const avgResponse = timed.length
+    ? timed.reduce((sum, a) => sum + (a.response_hours as number), 0) / timed.length
+    : null
 
   return (
     <>
@@ -122,6 +139,9 @@ export default function CanhBaoPage() {
           <div key={key} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{STATUS_LABEL[key]}</div>
             <div className="mt-1 text-2xl font-semibold text-foreground">{loading ? "…" : counts[key]}</div>
+            {key === "da_xu_ly" && !loading && avgResponse !== null && (
+              <div className="mt-1 text-[11px] text-muted-foreground">Phản hồi trung bình {formatHours(avgResponse)}</div>
+            )}
           </div>
         ))}
       </div>
@@ -213,6 +233,62 @@ export default function CanhBaoPage() {
                         <p className="mt-1 text-xs font-semibold text-foreground">{alert.responsible_department || "Chưa phân công"}</p>
                       </div>
                     </div>
+                    {alert.status === "dang_xu_ly" && alert.handled_by && (
+                      <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
+                        <UserCheck size={14} />Đang xử lý bởi <b className="text-foreground">{alert.handled_by}</b>
+                      </p>
+                    )}
+                    {alert.status === "da_xu_ly" && (alert.handled_by || alert.resolution_note) && (
+                      <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                          Kết quả xử lý
+                        </div>
+                        <p className="mt-1 text-xs text-foreground/80">
+                          {alert.handled_by ? <b className="text-foreground">{alert.handled_by}</b> : "Không rõ người xử lý"}
+                          {alert.handled_at ? ` · xong lúc ${formatDateTime(alert.handled_at)}` : ""}
+                          {typeof alert.response_hours === "number" ? ` · phản hồi sau ${formatHours(alert.response_hours)}` : ""}
+                        </p>
+                        {alert.resolution_note && (
+                          <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-foreground">{alert.resolution_note}</p>
+                        )}
+                      </div>
+                    )}
+                    {isAdmin && noteFor === alert.alert_key && (
+                      <div className="mt-3 rounded-xl border border-indigo-200 p-3 dark:border-indigo-900">
+                        <label htmlFor={`ket-qua-${alert.alert_key}`} className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          Ghi chú kết quả xử lý
+                        </label>
+                        <textarea
+                          id={`ket-qua-${alert.alert_key}`}
+                          value={noteText}
+                          maxLength={1000}
+                          rows={3}
+                          onChange={(e) => setNoteText(e.target.value)}
+                          placeholder="Ví dụ: Đã báo đội phát triển, bản vá 7.150.2 sửa lỗi đăng nhập, theo dõi thêm 2 tuần."
+                          className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-xs text-foreground"
+                        />
+                        <div className="mt-2 flex items-center justify-end gap-2">
+                          <span className="mr-auto text-[11px] text-muted-foreground">{noteText.length}/1000</span>
+                          <button
+                            disabled={busy}
+                            onClick={() => {
+                              setNoteFor(null)
+                              setNoteText("")
+                            }}
+                            className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted"
+                          >
+                            Hủy
+                          </button>
+                          <button
+                            disabled={busy}
+                            onClick={() => changeStatus(alert, "da_xu_ly", noteText)}
+                            className="flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                          >
+                            {busy ? <LoaderCircle size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}Lưu kết quả
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     <AlertExplain alertKey={alert.alert_key} />
                   </div>
                   {isAdmin && (
@@ -228,8 +304,11 @@ export default function CanhBaoPage() {
                       )}
                       {alert.status !== "da_xu_ly" && (
                         <button
-                          disabled={busy}
-                          onClick={() => changeStatus(alert, "da_xu_ly")}
+                          disabled={busy || noteFor === alert.alert_key}
+                          onClick={() => {
+                            setNoteFor(alert.alert_key)
+                            setNoteText(alert.resolution_note ?? "")
+                          }}
                           className="flex items-center justify-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                         >
                           {busy ? <LoaderCircle size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}Đã xử lý

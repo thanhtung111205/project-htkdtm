@@ -272,7 +272,8 @@ def test_topics_without_m4_results_explains_how_to_create_them():
 
 
 def test_topics_m4_reads_latest_run_from_warehouse(db):
-    rows = cb.Store(db).topics_m4()
+    with psycopg.connect(db) as conn:
+        rows = cb.Store(conn).topics_m4()
     if not rows:
         pytest.skip("Kho chưa có kết quả M4")
     assert len({r["selected_k"] for r in rows}) == 1

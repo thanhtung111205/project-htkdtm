@@ -133,7 +133,7 @@ flowchart LR
 | Dịch vụ Compose | Profile | Cổng (chỉ 127.0.0.1) | Vai trò |
 |---|---|---|---|
 | `postgres` | mặc định | 5432 | Kho dữ liệu: các schema `raw`, `clean`, `dw` |
-| `migrate` | mặc định | – | Alembic: dựng và nâng cấp lược đồ (hiện ở revision 0013) |
+| `migrate` | mặc định | – | Alembic: dựng và nâng cấp lược đồ (hiện ở revision 0014) |
 | `api` | mặc định | 8000 | FastAPI: xác thực JWT, M1, đánh giá, dự báo, bất thường, chatbot |
 | `superset` | `bi` | 8088 | Dashboard, dùng vai trò chỉ đọc `superset_ro`, chỉ thấy schema `dw` |
 | `etl-runner` | `automation` | không mở ra ngoài | Bọc `run_pipeline.py` sau điểm cuối HTTP có khóa để n8n gọi |
@@ -566,7 +566,7 @@ So sánh SI trong **30 ngày trước và 30 ngày từ ngày diễn ra** mỗi 
 | ELSA Speak | 29,1 [−6,8; 65,0] | 30% [13%; 48%] |
 | Vuihoc | 12,4 [−23,5; 48,3] | 39% [22%; 57%] |
 
-**Can thiệp:** cảnh báo được sinh khi tỷ lệ tiêu cực vượt ngưỡng trung bình 8 kỳ gần nhất cộng 2 độ lệch chuẩn (quy tắc N4), hoặc khi dự báo giảm quá mức cho phép. Mỗi cảnh báo được ghi vào `dw.fact_alert` kèm khuyến nghị và bộ phận phụ trách, rồi gửi email qua n8n. Ngoài quy tắc N4 còn ba quy tắc theo tháng (tỷ lệ tiêu cực theo khía cạnh, dự báo giảm, mất tỷ trọng trong nhóm). Ngày 04/12/2026 có 3 cảnh báo đang mở (mục 8.1); quy tắc N4 chưa báo kỳ nào trong 28 ngày gần đây.
+**Can thiệp:** cảnh báo được sinh khi tỷ lệ tiêu cực vượt ngưỡng trung bình 8 kỳ gần nhất cộng 2 độ lệch chuẩn (quy tắc N4), hoặc khi dự báo giảm quá mức cho phép. Mỗi cảnh báo được ghi vào `dw.fact_alert` kèm khuyến nghị và bộ phận phụ trách, rồi gửi email qua n8n. Admin xử lý trên trang Cảnh báo theo quy trình Mới → Đang xử lý → Đã xử lý; hệ thống lưu người xử lý, thời điểm xử lý xong và ghi chú kết quả (migration 0014), từ đó tính thời gian phản hồi cảnh báo. Ngoài quy tắc N4 còn ba quy tắc theo tháng (tỷ lệ tiêu cực theo khía cạnh, dự báo giảm, mất tỷ trọng trong nhóm). Ngày 04/12/2026 có 3 cảnh báo đang mở (mục 8.1); quy tắc N4 chưa báo kỳ nào trong 28 ngày gần đây.
 
 **Trả lời:**
 - M3 dự báo ELSA Speak giảm so với tháng 11 (48,8 xuống 29,1) và Busuu cũng giảm (62,5 xuống 48,7); tháng 11 của hai nền tảng cao bất thường so với chuỗi nên một phần là dự báo quay về mức quen thuộc. Quizlet (16,7) và Vuihoc (12,4) thấp hơn mức tháng 11 thực tế.
