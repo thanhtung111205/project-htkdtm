@@ -440,6 +440,50 @@ def run_quality(args: argparse.Namespace, run_id: str, summary: dict) -> int:
         return 1
 
 
+DBT_RUNNER = ETL_DIR.parent / "dbt_dw" / "run_dbt.py"
+SODA_RUNNER = ETL_DIR / "quality" / "soda" / "run_soda.py"
+
+
+def run_dbt_step(args: argparse.Namespace, summary: dict) -> int:
+    """Chạy dbt run && dbt test cho tầng dw_marts (tùy chọn). Bỏ qua an toàn nếu chưa cài dbt."""
+    if not DBT_RUNNER.is_file():
+        return 0
+    try:
+        sys.path.insert(0, str(DBT_RUNNER.parent))
+        from run_dbt import find_dbt, run_dbt  # nạp muộn
+
+        if find_dbt() is None:
+            summary["dbt"] = "skipped (chưa cài dbt)"
+            return 0
+        rc = run_dbt(env_file=args.env_file)
+        summary["dbt"] = "ok" if rc == 0 else f"failed ({rc})"
+        return 0 if rc == 0 else 1
+    except Exception as exc:  # noqa: BLE001
+        summary["dbt"] = f"error: {type(exc).__name__}: {exc}"
+        print("  dbt dw_marts: LỖI", exc, file=sys.stderr)
+        return 1
+
+
+def run_soda_step(args: argparse.Namespace, summary: dict) -> int:
+    """Chạy Soda Core kiểm tra các bảng dw (tùy chọn). Bỏ qua an toàn nếu chưa cài soda-core-postgres."""
+    if not SODA_RUNNER.is_file():
+        return 0
+    try:
+        sys.path.insert(0, str(SODA_RUNNER.parent))
+        from run_soda import run_soda  # nạp muộn
+
+        if importlib.util.find_spec("soda") is None:
+            summary["soda"] = "skipped (chưa cài soda-core-postgres)"
+            return 0
+        rc = run_soda(env_file=args.env_file)
+        summary["soda"] = "ok" if rc == 0 else f"failed ({rc})"
+        return 0 if rc == 0 else 1
+    except Exception as exc:  # noqa: BLE001
+        summary["soda"] = f"error: {type(exc).__name__}: {exc}"
+        print("  Soda Core: LỖI", exc, file=sys.stderr)
+        return 1
+
+
 NEWS_WINDOW_DAYS = 45          # vòng đêm chỉ quét báo chí 45 ngày gần nhất; bài cũ đã có thì ON CONFLICT bỏ qua
 YOUTUBE_TIMEOUT = 5400         # YouTube quét nhiều video, giãn cách 2 giây mỗi lần gọi nên cần lâu hơn collector kho
 # Số video mỗi truy vấn: một lần search tốn 100 đơn vị hạn mức dù lấy 5 hay 50 video, nên lấy rộng hơn mặc định 5.
@@ -764,6 +808,8 @@ def run_cycle(args: argparse.Namespace) -> int:
                 extra_failures += run_context_sources(args, steps)
             if not args.no_post:
                 extra_failures += run_quality(args, entry["run_id"], summary)
+                extra_failures += run_dbt_step(args, summary)
+                extra_failures += run_soda_step(args, summary)
         summary["post_failures"] = extra_failures
         entry["status"] = "dry_run" if args.dry_run else ("partial" if failed or extra_failures else "success")
         entry["summary"] = summary
