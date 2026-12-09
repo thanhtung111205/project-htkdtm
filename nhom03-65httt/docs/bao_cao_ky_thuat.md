@@ -195,7 +195,7 @@ Tóm tắt (đề cương mục 6):
 - **Làm sạch:** loại trùng theo (nguồn, mã đánh giá), bỏ đánh giá rỗng, chuẩn hóa Unicode, đưa thời gian về GMT+7, phát hiện ngôn ngữ, băm định danh tác giả.
 - **Làm sạch nâng cao** (`src/etl/transform/text_quality.py`, chạy trong bước clean): bỏ thẻ HTML; rút ký tự lặp; bản chuẩn hóa cho mô hình (`text_norm`: viết tắt và teencode thành từ đầy đủ, ví dụ "ko" thành "không"; emoji thành từ cảm xúc); tách câu cho ABSA; phát hiện trùng gần giống bằng simhash (từ 6 từ trở lên, khoảng cách Hamming tối đa 3). Đánh giá kém chất lượng được **gắn cờ chứ không xóa**, để số liệu đối chiếu không đổi. Kết quả ngày 01/12/2026 trên 42.425 đánh giá: `ok` 86,6%, `qua_ngan` 11,9%, `chi_emoji` 1,5%, `ky_tu_lap` 0,1%; 98 đánh giá gần trùng.
 - **Load:** nạp dimension trước, fact sau; upsert để chạy lại không sinh trùng.
-- **Chất lượng:** `dw.data_quality_log` và `dw.etl_run_log`; báo rõ khi một nguồn trả về 0 bản ghi (ví dụ App Store của HOCMAI, xem mục 9).
+- **Chất lượng:** `dw.data_quality_log` và `dw.etl_run_log`; báo rõ khi một nguồn trả về 0 bản ghi (ví dụ App Store của HOCMAI, xem mục 9). Hai công cụ bổ sung dbt và Soda Core kiểm thử thêm trên kho (mục 4.5).
 
 ### 4.1. Quy tắc làm sạch
 
@@ -253,6 +253,19 @@ Rà soát ngày 04/12 phát hiện bộ thu YouTube nhận bình luận của **
 Sau khi xóa đã tính lại chỉ số nền tảng theo tháng, dự báo M3, từ khóa tiêu cực, cảnh báo, yếu tố tác động và khuyến nghị. Các số ở mục 4, 6.2, 6.3, 6.6, 7 (Q1 đến Q5) và 8 là số sau khi lọc. Số ở các mục có ghi ngày đo trước 04/12 giữ nguyên. Bảng số Q1, Q4 của bản trước còn được đo trên kho nhỏ hơn, nên chênh lệch với bản này không chỉ do bước lọc.
 
 ---
+
+### 4.5. dbt và Soda Core: kiểm thử tầng trình bày và chất lượng kho
+
+Hai công cụ này là **lớp bổ sung**, chạy sau bước kiểm tra chất lượng của vòng đêm. Chúng **không thay thế** ETL Python (raw → clean → dw); luồng chính vẫn là các collector, bước làm sạch và bước nạp kho ở mục 4.
+
+| Công cụ | Thư mục | Làm gì | Kết quả chạy 09/12/2026 |
+|---|---|---|---|
+| dbt-postgres | `src/dbt_dw/` | Đọc từ schema `dw`, tạo 4 view ở schema `dw_marts`: `mart_platform_overview`, `mart_platform_monthly_kpi`, `mart_aspect_summary`, `mart_alert_summary`. Kèm 15 kiểm thử dữ liệu: khóa không rỗng, tên nền tảng không trùng, nhóm nền tảng và trạng thái cảnh báo chỉ nhận giá trị hợp lệ. | `dbt run` 4/4 view, `dbt test` 15/15 qua |
+| Soda Core | `src/etl/quality/soda/` | Khai báo kiểm tra trong `checks.yml` cho 5 bảng `fact_review`, `fact_review_sentiment`, `fact_platform_period`, `dim_platform`, `dim_aspect`: có dữ liệu, không trùng khóa, số sao 1–5, tỷ lệ trong 0–1, điểm tin cậy hợp lệ. | 17/17 kiểm tra qua |
+
+- **Không đụng bảng do Alembic quản lý.** dbt chỉ đọc `dw` và ghi view vào `dw_marts`; mật khẩu lấy từ biến môi trường `POSTGRES_PASSWORD`, không nằm trong tệp.
+- **Tùy chọn.** `run_pipeline.py` gọi hai bước này sau bước chất lượng; chưa cài công cụ thì ghi `skipped` vào tóm tắt vòng chạy và chạy tiếp như cũ. Image `etl-runner` hiện chưa kèm dbt và Soda, nên trong Docker hai bước tự bỏ qua; chạy từ máy phát triển bằng `python src/dbt_dw/run_dbt.py` và `python src/etl/quality/soda/run_soda.py` (cài theo `requirements.txt` của từng thư mục).
+- **Giá trị.** Thêm lớp kiểm thử tự động trên các bảng tổng hợp và trên kho, bổ sung cho `dw.data_quality_log` (kiểm tra dữ liệu thô sau mỗi vòng). Bốn view `dw_marts` tương đương các view `dw.v_*` đã có; Superset, API và website vẫn đọc `dw.v_*`, chưa có thành phần nào đọc `dw_marts`.
 
 ## 5. Kho dữ liệu và OLAP
 
@@ -725,6 +738,7 @@ GROUP BY 1 ORDER BY 1;
 
 - **Dashboard** nhúng bằng guest token nên người xem không đổi được cấu trúc biểu đồ; một số biểu đồ chỉ đủ dữ liệu cho nền tảng lớn.
 - **Website** chỉ mở trên máy cục bộ (127.0.0.1), chưa triển khai ra mạng ngoài.
+- **dbt và Soda Core chưa nằm trong image `etl-runner`**, nên vòng chạy đêm trong Docker bỏ qua hai bước này; các view `dw_marts` chưa được dashboard nào dùng (mục 4.5).
 - **Từ khóa tiêu cực** tách từ tự động nên còn cụm chồng nhau hoặc ít nghĩa.
 
 ---
