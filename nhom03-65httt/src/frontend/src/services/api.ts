@@ -501,6 +501,11 @@ export interface AlertItem {
   recommended_action: string | null
   responsible_department: string | null
   notified: boolean
+  /** Thông tin xử lý (migration 0014); null khi chưa có. */
+  handled_by?: string | null
+  handled_at?: string | null
+  resolution_note?: string | null
+  response_hours?: number | null
 }
 
 export interface AlertListResponse {
@@ -594,11 +599,16 @@ export async function fetchRefreshStatus(): Promise<RefreshStatus> {
 export type AlertStatusValue = "moi" | "dang_xu_ly" | "da_xu_ly"
 
 /** Đổi trạng thái xử lý cảnh báo (chỉ admin): PATCH /api/v1/alerts/{id}/status */
-export async function updateAlertStatus(alertKey: number, status: AlertStatusValue): Promise<AlertItem> {
+export async function updateAlertStatus(
+  alertKey: number,
+  status: AlertStatusValue,
+  resolutionNote?: string
+): Promise<AlertItem> {
+  const note = resolutionNote?.trim()
   return fetchApi<AlertItem>(`/alerts/${alertKey}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status }),
+    body: JSON.stringify(note ? { status, resolution_note: note } : { status }),
   })
 }
 
