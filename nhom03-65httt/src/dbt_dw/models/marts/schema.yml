@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: mart_platform_overview
+    description: "Tổng hợp toàn thời gian theo nền tảng"
+    columns:
+      - name: platform_key
+        tests:
+          - not_null
+          - unique
+      - name: platform_name
+        tests:
+          - not_null
+          - unique
+      - name: platform_group
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['trong_nuoc', 'quoc_te']
+
+  - name: mart_platform_monthly_kpi
+    description: "Chỉ số KPI và BHI theo nền tảng x tháng"
+    columns:
+      - name: platform_key
+        tests:
+          - not_null
+      - name: period_start
+        tests:
+          - not_null
+      - name: platform_group
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['trong_nuoc', 'quoc_te']
+
+  - name: mart_aspect_summary
+    description: "Tổng hợp cảm xúc theo khía cạnh và nền tảng"
+    columns:
+      - name: platform_key
+        tests:
+          - not_null
+      - name: aspect_name
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Technical', 'Academic', 'Customer Service', 'Pricing', 'Other']
+
+  - name: mart_alert_summary
+    description: "Thống kê cảnh báo theo nền tảng và trạng thái"
+    columns:
+      - name: platform_key
+        tests:
+          - not_null
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['moi', 'dang_xu_ly', 'da_xu_ly']

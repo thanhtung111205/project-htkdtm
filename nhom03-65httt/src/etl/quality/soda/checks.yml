@@ -1,0 +1,38 @@
+checks for fact_review:
+  - row_count > 0
+  - missing_count(review_key) = 0
+  - duplicate_count(review_key) = 0
+  - invalid_count(rating) = 0:
+      valid min: 1
+      valid max: 5
+  - min(thumbs_up) >= 0
+
+checks for fact_review_sentiment:
+  - missing_count(review_key) = 0
+  - duplicate_count(review_key) = 0
+  - invalid_count(sentiment_label) = 0:
+      valid values: ['tich_cuc', 'trung_tinh', 'tieu_cuc']
+  - invalid_count(confidence) = 0:
+      valid min: 0
+      valid max: 1
+
+checks for fact_platform_period:
+  - invalid_count(positive_rate) = 0:
+      valid min: 0
+      valid max: 1
+  - invalid_count(negative_rate) = 0:
+      valid min: 0
+      valid max: 1
+  - invalid_count(avg_rating) = 0:
+      valid min: 1
+      valid max: 5
+
+checks for dim_platform:
+  - row_count = 9
+  - duplicate_count(platform_name) = 0
+  - invalid_count(platform_group) = 0:
+      valid values: ['trong_nuoc', 'quoc_te']
+
+checks for dim_aspect:
+  - row_count = 5
+  - duplicate_count(aspect_name) = 0

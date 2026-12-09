@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: dw
+    schema: dw
+    description: "Kho dữ liệu galaxy schema của EduVision BI (do Alembic và Python ETL quản lý)"
+    tables:
+      - name: dim_platform
+        description: "9 nền tảng E-learning"
+      - name: dim_time
+        description: "Chiều thời gian theo ngày"
+      - name: dim_source
+        description: "Nguồn thu thập dữ liệu"
+      - name: dim_aspect
+        description: "5 khía cạnh đánh giá"
+      - name: fact_review
+        description: "Đánh giá gốc theo grain 1 đánh giá"
+      - name: fact_review_sentiment
+        description: "Nhãn cảm xúc M1 cho từng đánh giá"
+      - name: fact_review_aspect
+        description: "Nhãn cảm xúc theo khía cạnh M2"
+      - name: fact_platform_period
+        description: "Tổng hợp chỉ số theo nền tảng x tháng"
+      - name: fact_alert
+        description: "Cảnh báo và khuyến nghị tự sinh"
