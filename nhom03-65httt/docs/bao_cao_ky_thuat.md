@@ -1,7 +1,7 @@
 # Báo cáo kỹ thuật EduVision BI (Nhóm 03 – 65HTTT)
 
-> **Trạng thái:** cập nhật ngày 04/12/2026.
-> Số liệu trong báo cáo lấy trực tiếp từ kho `dw` ngày 28/11/2026, sau vòng ETL lúc 07:47. Khi chạy lại, các con số sẽ thay đổi theo dữ liệu mới.
+> **Trạng thái:** cập nhật ngày 11/12/2026.
+> Số liệu trong báo cáo lấy trực tiếp từ kho `dw` ngày 28/11/2026, sau vòng ETL lúc 07:47, trừ những chỗ ghi ngày đo khác. Khi chạy lại, các con số sẽ thay đổi theo dữ liệu mới.
 > Mỗi mục ghi ngày đo; mục chưa thực hiện được nói rõ.
 
 | Mục | Người viết | Trạng thái |
@@ -468,6 +468,17 @@ KPI-07 đặt cạnh nhau thái độ của báo chí và cảm nhận của ng�
 Hai dạng biểu đồ (cột theo tháng và bảng đối chiếu) nằm trên dashboard **Sự kiện và Biến động**, ghi rõ là phân tích khám phá.
 
 **Hạn chế.** Cỡ mẫu báo chí rất nhỏ (3–8 bài mỗi cặp), phần lớn là DUOLINGO; nhãn chấm trên tiêu đề nên có thể không phản ánh nội dung bài; một số tháng người học có rất ít đánh giá (VUIHOC 07/2023 chỉ 9). Đây là quan sát tương quan, không kết luận báo chí ảnh hưởng tới người học hay ngược lại.
+
+### 6.9. Trợ lý AI, máy chủ MCP và giải thích cảnh báo (Tùng)
+
+- **Trợ lý AI hai tầng.** Tầng 1 truy vấn kho bằng câu lệnh có tham số. Tầng 2 để mô hình ngôn ngữ chọn công cụ chỉ đọc hoặc viết một câu `SELECT` trên schema `dw`; số trong câu trả lời được đối chiếu với kết quả công cụ, không khớp thì lùi về tầng 1.
+- **Trả lời kèm biểu đồ.** Câu hỏi xếp hạng, so sánh cho biểu đồ cột; câu hỏi xu hướng cho biểu đồ đường; câu hỏi về chủ đề phàn nàn cho biểu đồ các cụm M4. Biểu đồ vẽ từ đúng số liệu công cụ trả về, không do mô hình ngôn ngữ tự viết.
+- **Máy chủ MCP** (`app.mcp_server`, chạy qua `stdio`) cho ứng dụng AI khác gọi 13 công cụ truy vấn kho, gồm `query_warehouse`; chỉ đọc. Chi tiết: `docs/mcp.md`.
+- **Giải thích cảnh báo.** Nút "Vì sao?" so 30 ngày đến ngày phát hiện với 90 ngày trước đó, nêu khía cạnh tăng tiêu cực mạnh nhất và trích một đánh giá mẫu. Đây là tương quan để gợi ý rà soát, không khẳng định nhân quả.
+
+![Trợ lý AI trả lời kèm biểu đồ](images/tro-ly-xu-huong.png)
+
+![Phân tích nguyên nhân cảnh báo](images/canh-bao-giai-thich.png)
 
 ---
 
