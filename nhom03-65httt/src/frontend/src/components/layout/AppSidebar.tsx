@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   GraduationCap,
   BellRing,
+  FlaskConical,
 } from "lucide-react"
 
 import { useAuth } from "@/auth/AuthContext"
@@ -84,6 +85,11 @@ const navItems: NavItem[] = [
     title: "Nền tảng theo dõi",
     url: "/theo-doi",
     icon: BellRing,
+  },
+  {
+    title: "Thí nghiệm E1–E4",
+    url: "/thi-nghiem",
+    icon: FlaskConical,
   },
   {
     title: "Quản trị",

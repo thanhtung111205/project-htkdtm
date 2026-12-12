@@ -13,15 +13,15 @@
 
 | STT | Họ và Tên | Mã Sinh Viên | Lớp Sinh Hoạt | Vai Trò | Nhiệm Vụ Phân Công | Tỷ Lệ Đóng Góp (%) | Email |
 | :-: | :--- | :-: | :-: | :--- | :--- | :-: | :--- |
-| 1 | Giang Thanh Tùng | 2351160563 | 65HTTT | Nhóm trưởng | Điều phối dự án, kiến trúc tổng thể; đường ống dữ liệu (collector YouTube, báo chí, Google Trends, lượt xem Wikipedia và thông tin ứng dụng, đưa cả vào vòng đêm n8n; ETL từ raw qua clean đến dw; tác vụ tổng hợp fact_platform_period; lịch sử ETL); mô hình cảm xúc M1 (PhoBERT) và thí nghiệm E1, khung backend và API cho mô hình M1 (mỗi người tự viết API FastAPI cho mô hình mình phụ trách), khuyến nghị và cảnh báo tự sinh, chatbot LLM, workflow n8n, Docker Compose, bộ công cụ kiểm tra cho nhóm, tích hợp và kiểm thử; thí nghiệm E3 (tùy chọn); gán tay tập vàng (khoảng 140 dòng) | 20% | 2351160563@e.tlu.edu.vn |
-| 2 | Tạ Thị Ngọc Anh | 2351160503 | 65HTTT | Thành viên | Kho dữ liệu galaxy schema và ERD, nhật ký chất lượng dữ liệu, mô hình dự báo M3 và thí nghiệm E4, phát hiện bất thường, API dự báo và API bất thường, dashboard Superset số 5 (Dự báo và khuyến nghị) và số 6 (Sức khỏe pipeline và chất lượng dữ liệu); phần mở rộng làm sau khi lõi chạy: cảm xúc theo phiên bản ứng dụng và cảnh báo bản phát hành bị đánh giá thấp, tỷ lệ đánh giá trùng nội dung; dùng dữ liệu mức quan tâm mới (view dw.v_interest_monthly: Google Trends và lượt xem Wikipedia): thêm dataset và biểu đồ mức quan tâm vào dashboard 5, thử lượt xem Wikipedia làm đặc trưng M3 và so sánh trong E4; gán tay tập vàng (khoảng 140 dòng) | 20% | 2351160503@e.tlu.edu.vn |
-| 3 | Nguyễn Thái Anh | 2351160502 | 65HTTT | Thành viên | Collector kho ứng dụng (Google Play, App Store), thu thập sâu; bảng sự kiện dim_event và rà lại các dòng “cần kiểm tra”; mô hình cảm xúc theo khía cạnh M2 (ABSA) và thí nghiệm E2, API dự đoán khía cạnh; gán tay tập vàng (khoảng 140 dòng) | 20% | 2351160502@e.tlu.edu.vn |
-| 4 | Nguyễn Hoàng Anh | 2251161939 | 65HTTT | Thành viên | Chạy LLM gán nhãn và đo độ khớp với nhãn người, mô hình nền TF-IDF, website (giao diện, đăng nhập và phân quyền), API xác thực và phân quyền JWT (đăng nhập, vai trò Admin/Viewer, bảo vệ các điểm cuối), API nút “Cập nhật dữ liệu”, API quản lý nguồn dữ liệu và bảng sự kiện, API tìm kiếm và lọc đánh giá, nhúng Superset (kèm điểm cuối cấp guest token), kiểm thử người dùng; dùng dữ liệu mức quan tâm mới: API mức quan tâm theo tháng (Google Trends, lượt xem Wikipedia, Sentiment Index), biểu đồ mức quan tâm và cảm xúc trên trang Xu hướng, E3 phần (b) kiểm chứng chéo Trends bằng Wikipedia; gán tay tập vàng (khoảng 140 dòng) | 20% | 2251161939@e.tlu.edu.vn |
-| 5 | Hoàng Hữu Hưng | 2351160525 | 65HTTT | Thành viên | Dashboard Superset (dashboard số 1 đến 4), KPI, BHI, API KPI và BHI cho website, API xem cảnh báo và đánh dấu đã xử lý, mục khuyến nghị hành động, Sentiment Index có trọng số lượt hữu ích (mở rộng), mô hình M4 (phân cụm chủ đề đánh giá tiêu cực) và KPI-07 (cảm xúc báo chí so với người học), kịch bản demo và slide; gán tay tập vàng (khoảng 140 dòng) | 20% | 2351160525@e.tlu.edu.vn |
+| 1 | Giang Thanh Tùng | 2351160563 | 65HTTT | Nhóm trưởng | Điều phối, kiến trúc tổng thể, tích hợp và kiểm thử; đường ống dữ liệu (collector YouTube, báo chí, Google Trends, lượt xem Wikipedia, thông tin ứng dụng; ETL raw, clean, dw; làm sạch, lọc video lạc đề; nhập CSV/Excel dự phòng); mô hình M1 (PhoBERT), API M1, thí nghiệm E1 và E2; chấm M2 trong vòng đêm; kiểm tra chất lượng mở rộng, làm mới dự báo M3 hằng đêm, treemap từ khóa tiêu cực; cảnh báo và khuyến nghị tự sinh, phân tích yếu tố tác động; chatbot (truy vấn có tham số, LLM gọi công cụ, Text-to-SQL, trả lời kèm biểu đồ), phân tích nguyên nhân cảnh báo, ghi nhận người xử lý và kết quả xử lý cảnh báo, gắn biểu đồ M4 và KPI-07 vào dashboard, dbt và Soda Core, MCP server, bản tin tuần, xuất PDF; phản hồi nhãn AI; API và biểu đồ mức quan tâm; dashboard khía cạnh, nhúng Superset; các trang web Tổng quan, So sánh, Cảnh báo, Theo dõi, Quản trị; n8n, Docker Compose, báo cáo; gán tay tập vàng | 20% | 2351160563@e.tlu.edu.vn |
+| 2 | Tạ Thị Ngọc Anh | 2351160503 | 65HTTT | Thành viên | Kho dữ liệu galaxy schema và ERD, nhật ký chất lượng dữ liệu; phát hiện bất thường và API bất thường; mô hình dự báo M3, thí nghiệm E4, API dự báo; truy vấn OLAP; cảm xúc theo phiên bản ứng dụng, cảnh báo bản phát hành, tỷ lệ đánh giá trùng nội dung; dashboard Superset số 5 và số 6, biểu đồ drill-down, xuất lại bộ dashboard; bảng khuyến nghị (migration 0010); Review Explorer dùng dữ liệu thật (bộ lọc đồng bộ URL, lọc ngôn ngữ và phiên bản, API tương ứng); drill-down đến phiên bản ứng dụng; bộ lọc ngôn ngữ, phiên bản trên dashboard; gán tay tập vàng | 20% | 2351160503@e.tlu.edu.vn |
+| 3 | Nguyễn Thái Anh | 2351160502 | 65HTTT | Thành viên | Collector Google Play và App Store; nạp và rà soát bảng sự kiện dim_event; chấm cảm xúc báo chí; mô hình cảm xúc theo khía cạnh M2 (baseline từ khóa, huấn luyện PhoBERT, đánh giá trên tập vàng), API dự đoán khía cạnh chạy trong Docker, chấm M2 theo lô vào kho; báo cáo phần M2, Q2, Q3; gán tay tập vàng | 20% | 2351160502@e.tlu.edu.vn |
+| 4 | Nguyễn Hoàng Anh | 2251161939 | 65HTTT | Thành viên | Khởi tạo website React; API xác thực và phân quyền JWT; nối website với API thật; API tìm kiếm và lọc đánh giá; đăng ký, quản trị người dùng, nguồn dữ liệu và sự kiện (API và giao diện); trang Khía cạnh dùng dữ liệu thật; trang Xu hướng; thí nghiệm E3 (đối chiếu sao công bố và Google Trends); đo kappa giữa nhãn LLM và nhãn người, tài liệu mô hình nền TF-IDF; bộ 10 câu đánh giá chatbot; gán tay tập vàng | 20% | 2251161939@e.tlu.edu.vn |
+| 5 | Hoàng Hữu Hưng | 2351160525 | 65HTTT | Thành viên | Định nghĩa KPI, BHI và thiết kế 6 dashboard; hàm tính BHI và kiểm thử; dashboard Superset số 1 đến 4; API KPI, BHI; API xem cảnh báo và đánh dấu đã xử lý; mô hình phân cụm chủ đề M4 trên đánh giá tiêu cực (tùy chọn); KPI-07 độ lệch cảm xúc giữa báo chí và người học; gán tay tập vàng | 20% | 2351160525@e.tlu.edu.vn |
 
-> **Ghi chú:** Danh sách phân công nhiệm vụ và tỷ lệ đóng góp ở trên mới là **dự kiến**, có thể được điều chỉnh trong quá trình thực hiện đồ án.
+> **Ghi chú:** Nhiệm vụ ở trên được cập nhật theo phần đã có trên nhánh `nhom03-65httt` đến ngày 09/12/2026.
 >
-> **Gán tay tập vàng:** cả 5 thành viên cùng gán, mỗi người khoảng 140 dòng (120 dòng của lô 500 mẫu cho năm nền tảng đợt đầu, trong đó có 100 mẫu do hai người cùng gán để tính Cohen’s kappa, cộng 20 dòng của lô Quizlet 100 mẫu).
+> **Gán tay tập vàng:** cả 5 thành viên cùng gán bộ 1.200 mẫu, mỗi người 280 dòng; trong đó 200 mẫu do hai người cùng gán để tính Cohen’s kappa (0,789). Tập vàng dùng để đánh giá gồm 1.144 dòng có nhãn đồng thuận.
 
 ---
 
@@ -31,7 +31,7 @@
 nhom03-65httt/
 ├── danhsachnhom.md          # Tệp thông tin nhóm này
 ├── README.md                # Cấu trúc, quy tắc repo công khai, cách chạy
-├── docker-compose.yml       # PostgreSQL, migration Alembic, API FastAPI (Superset, n8n bổ sung sau)
+├── docker-compose.yml       # PostgreSQL, migration Alembic, API FastAPI, website, Superset, n8n
 ├── .env.example             # Mẫu biến môi trường (khóa API chỉ để trong .env, không commit)
 ├── config/
 │   └── platforms.yml        # Danh sách nền tảng: thêm nền tảng = thêm một khối cấu hình
@@ -42,8 +42,9 @@ nhom03-65httt/
 │   └── dao_duc_phap_ly.md   # Điều khoản Google Play, App Store, YouTube; quyền riêng tư
 └── src/
     ├── database/            # schema (galaxy) bằng SQL, migration Alembic, seed
-    ├── etl/                 # collectors, transform, load, quality, workflows (n8n)
-    ├── ml/                  # labeling, sentiment (M1), absa (M2), forecast (M3), anomaly, notebooks
+    ├── dbt_dw/              # dbt: view tổng hợp dw_marts và kiểm thử dữ liệu
+    ├── etl/                 # collectors, transform, load, quality (có Soda Core), workflows (n8n)
+    ├── ml/                  # labeling, sentiment (M1), aspects (M2), forecast (M3), anomaly, e3
     ├── backend/             # API FastAPI (api, core, llm, ml, models, schemas, services, tests)
     ├── frontend/            # Website React + TypeScript (auth, components, pages, services)
     └── bi/superset/         # Dashboard Superset
@@ -53,7 +54,7 @@ nhom03-65httt/
 
 ## 4. Hướng Dẫn Cài Đặt Và Thực Thi Mã Nguồn
 
-> **Trạng thái (04/12/2026):** hệ thống chạy đủ bằng Docker Compose: 6 collector, ETL raw/clean/dw, kho galaxy schema (migration 0001 đến 0013), mô hình M1, M2, M3, M4, phát hiện bất thường, API FastAPI có JWT, website React, 6 dashboard Superset nhúng, trợ lý AI, n8n chạy hằng đêm. Cách chạy đầy đủ: [README.md](README.md). Báo cáo: [docs/baocao_doan.pdf](docs/baocao_doan.pdf).
+> **Trạng thái (04/12/2026):** hệ thống chạy đủ bằng Docker Compose: 6 collector, ETL raw/clean/dw, kho galaxy schema (migration 0001 đến 0012), mô hình M1, M2, M3, phát hiện bất thường, API FastAPI có JWT, website React, 6 dashboard Superset nhúng, trợ lý AI, n8n chạy hằng đêm. Cách chạy đầy đủ: [README.md](README.md). Báo cáo: [docs/baocao_doan.pdf](docs/baocao_doan.pdf).
 
 ### 4.1. Môi trường yêu cầu
 - Hệ điều hành: Windows 10/11 (máy các thành viên); Linux dùng được qua Docker.
